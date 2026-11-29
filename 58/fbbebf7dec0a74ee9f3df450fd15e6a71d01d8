@@ -1,0 +1,123 @@
+{
+  "merge_info": {
+    "target_branch": "master",
+    "target_branch_sha": "d6137783d254e44975fed09e6fd42f54971aa248",
+    "merge_commit": "a214562511e6e919ca14c258a158f0df4b60214a"
+  },
+  "mergai_version": "0.1.dev1+g9f8ddcccc",
+  "merge_context": {
+    "merge_commit": "a214562511e6e919ca14c258a158f0df4b60214a",
+    "merged_commits": [
+      "a214562511e6e919ca14c258a158f0df4b60214a"
+    ],
+    "important_files_modified": [],
+    "auto_merged": {
+      "strategy": "ort",
+      "files": []
+    }
+  },
+  "merge_description": {
+    "status": "success",
+    "is_error": false,
+    "duration_ms": 31001,
+    "num_turns": 4,
+    "stop_reason": "end_turn",
+    "total_cost_usd": 0.13458250000000002,
+    "modelUsage": {
+      "claude-opus-4-8": {
+        "inputTokens": 8,
+        "outputTokens": 2162,
+        "cacheReadInputTokens": 48710,
+        "cacheCreationInputTokens": 8982,
+        "webSearchRequests": 0,
+        "costUSD": 0.13458250000000002,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 64000,
+        "thinkingTokens": 514,
+        "cacheCreationEphemeral5mInputTokens": 8982,
+        "cacheCreationEphemeral1hInputTokens": 0,
+        "canonicalModel": "claude-opus-4-8",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "stats": {
+      "models": {
+        "claude-opus-4-8": {
+          "tokens": {
+            "input": 8,
+            "output": 2162,
+            "cache_read": 48710,
+            "cache_creation": 8982
+          },
+          "cost_usd": 0.13458250000000002
+        }
+      }
+    },
+    "text_result": "Done. I inspected the actual `diff base \u2192 merge commit` diff and wrote the JSON response.\n\nSummary of what this merge pulls in (upstream SERVER-136263 / #66742, applied with no conflicts):\n\n- **`result_materializer.cpp`** \u2014 `convertToValue()` now returns `Value(MINKEY)` / `Value(MAXKEY)` for the `MinKey`/`MaxKey` SBE type tags instead of `Value(kMinBSONKey)` / `Value(kMaxBSONKey)`, so these materialize as scalar MinKey/MaxKey values rather than `{\"\": MinKey}` / `{\"\": MaxKey}` objects.\n- **`result_materializer_test.cpp`** \u2014 adds `ConvertMinKeyAndMaxKey` test verifying the values equal `Value(MINKEY)`/`Value(MAXKEY)`, are not objects, and have `BSONType::minKey`/`maxKey`.\n- **`agg_group_min_max_key_sbe_classic.js`** \u2014 new jstest covering the behavior.\n\n`auto_merged.files` was empty (clean merge, no Percona conflicts), so I left the `auto_merged` object empty and put the per-file detail in `review_notes`.",
+    "response": {
+      "summary": "Merges upstream SERVER-136263 'Materialize SBE MinKey/MaxKey as values, not objects' (#66742). In src/mongo/db/exec/sbe/values/result_materializer.cpp, convertToValue() now returns Value(MINKEY) and Value(MAXKEY) for the MinKey/MaxKey SBE type tags instead of Value(kMinBSONKey)/Value(kMaxBSONKey), so these sort keys materialize as scalar MinKey/MaxKey values rather than being wrapped as the single-field objects {\"\": MinKey}/{\"\": MaxKey}. A new unit test (ConvertMinKeyAndMaxKey) in result_materializer_test.cpp and a new jstest (jstests/core/query/agg_group_min_max_key_sbe_classic.js) cover this behavior.",
+      "auto_merged": {},
+      "review_notes": "This merge was applied cleanly with no conflicts (merge_context.auto_merged.files is empty). Changes come entirely from one upstream commit. Files touched by the diff base -> merge commit diff: (1) result_materializer.cpp \u2014 two one-line changes in convertToValue() swapping kMinBSONKey/kMaxBSONKey for MINKEY/MAXKEY; (2) result_materializer_test.cpp \u2014 adds TEST_F ConvertMinKeyAndMaxKey asserting the materialized values equal Value(MINKEY)/Value(MAXKEY), are not objects, and have BSONType minKey/maxKey; (3) new file agg_group_min_max_key_sbe_classic.js. No Percona-specific code was involved and no conflict hints applied."
+    },
+    "session": {
+      "messages": [
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "The merge is a single upstream commit with no conflicts (empty `auto_merged.files`). Writing the response:"
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Write"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "Done. I inspected the actual `diff base \u2192 merge commit` diff and wrote the JSON response.\n\nSummary of what this merge pulls in (upstream SERVER-136263 / #66742, applied with no conflicts):\n\n- **`result_materializer.cpp`** \u2014 `convertToValue()` now returns `Value(MINKEY)` / `Value(MAXKEY)` for the `MinKey`/`MaxKey` SBE type tags instead of `Value(kMinBSONKey)` / `Value(kMaxBSONKey)`, so these materialize as scalar MinKey/MaxKey values rather than `{\"\": MinKey}` / `{\"\": MaxKey}` objects.\n- **`result_materializer_test.cpp`** \u2014 adds `ConvertMinKeyAndMaxKey` test verifying the values equal `Value(MINKEY)`/`Value(MAXKEY)`, are not objects, and have `BSONType::minKey`/`maxKey`.\n- **`agg_group_min_max_key_sbe_classic.js`** \u2014 new jstest covering the behavior.\n\n`auto_merged.files` was empty (clean merge, no Percona conflicts), so I left the `auto_merged` object empty and put the per-file detail in `review_notes`."
+          ],
+          "tools_used": []
+        }
+      ],
+      "metadata": {
+        "lastPrompt": "Read @/home/runner/work/percona-server-mongodb/percona-server-mongodb/.cache/mergai/prompt_20261129_051016_902564.md and write your JSON response to @/home/runner/work/percona-server-mongodb/percona-s\u2026"
+      }
+    },
+    "agent_info": {
+      "agent_type": "claude_cli",
+      "version": "2.1.332 (Claude Code)"
+    }
+  },
+  "merge_pick": {
+    "type": "ai",
+    "sha": "a214562511e6e919ca14c258a158f0df4b60214a",
+    "short_sha": "a214562511e",
+    "strategy": "most_recent",
+    "summary": "The candidate window contains only this single commit, so it is the only valid pick. It is a self-contained change (SERVER-136263) touching just 3 files in 2 directories with modest size (107 additions, 2 deletions), making it a clean, atomic merge boundary. The gate is open on max_age (8.4d), so merging this settled commit is appropriate.",
+    "run_url": "https://github.com/percona/percona-server-mongodb/actions/runs/46227738268"
+  }
+}
