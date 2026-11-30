@@ -5,28 +5,18 @@
   "upstream_ref": "mongodb/master",
   "is_up_to_date": false,
   "divergence": {
-    "commits_behind": 18,
+    "commits_behind": 19,
     "days_behind": 9,
-    "unmerged_oldest_age_days": 9.466236103113426,
-    "files_affected": 138,
-    "total_additions": 5579,
-    "total_deletions": 2338,
+    "unmerged_oldest_age_days": 9.698039321956019,
+    "files_affected": 146,
+    "total_additions": 5690,
+    "total_deletions": 2446,
     "date_range": {
-      "first": "2026-11-20T18:59:08+00:00",
-      "last": "2026-11-22T22:45:09+00:00"
+      "first": "2026-11-20T19:39:10+00:00",
+      "last": "2026-11-23T09:40:32+00:00"
     }
   },
   "last_merged_commit": {
-    "sha": "31f7e695c92d2aa8646d8f5c6a5e8c209de3ee51",
-    "short_sha": "31f7e695c92",
-    "date": "2026-11-20T18:58:13+00:00",
-    "author": {
-      "name": "nandinibhartiyaMDB",
-      "email": "104035932+nandinibhartiyaMDB@users.noreply.github.com"
-    },
-    "summary": "SERVER-139682: Add the recipient transition validators for the creating-collection through done edges. (#67296)"
-  },
-  "first_unmerged_commit": {
     "sha": "a214562511e6e919ca14c258a158f0df4b60214a",
     "short_sha": "a214562511e",
     "date": "2026-11-20T18:59:08+00:00",
@@ -36,11 +26,41 @@
     },
     "summary": "SERVER-136263 Materialize SBE MinKey/MaxKey as values, not objects (#66742)"
   },
+  "first_unmerged_commit": {
+    "sha": "57509329d89568da0e9f106e6bf386c1a47d3df3",
+    "short_sha": "57509329d89",
+    "date": "2026-11-20T19:39:10+00:00",
+    "author": {
+      "name": "Tyler Rau",
+      "email": "tyler.rau@mongodb.com"
+    },
+    "summary": "SERVER-139845 Back out changes to BSONElementValue with comment (#67434)"
+  },
   "gate": {
     "open": true,
     "reason": "force:important_files"
   },
   "unmerged_commits": [
+    {
+      "sha": "b385670d0293c386babe1c96ab78dcec3c0bdb34",
+      "short_sha": "b385670d029",
+      "date": "2026-11-23T09:40:32+00:00",
+      "author": {
+        "name": "Alya Carina Berciu",
+        "email": "alya.berciu@mongodb.com"
+      },
+      "summary": "SERVER-138276 Add join method query knobs (#67458)"
+    },
+    {
+      "sha": "cbbfa1d4ac2a45bddd119a20b95ebab167b733e9",
+      "short_sha": "cbbfa1d4ac2",
+      "date": "2026-11-23T08:31:39+00:00",
+      "author": {
+        "name": "Marco Bizzarri",
+        "email": "marco.bizzarri@mongodb.com"
+      },
+      "summary": "SERVER-113785 Document concurrency rules for OperationFCV decoration (#67480)"
+    },
     {
       "sha": "4f2639603c53535fe83bdd5131dd910011f8aee9",
       "short_sha": "4f2639603c5",
@@ -210,39 +230,9 @@
         "email": "tyler.rau@mongodb.com"
       },
       "summary": "SERVER-139845 Back out changes to BSONElementValue with comment (#67434)"
-    },
-    {
-      "sha": "a214562511e6e919ca14c258a158f0df4b60214a",
-      "short_sha": "a214562511e",
-      "date": "2026-11-20T18:59:08+00:00",
-      "author": {
-        "name": "Serhii Lysenko",
-        "email": "serhii.lysenko@mongodb.com"
-      },
-      "summary": "SERVER-136263 Materialize SBE MinKey/MaxKey as values, not objects (#66742)"
     }
   ],
   "merge_picks": [
-    {
-      "commit": {
-        "sha": "a214562511e6e919ca14c258a158f0df4b60214a",
-        "short_sha": "a214562511e",
-        "date": "2026-11-20T18:59:08+00:00",
-        "author": {
-          "name": "Serhii Lysenko",
-          "email": "serhii.lysenko@mongodb.com"
-        },
-        "summary": "SERVER-136263 Materialize SBE MinKey/MaxKey as values, not objects (#66742)"
-      },
-      "strategy_name": "branching_point",
-      "result": {
-        "branches": [
-          "master",
-          "mergai/master-a214562511e/main",
-          "mongodb"
-        ]
-      }
-    },
     {
       "commit": {
         "sha": "922bcc1dcff904deef0284811bd2508a22c13790",
@@ -287,7 +277,7 @@
     }
   ],
   "repo_url": "https://github.com/percona/percona-server-mongodb",
-  "generated_at": "2026-11-30 06:10:16",
+  "generated_at": "2026-11-30 12:24:10",
   "branch_name": "master",
   "display_name": "master"
 }
