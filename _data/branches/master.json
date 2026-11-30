@@ -5,15 +5,15 @@
   "upstream_ref": "mongodb/master",
   "is_up_to_date": false,
   "divergence": {
-    "commits_behind": 1,
-    "days_behind": 8,
-    "unmerged_oldest_age_days": 8.031543487789353,
-    "files_affected": 3,
-    "total_additions": 107,
-    "total_deletions": 2,
+    "commits_behind": 18,
+    "days_behind": 9,
+    "unmerged_oldest_age_days": 9.466236103113426,
+    "files_affected": 138,
+    "total_additions": 5579,
+    "total_deletions": 2338,
     "date_range": {
       "first": "2026-11-20T18:59:08+00:00",
-      "last": "2026-11-20T18:59:08+00:00"
+      "last": "2026-11-22T22:45:09+00:00"
     }
   },
   "last_merged_commit": {
@@ -38,9 +38,179 @@
   },
   "gate": {
     "open": true,
-    "reason": "max_age (8.0d >= 2d)"
+    "reason": "force:important_files"
   },
   "unmerged_commits": [
+    {
+      "sha": "4f2639603c53535fe83bdd5131dd910011f8aee9",
+      "short_sha": "4f2639603c5",
+      "date": "2026-11-22T22:45:09+00:00",
+      "author": {
+        "name": "Gregory Wlodarek",
+        "email": "gregory.wlodarek@mongodb.com"
+      },
+      "summary": "SERVER-135623 Let WiredTiger validate diagnostic categories at startup (#67307)"
+    },
+    {
+      "sha": "922bcc1dcff904deef0284811bd2508a22c13790",
+      "short_sha": "922bcc1dcff",
+      "date": "2026-11-22T22:28:03+00:00",
+      "author": {
+        "name": "wt-vendoring-bot[bot]",
+        "email": "169275211+wt-vendoring-bot[bot]@users.noreply.github.com"
+      },
+      "summary": "Import wiredtiger: d1e2b24eab08ad72fd347a93f884e917466f1213 from branch mongodb-master (#67547)"
+    },
+    {
+      "sha": "e37c8e278d940bb86004afed0a6290da11da672b",
+      "short_sha": "e37c8e278d9",
+      "date": "2026-11-20T23:51:06+00:00",
+      "author": {
+        "name": "Adithi Raghavan",
+        "email": "adithi.raghavan@mongodb.com"
+      },
+      "summary": "SERVER-139513 Always populate queryStatus on check_on_interrupt (#67374)"
+    },
+    {
+      "sha": "5fc39eb8df4670e62d6f100845d7934ead6e6fd9",
+      "short_sha": "5fc39eb8df4",
+      "date": "2026-11-20T23:24:15+00:00",
+      "author": {
+        "name": "Cheahuychou Mao",
+        "email": "cheahuychou.mao@mongodb.com"
+      },
+      "summary": "SERVER-139717 Add s2n build variants to commit queue and pull request patch (#67327)"
+    },
+    {
+      "sha": "064192f44ea8e4cd93297b0490ec6e376372e9f3",
+      "short_sha": "064192f44ea",
+      "date": "2026-11-20T23:17:07+00:00",
+      "author": {
+        "name": "nandinibhartiyaMDB",
+        "email": "104035932+nandinibhartiyaMDB@users.noreply.github.com"
+      },
+      "summary": "SERVER-139803: Add the recipient transition snapshot helpers (#67520)"
+    },
+    {
+      "sha": "1347e83b0fe50d3b05f33fcf4b693de0631493d6",
+      "short_sha": "1347e83b0fe",
+      "date": "2026-11-20T22:53:07+00:00",
+      "author": {
+        "name": "auto-revert-app[bot]",
+        "email": "166078896+auto-revert-app[bot]@users.noreply.github.com"
+      },
+      "summary": "Revert \"SERVER-136263 Materialize SBE MinKey/MaxKey as values, not objects (#66742)\" (#67531)"
+    },
+    {
+      "sha": "613b80b8656ba62907fb71afd6bf18011f11ff0e",
+      "short_sha": "613b80b8656",
+      "date": "2026-11-20T22:37:10+00:00",
+      "author": {
+        "name": "Indy Prentice",
+        "email": "iprentic@users.noreply.github.com"
+      },
+      "summary": "SERVER-137713: Log when a candidate is behind the majority commit point during an election (#67422)"
+    },
+    {
+      "sha": "8c7843b255a6233a7a0dcb0a722922cc06bfa65a",
+      "short_sha": "8c7843b255a",
+      "date": "2026-11-20T22:20:08+00:00",
+      "author": {
+        "name": "Matt Olma",
+        "email": "67564577+mattsimply@users.noreply.github.com"
+      },
+      "summary": "SERVER-137274: Replace dummy indexes with schema constraints in JS tests (#67028)"
+    },
+    {
+      "sha": "2f2b54bf3703996b6a7996332475ebc9d2688202",
+      "short_sha": "2f2b54bf370",
+      "date": "2026-11-20T22:04:07+00:00",
+      "author": {
+        "name": "nandinibhartiyaMDB",
+        "email": "104035932+nandinibhartiyaMDB@users.noreply.github.com"
+      },
+      "summary": "SERVER-139684: Add the recipient kError and kDone transition validators (#67518)"
+    },
+    {
+      "sha": "8cb81ec3c9d160496c1c0f5da75f96fff6e74495",
+      "short_sha": "8cb81ec3c9d",
+      "date": "2026-11-20T21:56:14+00:00",
+      "author": {
+        "name": "Zixuan",
+        "email": "leozzx@users.noreply.github.com"
+      },
+      "summary": "SERVER-139117 Serialize load-shedding config changes under one mutex (#66668)"
+    },
+    {
+      "sha": "5d0e4643751338a5ccb9eb6a404575e16c1ef6fe",
+      "short_sha": "5d0e4643751",
+      "date": "2026-11-20T21:17:00+00:00",
+      "author": {
+        "name": "Naafiyan Ahmed",
+        "email": "naafiyan.ahmed@mongodb.com"
+      },
+      "summary": "SERVER-139687: Encode API strictness in the join plan cache key (#67316)"
+    },
+    {
+      "sha": "bc529bcbe30d260cae26e1eb1a6d723a3ac1e7cd",
+      "short_sha": "bc529bcbe30",
+      "date": "2026-11-20T21:15:56+00:00",
+      "author": {
+        "name": "Haley Connelly",
+        "email": "haley.connelly@mongodb.com"
+      },
+      "summary": "SERVER-139573 Add the $_internalReadContainer aggregation stage (#67183)"
+    },
+    {
+      "sha": "3fcf40915ea341ac06050cb9e2c7aa48d995628d",
+      "short_sha": "3fcf40915ea",
+      "date": "2026-11-20T21:15:49+00:00",
+      "author": {
+        "name": "Ian Boros",
+        "email": "87138302+borosaurus@users.noreply.github.com"
+      },
+      "summary": "SERVER-139898: Lower SBE set expressions to array-result builtins behind a feature flag (#67361)"
+    },
+    {
+      "sha": "648cb8bec162222f1d6bb865d31942705103111c",
+      "short_sha": "648cb8bec16",
+      "date": "2026-11-20T21:06:11+00:00",
+      "author": {
+        "name": "Chi-I Huang",
+        "email": "8468853+chiihuang@users.noreply.github.com"
+      },
+      "summary": "SERVER-138307 Add write_ops_exec hooks for registering bulkWrite update and delete query stats (#65626)"
+    },
+    {
+      "sha": "a1e314d0e15a4af480c78b7d055dbafba5faad07",
+      "short_sha": "a1e314d0e15",
+      "date": "2026-11-20T20:53:01+00:00",
+      "author": {
+        "name": "Jan",
+        "email": "jsteemann@users.noreply.github.com"
+      },
+      "summary": "SERVER-139748: Handle initial vs joining shards (#67311)"
+    },
+    {
+      "sha": "a737e9a696d70ae1d11207e29128d3d7aa04ec46",
+      "short_sha": "a737e9a696d",
+      "date": "2026-11-20T19:39:19+00:00",
+      "author": {
+        "name": "karlbozdogan",
+        "email": "karl.bozdogan@mongodb.com"
+      },
+      "summary": "SERVER-139427 Improve multi-range clustered collscan bounds extraction performance (#66938)"
+    },
+    {
+      "sha": "57509329d89568da0e9f106e6bf386c1a47d3df3",
+      "short_sha": "57509329d89",
+      "date": "2026-11-20T19:39:10+00:00",
+      "author": {
+        "name": "Tyler Rau",
+        "email": "tyler.rau@mongodb.com"
+      },
+      "summary": "SERVER-139845 Back out changes to BSONElementValue with comment (#67434)"
+    },
     {
       "sha": "a214562511e6e919ca14c258a158f0df4b60214a",
       "short_sha": "a214562511e",
@@ -64,14 +234,60 @@
         },
         "summary": "SERVER-136263 Materialize SBE MinKey/MaxKey as values, not objects (#66742)"
       },
-      "strategy_name": "most_recent",
+      "strategy_name": "branching_point",
       "result": {
-        "fallback": true
+        "branches": [
+          "master",
+          "mergai/master-a214562511e/main",
+          "mongodb"
+        ]
+      }
+    },
+    {
+      "commit": {
+        "sha": "922bcc1dcff904deef0284811bd2508a22c13790",
+        "short_sha": "922bcc1dcff",
+        "date": "2026-11-22T22:28:03+00:00",
+        "author": {
+          "name": "wt-vendoring-bot[bot]",
+          "email": "169275211+wt-vendoring-bot[bot]@users.noreply.github.com"
+        },
+        "summary": "Import wiredtiger: d1e2b24eab08ad72fd347a93f884e917466f1213 from branch mongodb-master (#67547)"
+      },
+      "strategy_name": "huge_commit",
+      "result": {
+        "expression": "(num_of_files >= 100 or num_of_lines >= 5000 or num_of_dirs > 10)",
+        "evaluated_vars": {
+          "num_of_files": 16,
+          "num_of_lines": 2462,
+          "lines_added": 1079,
+          "lines_deleted": 1383,
+          "num_of_dirs": 12
+        }
+      }
+    },
+    {
+      "commit": {
+        "sha": "4f2639603c53535fe83bdd5131dd910011f8aee9",
+        "short_sha": "4f2639603c5",
+        "date": "2026-11-22T22:45:09+00:00",
+        "author": {
+          "name": "Gregory Wlodarek",
+          "email": "gregory.wlodarek@mongodb.com"
+        },
+        "summary": "SERVER-135623 Let WiredTiger validate diagnostic categories at startup (#67307)"
+      },
+      "strategy_name": "important_files",
+      "result": {
+        "matched_files": [
+          "src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine.cpp",
+          "src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine_test.cpp"
+        ]
       }
     }
   ],
   "repo_url": "https://github.com/percona/percona-server-mongodb",
-  "generated_at": "2026-11-28 19:44:30",
+  "generated_at": "2026-11-30 06:10:16",
   "branch_name": "master",
   "display_name": "master"
 }
