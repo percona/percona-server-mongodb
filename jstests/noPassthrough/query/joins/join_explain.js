@@ -12,11 +12,19 @@ import {
     getQueryPlanner,
     getRejectedPlans,
 } from "jstests/libs/query/analyze_plan.js";
-import {plannerStageIsJoinOptNode} from "jstests/libs/query/join_utils.js";
+import {
+    JoinOptStage,
+    plannerStageIsJoinOptNode,
+    setNonArrayValidator,
+} from "jstests/libs/query/join_utils.js";
 import {FeatureFlagUtil} from "jstests/libs/feature_flag_util.js";
 
 let conn = MongoRunner.runMongod({
-    setParameter: {featureFlagPathArrayness: true, featureFlagPersistentStats: true},
+    setParameter: {
+        featureFlagPathArrayness: true,
+        featureFlagPersistentStats: true,
+        featureFlagQueryTypeInference: true,
+    },
 });
 
 const db = conn.getDB("test");
@@ -44,10 +52,9 @@ assert.commandWorked(coll1.insertMany(docs));
 assert.commandWorked(coll2.insertMany(docs));
 assert.commandWorked(coll3.insertMany(docs));
 assert.commandWorked(coll3.createIndex({d: 1}));
-// Add index for multikeyness info for path arrayness.
-assert.commandWorked(coll1.createIndex({dummy: 1, a: 1, b: 1, c: 1, d: 1}));
-assert.commandWorked(coll2.createIndex({dummy: 1, a: 1, b: 1, c: 1, d: 1}));
-assert.commandWorked(coll3.createIndex({dummy: 1, a: 1, b: 1, c: 1, d: 1}));
+for (const coll of [coll1, coll2, coll3]) {
+    setNonArrayValidator(coll, ["a", "b", "c", "d"]);
+}
 
 function validateJoinCostComponents(
     explain,
@@ -111,7 +118,7 @@ function validateJoinCostComponents(
             );
         }
 
-        if (stage.stage == "INDEXED_NESTED_LOOP_JOIN_EMBEDDING") {
+        if (stage.stage == JoinOptStage.kIndexedNestedLoopJoin) {
             const validMackertLohmanCases = new Set([
                 "collection-fits-cache",
                 "returned-docs-fit-cache",
@@ -215,16 +222,12 @@ function runTest(pipeline, expectRejected) {
     const winningPlan = getWinningPlanFromExplain(explain);
     const winningCost = winningPlan.costEstimate;
     const stages = getAllPlanStages(winningPlan);
-    assert(
-        stages.some((stage) => stage.stage.includes("JOIN_EMBEDDING")),
-        "Expecting JOIN_EMBEDDING stage",
-        {explain},
-    );
+    assert(stages.some(plannerStageIsJoinOptNode), "Expecting a join stage", {explain});
 
     for (const stage of stages) {
         // TODO SERVER-111913: Once we have estimates from single table nodes, we can extend this to
         // check other kinds of stages and test that numDocs/keys are reported in the output.
-        if (stage.stage.includes("JOIN_EMBEDDING") || stage.stage.includes("COLLSCAN")) {
+        if (plannerStageIsJoinOptNode(stage) || stage.stage.includes("COLLSCAN")) {
             assert(
                 stage.hasOwnProperty("cardinalityEstimate"),
                 "Cardinality estimate not found in stage",
@@ -445,8 +448,7 @@ runTest(pipeline, true /* expectRejected */);
     assert.commandWorked(
         bigColl.insertMany(Array.from({length: 3000}, (_, i) => ({_id: i, a: i, pad: pad}))),
     );
-    // Add index for multikeyness info for path arrayness.
-    assert.commandWorked(bigColl.createIndex({dummy: 1, a: 1}));
+    setNonArrayValidator(bigColl, ["a"]);
     assert.commandWorked(db.adminCommand({fsync: 1}));
 
     const explain = explainWithDetailedJoinExplain(coll1, [

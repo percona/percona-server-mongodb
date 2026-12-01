@@ -614,6 +614,8 @@ struct PathMatch {
 
 }  // namespace
 
+Atomic<bool> DependencyGraph::debugVerifyTypeAndArraynessConsistency_forTest{true};
+
 bool defaultCanPathBeArray(std::string_view path, const NamespaceString& nss) {
     return true;
 }
@@ -651,7 +653,10 @@ CollectionMetadataAccessor::CollectionMetadataAccessor(CanPathBeArray canPathBeA
       _getTypeFromSchema(std::move(getTypeFromSchema)) {}
 
 CollectionMetadataAccessor::CollectionMetadataAccessor(ExpressionContext& expCtx)
-    : CollectionMetadataAccessor(CanPathBeArrayForNss{expCtx}, GetTypeFromSchemaForNss{expCtx}) {}
+    : CollectionMetadataAccessor(CanPathBeArrayForNss{expCtx}, GetTypeFromSchemaForNss{expCtx}) {
+    _pipelineTypeInferenceEnabled =
+        expCtx.getQueryKnobConfiguration().getEnablePipelineTypeInference();
+}
 
 bool CollectionMetadataAccessor::canPathBeArray(std::string_view path,
                                                 const NamespaceString& nss) const {
@@ -661,6 +666,10 @@ bool CollectionMetadataAccessor::canPathBeArray(std::string_view path,
 ts::Type CollectionMetadataAccessor::getTypeFromSchema(std::string_view path,
                                                        const NamespaceString& nss) const {
     return _getTypeFromSchema(path, nss);
+}
+
+bool CollectionMetadataAccessor::isPipelineTypeInferenceEnabled() const {
+    return _pipelineTypeInferenceEnabled;
 }
 
 namespace {
@@ -750,7 +759,11 @@ public:
     }
 
     bool canPathBeArray(const DocumentSource* ds, PathRef path) const {
-        return canPathBeArray(lookupPath(ds, path));
+        const auto match = lookupPath(ds, path);
+        if constexpr (kDebugBuild) {
+            verifyTypeAndArraynessConsistency(match);
+        }
+        return canPathBeArray(match);
     }
 
     boost::optional<Value> getConstant(const DocumentSource* ds, PathRef path) const {
@@ -803,7 +816,22 @@ public:
     }
 
     Type getType(const DocumentSource* ds, PathRef path) const {
-        return getType(lookupPath(ds, path));
+        const auto match = lookupPath(ds, path);
+        if constexpr (kDebugBuild) {
+            verifyTypeAndArraynessConsistency(match);
+        }
+        return getType(match);
+    }
+
+    Type getPathType(const DocumentSource* ds, PathRef path) const {
+        // Empty path components (e.g. "a..b") are not supported in ExpressionFieldPath.
+        // They are supported in match expressions but we need to return a type that's correct under
+        // all path semantics.
+        if (!fieldPathWithValidationStatus(std::string(path)).isOK()) {
+            return Type::any();
+        }
+        Type docType = getDocumentType(lookupPath(ds, path), false /*arraynessOnly*/);
+        return Type(ts::getPathType(docType, FieldRef(path)).getTypeSet());
     }
 
     /**
@@ -1142,6 +1170,25 @@ private:
         return formatStage(getStageId(stage.get()));
     }
 
+    /// Checks agreement between the type and arrayness APIs.
+    void verifyTypeAndArraynessConsistency(const PathMatch& match) const {
+        if (!DependencyGraph::debugVerifyTypeAndArraynessConsistency_forTest.loadRelaxed() ||
+            !feature_flags::gFeatureFlagQueryTypeInference.checkEnabled()) {
+            return;
+        }
+        const auto pathType = getType(match);
+        const bool canBeArray = canPathBeArray(match);
+        const bool typeCanBeArray = pathType.hasType(BSONType::array);
+        LOGV2_ERROR(13796302,
+                    "Checking type and arrayness consistency",
+                    "ns"_attr = _mainNss,
+                    "path"_attr = match.path,
+                    "pathType"_attr = pathType.toDebugString(),
+                    "canPathBeArray"_attr = canBeArray,
+                    "typeCanBeArray"_attr = typeCanBeArray);
+        tassert(13796303, "Type and arrayness disagree on arrays", canBeArray == typeCanBeArray);
+    }
+
     bool canPathBeArray(const PathMatch& match) const {
         const bool canBeArray = [&] {
             if (!canPathBeArrayFromFieldMetadata(match)) {
@@ -1262,7 +1309,7 @@ private:
                     "path"_attr = pathMatch.path,
                     "origin"_attr = formatPathOrigin(pathMatch),
                     "pathType"_attr = resolvePathType(rootType, pathMatch.path).toDebugString());
-        if (rootType.isNever()) {
+        if (rootType.isNever() || !_collectionMetadata.isPipelineTypeInferenceEnabled()) {
             return rootType;
         }
         const ts::PathFilter pathFilter{FieldRef(pathMatch.path), arraynessOnly};
@@ -2801,6 +2848,10 @@ boost::optional<Value> DependencyGraph::getConstant(const DocumentSource* ds, Pa
 
 ts::Type DependencyGraph::getType(const DocumentSource* ds, PathRef path) const {
     return _impl->getType(ds, path);
+}
+
+ts::Type DependencyGraph::getPathType(const DocumentSource* ds, PathRef path) const {
+    return _impl->getPathType(ds, path);
 }
 
 ts::Type DependencyGraph::getType_forTest(const DocumentSource* ds, PathRef path) const {

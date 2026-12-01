@@ -67,6 +67,9 @@ LOCAL_INCOMPATIBLE_FILTER = ",incompatible_with_bazel_remote_test"
 # them early (and so they are excluded from the late RBE result-task activation).
 LOCAL_TASK_TAG = "resmoke_local_test"
 
+# Jira team assignment tag for fallback when suite ownership cannot be resolved at all.
+DEFAULT_ASSIGNMENT_TAG = "assigned_to_jira_team_devprod_test_infrastructure"
+
 # Local memory budget Bazel schedules test actions against, as a multiple of the host's physical
 # RAM.
 LOCAL_MEMORY_RAM_RATIO = "1.0"
@@ -114,6 +117,7 @@ def make_results_task(
     target: str,
     resmoke_disable_rbe: bool = False,
     generate_burn_in_targets: bool = False,
+    virtual: bool = False,
 ) -> Task:
     if resmoke_disable_rbe:
         results_func = "gather local test results"
@@ -131,20 +135,25 @@ def make_results_task(
     ]
 
     task = Task(target, commands).as_dict()
+    # A virtual task is push-completed by the runner without a host. Its commands only run when
+    # it is activated or restarted, which re-executes the target (see exit_early_if_result_task).
+    if virtual:
+        task["virtual"] = True
 
-    tag = get_assignment_tag(target)
-    if tag:
-        task["tags"] = [tag]
-
+    task["tags"] = [get_assignment_tag(target)]
     return task
 
 
+# Files under results/ that result tasks attach as artifacts, with their content types. The core
+# analyzer finds a task's cores through the names these get (see extractor.py).
+RESULT_ARTIFACT_PATTERNS = (
+    ("**/*outputs.zip", "application/zip"),
+    ("**/*_MANIFEST", "text/plain"),
+    ("**/*test.log", "text/plain"),
+)
+
+
 def _result_artifact_uploads() -> list:
-    uploads = [
-        ("**/*outputs.zip", "application/zip"),
-        ("**/*_MANIFEST", "text/plain"),
-        ("**/*test.log", "text/plain"),
-    ]
     return [
         BuiltInCommand(
             "s3.put",
@@ -161,7 +170,7 @@ def _result_artifact_uploads() -> list:
                 "content_type": content_type,
             },
         )
-        for pattern, content_type in uploads
+        for pattern, content_type in RESULT_ARTIFACT_PATTERNS
     ]
 
 
@@ -183,11 +192,7 @@ def make_local_results_task(target: str) -> dict:
         + _result_artifact_uploads()
     )
     task = Task(target, commands).as_dict()
-    tags = [LOCAL_TASK_TAG]
-    assignment = get_assignment_tag(target)
-    if assignment:
-        tags.append(assignment)
-    task["tags"] = tags
+    task["tags"] = [LOCAL_TASK_TAG, get_assignment_tag(target)]
     return task
 
 
@@ -316,21 +321,31 @@ def make_task_group(
     return task_group
 
 
-def get_assignment_tag(target: str) -> Optional[str]:
-    # Format is like "assigned_to_jira_team_devprod_build".
-    # See also docs/evergreen-testing/yaml_configuration/task_ownership_tags.md
+def get_assignment_tag(target: str) -> str:
+    """Return the jira team assignment tag for a target, like "assigned_to_jira_team_devprod_build".
 
+    Falls back to DEFAULT_ASSIGNMENT_TAG if ownership could not be resolved.
+    """
     assignment_tags = resolve_assignment_tags()
-    tags = set()
-    for codeowner in get_codeowners(target):
-        if codeowner in assignment_tags:
-            tags.add(assignment_tags[codeowner])
-    if len(tags) > 1:
+    if not assignment_tags or not resolve_codeowners():
+        return DEFAULT_ASSIGNMENT_TAG
+
+    codeowners = get_codeowners(target)
+    tags = sorted({assignment_tags[owner] for owner in codeowners if owner in assignment_tags})
+    if not tags:
         print(
-            f"Target {target} has {len(tags)} possible assignment tags based on it's codeowner: {tags}. Picking the first encountered.",
+            f"WARNING: No jira team assignment tag for {target} (codeowners: {codeowners}); "
+            f"using {DEFAULT_ASSIGNMENT_TAG}. Give its BUILD.bazel file an owner that maps to a "
+            "Mothra team. See docs/evergreen-testing/yaml_configuration/task_ownership_tags.md",
             file=sys.stderr,
         )
-    return list(tags)[0] if tags else None
+        return DEFAULT_ASSIGNMENT_TAG
+    if len(tags) > 1:
+        print(
+            f"Target {target} has {len(tags)} possible assignment tags based on its codeowners: {tags}. Picking {tags[0]}.",
+            file=sys.stderr,
+        )
+    return tags[0]
 
 
 def get_codeowners(target: str) -> list[str]:
@@ -411,7 +426,9 @@ def resolve_assignment_tags() -> dict[str, str]:
 def resolve_codeowners() -> dict[str, list[str]]:
     try:
         result = subprocess.run(
-            'find * -name "BUILD.bazel" | xargs bazel run --config=local @codeowners_binary//:codeowners --',
+            'find * -name "BUILD.bazel" | xargs '
+            + shlex.quote(_bazel_binary())
+            + " run --config=local @codeowners_binary//:codeowners --",
             shell=True,
             capture_output=True,
             text=True,
@@ -687,113 +704,6 @@ def resolve_large_host_distro(
     return None
 
 
-def create_task_group_for_variant(variant_name: str, task_name: str, targets: list[str]) -> dict:
-    """Create task group definition for displaying test results.
-
-    Structure is similar to append_result_tasks.py but generated upfront.
-    """
-    return {
-        "name": f"{task_name}_results_{variant_name}",
-        "tasks": targets,
-        "max_hosts": len(targets),
-        "setup_group_can_fail_task": True,
-        "setup_group": [
-            {"func": "git get project and add git tag"},
-            {"func": "get engflow cert"},
-            {"func": "get engflow key"},
-            {
-                "command": "s3.get",
-                "params": {
-                    "aws_key": "${aws_key_new}",
-                    "aws_secret": "${aws_secret}",
-                    "local_file": "build_events.json",
-                    "remote_file": f"${{project}}/${{version_id}}/${{build_variant}}/{task_name}/build_events.json",
-                    "bucket": "mciuploads",
-                },
-            },
-            {
-                "command": "s3.get",
-                "params": {
-                    "aws_key": "${aws_key_new}",
-                    "aws_secret": "${aws_secret}",
-                    "local_file": "resmoke-tests-bazel-invocation.txt",
-                    "remote_file": f"${{project}}/${{build_variant}}/${{revision}}/bazel-invocation-{task_name}-0.txt",
-                    "bucket": "mciuploads",
-                },
-            },
-        ],
-        "setup_task": [
-            {"command": "shell.exec", "params": {"script": "rm -rf build/ results/ report.json"}}
-        ],
-        "teardown_task": [
-            {"func": "attach report", "vars": {"report_file": "report.json"}},
-            {
-                "command": "s3.put",
-                "params": {
-                    "aws_key": "${aws_key_new}",
-                    "aws_secret": "${aws_secret}",
-                    "local_file": "bazel-invocation.txt",
-                    "remote_file": "${project}/${build_variant}/${revision}/bazel-invocation-${task_id}.txt",
-                    "bucket": "mciuploads",
-                    "permissions": "public-read",
-                    "content_type": "text/plain",
-                    "display_name": "Bazel invocation for local usage",
-                },
-            },
-            {
-                "command": "s3.put",
-                "params": {
-                    "aws_key": "${aws_key_new}",
-                    "aws_secret": "${aws_secret}",
-                    "local_files_include_filter_prefix": "results",
-                    "local_files_include_filter": "**/*outputs.zip",
-                    "remote_file": "${project}/${build_variant}/${revision}/${task_id}/",
-                    "bucket": "mciuploads",
-                    "permissions": "private",
-                    "visibility": "signed",
-                    "preserve_path": "true",
-                    "content_type": "application/zip",
-                },
-            },
-            {
-                "command": "s3.put",
-                "params": {
-                    "aws_key": "${aws_key_new}",
-                    "aws_secret": "${aws_secret}",
-                    "local_files_include_filter_prefix": "results",
-                    "local_files_include_filter": "**/*_MANIFEST",
-                    "remote_file": "${project}/${build_variant}/${revision}/${task_id}/",
-                    "bucket": "mciuploads",
-                    "permissions": "private",
-                    "visibility": "signed",
-                    "preserve_path": "true",
-                    "content_type": "text/plain",
-                },
-            },
-            {
-                "command": "s3.put",
-                "params": {
-                    "aws_key": "${aws_key_new}",
-                    "aws_secret": "${aws_secret}",
-                    "local_files_include_filter_prefix": "results",
-                    "local_files_include_filter": "**/*test.log",
-                    "remote_file": "${project}/${build_variant}/${revision}/${task_id}/",
-                    "bucket": "mciuploads",
-                    "permissions": "private",
-                    "visibility": "signed",
-                    "preserve_path": "true",
-                    "content_type": "text/plain",
-                },
-            },
-            {"func": "generate result task hang analyzer"},
-        ],
-        "teardown_group": [
-            {"func": "kill processes"},
-            {"command": "shell.exec", "params": {"script": "rm -rf build/ results/ report.json"}},
-        ],
-    }
-
-
 def get_evergreen_config_path(project_name: str) -> str:
     if project_name == MASTER_PROJECT_NAME:
         return MASTER_PROJECT_CONFIG
@@ -892,7 +802,8 @@ def main(outfile: Annotated[str, typer.Option()]):
             project["buildvariants"].append(build_variant)
 
     project["tasks"] = [
-        make_results_task(target, resmoke_disable_rbe=False) for target in rbe_targets_all
+        make_results_task(target, resmoke_disable_rbe=False, virtual=True)
+        for target in rbe_targets_all
     ] + [make_local_results_task(target) for target in local_targets_all]
 
     with open(outfile, "w") as f:

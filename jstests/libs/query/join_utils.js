@@ -7,8 +7,61 @@ import {
     getWinningPlanFromExplain,
     getPlanStage,
 } from "jstests/libs/query/analyze_plan.js";
-import {runWithParamsAllNonConfigNodes} from "jstests/noPassthrough/libs/server_parameter_helpers.js";
+import {
+    getParameter,
+    runWithParamsAllNonConfigNodes,
+    setParameter,
+} from "jstests/noPassthrough/libs/server_parameter_helpers.js";
 import {getLatestProfilerEntry} from "jstests/libs/profiler.js";
+
+/**
+ * Names of the join optimizer's stages in explain.
+ */
+export const JoinOptStage = Object.freeze({
+    kHashJoin: "HASH_JOIN",
+    kNestedLoopJoin: "NESTED_LOOP_JOIN",
+    kIndexedNestedLoopJoin: "INDEXED_NESTED_LOOP_JOIN",
+    kIndexProbe: "INDEX_PROBE",
+});
+
+/**
+ * Enables query type inference and returns a cleanup callback that restores the previous value.
+ */
+export function enableQueryTypeInference(db) {
+    const conn = db.getMongo();
+    const original = getParameter(conn, "featureFlagQueryTypeInference").value;
+    assert.commandWorked(setParameter(conn, "featureFlagQueryTypeInference", true));
+    return () =>
+        assert.commandWorked(setParameter(conn, "featureFlagQueryTypeInference", original));
+}
+
+/**
+ * Replaces the collection's validator with a constraint validator excluding arrays at the given
+ * paths and all their prefixes.
+ * 'coll' represents the collection whose validator and validation level will be changed.
+ * 'paths' represents the Field paths, possibly dotted (e.g. "a.b" constrains both "a" and "a.b").
+ */
+export function setNonArrayValidator(coll, paths) {
+    const nonArrayPaths = new Set();
+    for (const path of paths) {
+        const components = path.split(".");
+        for (let i = 1; i <= components.length; ++i) {
+            nonArrayPaths.add(components.slice(0, i).join("."));
+        }
+    }
+
+    const db = coll.getDB();
+    const collMod = (options) =>
+        assert.commandWorked(db.runCommand({collMod: coll.getName(), ...options}));
+    const validator = {
+        $and: [...nonArrayPaths].map((path) => ({[path]: {$not: {$type: "array"}}})),
+    };
+
+    // Constraint validation requires preparing a strict validator before upgrading its level.
+    collMod({validator, validationLevel: "strict"});
+    collMod({prepareConstraintValidationLevel: true});
+    collMod({validationLevel: "constraint"});
+}
 
 /**
  * Returns {hits, misses, invalidations} from serverStatus.metrics.query.planCache.join.
@@ -143,21 +196,21 @@ export function runTestWithUnorderedComparison({
  */
 export function usedHashJoinEmbedding(explain) {
     const stages = getAllPlanStages(getWinningPlanFromExplain(explain)).map((stage) => stage.stage);
-    return stages.includes("HASH_JOIN_EMBEDDING");
+    return stages.includes(JoinOptStage.kHashJoin);
 }
 /**
  * Ensures the winning query plan used a indexed nested loop join.
  */
 export function usedIndexedNestLoopJoinEmbedding(explain) {
     const stages = getAllPlanStages(getWinningPlanFromExplain(explain)).map((stage) => stage.stage);
-    return stages.includes("INDEXED_NESTED_LOOP_JOIN_EMBEDDING");
+    return stages.includes(JoinOptStage.kIndexedNestedLoopJoin);
 }
 /**
  * Ensures the winning query plan used a nested loop join.
  */
 export function usedNestedLoopJoinEmbedding(explain) {
     const stages = getAllPlanStages(getWinningPlanFromExplain(explain)).map((stage) => stage.stage);
-    return stages.includes("NESTED_LOOP_JOIN_EMBEDDING");
+    return stages.includes(JoinOptStage.kNestedLoopJoin);
 }
 
 /**
@@ -166,11 +219,11 @@ export function usedNestedLoopJoinEmbedding(explain) {
  */
 export function joinStageAbbreviation(stage) {
     switch (stage.stage) {
-        case "HASH_JOIN_EMBEDDING":
+        case JoinOptStage.kHashJoin:
             return "HJ";
-        case "NESTED_LOOP_JOIN_EMBEDDING":
+        case JoinOptStage.kNestedLoopJoin:
             return "NLJ";
-        case "INDEXED_NESTED_LOOP_JOIN_EMBEDDING":
+        case JoinOptStage.kIndexedNestedLoopJoin:
             // Note: right child MUST include index probe.
             return `INLJ {${[...stage.probePredicates].join(", ")}}`;
         default:
@@ -180,9 +233,9 @@ export function joinStageAbbreviation(stage) {
 
 export function plannerStageIsJoinOptNode(stageObj) {
     return (
-        stageObj.stage.includes("NESTED_LOOP_JOIN_EMBEDDING") ||
-        stageObj.stage.includes("INDEXED_NESTED_LOOP_JOIN_EMBEDDING") ||
-        stageObj.stage.includes("HASH_JOIN_EMBEDDING")
+        stageObj.stage.includes(JoinOptStage.kNestedLoopJoin) ||
+        stageObj.stage.includes(JoinOptStage.kIndexedNestedLoopJoin) ||
+        stageObj.stage.includes(JoinOptStage.kHashJoin)
     );
 }
 

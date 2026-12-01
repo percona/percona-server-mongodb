@@ -7,6 +7,8 @@
 #include "mongo/bson/bsontypes.h"
 #include "mongo/bson/json.h"
 #include "mongo/db/exec/document_value/document_value_test_util.h"
+#include "mongo/db/exec/matcher/matcher.h"
+#include "mongo/db/matcher/path.h"
 #include "mongo/db/pipeline/aggregate_command_gen.h"
 #include "mongo/db/pipeline/document_source_facet.h"
 #include "mongo/db/pipeline/document_source_group.h"
@@ -14,6 +16,7 @@
 #include "mongo/db/pipeline/document_source_match.h"
 #include "mongo/db/pipeline/document_source_single_document_transformation.h"
 #include "mongo/db/pipeline/document_source_unwind.h"
+#include "mongo/db/pipeline/expression.h"
 #include "mongo/db/pipeline/expression_context_for_test.h"
 #include "mongo/db/pipeline/optimization/optimize.h"
 #include "mongo/db/pipeline/pipeline.h"
@@ -29,6 +32,7 @@
 #include "mongo/unittest/log_test.h"
 #include "mongo/unittest/server_parameter_guard.h"
 #include "mongo/unittest/unittest.h"
+#include "mongo/util/scopeguard.h"
 
 #include <algorithm>
 #include <memory>
@@ -96,6 +100,14 @@ protected:
         setSchemaType(type);
     }
 
+    static auto suppressTypeAndArraynessConsistencyVerification() {
+        return ScopeGuard(
+            [previous =
+                 DependencyGraph::debugVerifyTypeAndArraynessConsistency_forTest.swap(false)] {
+                DependencyGraph::debugVerifyTypeAndArraynessConsistency_forTest.store(previous);
+            });
+    }
+
     /**
      * Asserts that 'graph->getDeadFields()' produces the given (stage, path) pairs.
      */
@@ -123,6 +135,7 @@ protected:
         recomputeAndAssert(*graph, *pipeline, std::forward<F>(func));
     }
 
+    unittest::ServerParameterGuard typeInferenceFlagGuard{"featureFlagQueryTypeInference", true};
     boost::intrusive_ptr<ExpressionContextForTest> expCtx;
     std::unique_ptr<Pipeline> pipeline;
     std::shared_ptr<PathArrayness> pathArrayness;
@@ -2415,6 +2428,8 @@ TEST_F(PipelineDependencyGraphTest, MissingRenameChecksPrefixArrayness) {
 // Tests for malformed/edge-case paths
 
 TEST_F(PipelineDependencyGraphTest, PathEmptyString) {
+    // TODO(SERVER-137643): Handle paths consistently.
+    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", false};
     // Empty string field names are rejected by $set because FieldPath construction
     // requires non-empty path components.
     ASSERT_THROWS(setPipeline(R"([{$set: {"": 1}}])"), DBException);
@@ -3364,6 +3379,8 @@ TEST_F(PipelineDependencyGraphTest, GetConstantFromSubPipelineWithoutUnwind) {
 }
 
 TEST_F(PipelineDependencyGraphTest, GetConstantFromSubPipelineWithPreservedEmptyResult) {
+    // Type inference rejects the preserveNullAndEmptyArrays.
+    auto verifyGuard = suppressTypeAndArraynessConsistencyVerification();
     // With preserveNullAndEmptyArrays, we can have a missing field here (normally we just don't
     // produce anything past the $unwind).'docs.b_ssn' may not be 42 after the $unwind.
     setOptimizedPipeline(R"([
@@ -4263,7 +4280,6 @@ TEST_F(PipelineDependencyGraphTest, GetTypeAfterLookupOnUnrelatedField) {
 }
 
 TEST_F(PipelineDependencyGraphTest, GetTypeFromSubPipeline) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setOptimizedPipeline(R"([
         {$lookup: {
             from: "coll_b",
@@ -4288,7 +4304,6 @@ TEST_F(PipelineDependencyGraphTest, GetTypeFromSubPipeline) {
 }
 
 TEST_F(PipelineDependencyGraphTest, GetTypeFromSubPipelineWithDottedAsPath) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setOptimizedPipeline(R"([
         {$lookup: {
             from: "coll_b",
@@ -4307,7 +4322,7 @@ TEST_F(PipelineDependencyGraphTest, GetTypeFromSubPipelineWithDottedAsPath) {
         const auto subGraphType = subGraph->getType_forTest(nullptr, "b_ssn");
         ASSERT_EQ(subGraphType.toDebugString(), "number");
 
-        // TODO(SERVER-137963): Same as a few other TODOs about knowing whether the prefix field
+        // TODO(SERVER-139258): Same as a few other TODOs about knowing whether the prefix field
         // exists. We should remove the missing.
         const auto type = graph->getType_forTest(nullptr, "docs.x.b_ssn");
         ASSERT_EQ(type.toDebugString(), "missing|number");
@@ -4316,7 +4331,6 @@ TEST_F(PipelineDependencyGraphTest, GetTypeFromSubPipelineWithDottedAsPath) {
 
 TEST_F(PipelineDependencyGraphTest, GetTypeFromSubPipelineWithoutUnwind) {
     // Without $unwind, we just get an array and arrays are opaque.
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setOptimizedPipeline(R"([
         {$lookup: {
             from: "coll_b",
@@ -4335,7 +4349,6 @@ TEST_F(PipelineDependencyGraphTest, GetTypeFromSubPipelineWithoutUnwind) {
 }
 
 TEST_F(PipelineDependencyGraphTest, GetTypeFromSubPipelineWithOuterMatch) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setOptimizedPipeline(R"([
         {$lookup: {
             from: "coll_b",
@@ -4363,7 +4376,8 @@ TEST_F(PipelineDependencyGraphTest, GetTypeFromSubPipelineWithOuterMatch) {
 TEST_F(PipelineDependencyGraphTest, GetTypeFromSubPipelineWithPreservedEmptyResult) {
     // With preserveNullAndEmptyArrays, we can have a missing field here (normally we just don't
     // produce anything past the $unwind). 'docs.b_ssn' may not be 'number'.
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
+    // Type inference rejects the preserveNullAndEmptyArrays.
+    auto verifyGuard = suppressTypeAndArraynessConsistencyVerification();
     setOptimizedPipeline(R"([
         {$lookup: {
             from: "coll_b",
@@ -4387,7 +4401,6 @@ TEST_F(PipelineDependencyGraphTest, GetTypeFromSubPipelineWithPreservedEmptyResu
 }
 
 TEST_F(PipelineDependencyGraphTest, GetTypeFromSubPipelineWithIndexOverwrite) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setOptimizedPipeline(R"([
         {$lookup: {
             from: "coll_b",
@@ -4411,7 +4424,6 @@ TEST_F(PipelineDependencyGraphTest, GetTypeFromSubPipelineWithIndexOverwrite) {
 }
 
 TEST_F(PipelineDependencyGraphTest, GetTypeFromSubPipelineIndexUnderUnwindPath) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setOptimizedPipeline(R"([
         {$lookup: {
             from: "coll_b",
@@ -4436,7 +4448,6 @@ TEST_F(PipelineDependencyGraphTest, GetTypeFromSubPipelineIndexUnderUnwindPath) 
 }
 
 TEST_F(PipelineDependencyGraphTest, GetTypeFromSubPipelineUnknownSubField) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setOptimizedPipeline(R"([
         {$lookup: {
             from: "coll_b",
@@ -4456,7 +4467,6 @@ TEST_F(PipelineDependencyGraphTest, GetTypeFromSubPipelineUnknownSubField) {
 }
 
 TEST_F(PipelineDependencyGraphTest, CanPathBeArrayNotArrayTypePredicate) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setPipeline(R"([
         {$match: {x: {$type: 'double'}}},
         {$match: {x: {$not: {$type: 'array'}}}}
@@ -4469,7 +4479,6 @@ TEST_F(PipelineDependencyGraphTest, CanPathBeArrayNotArrayTypePredicate) {
 }
 
 TEST_F(PipelineDependencyGraphTest, CanPathBeArrayNotArrayTypePredicateOnDottedPath) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setPipeline(R"([
         {$match: {'x': {$not: {$type: 'array'}}}},
         {$match: {'x.y': {$not: {$type: 'array'}}}}
@@ -4483,7 +4492,6 @@ TEST_F(PipelineDependencyGraphTest, CanPathBeArrayNotArrayTypePredicateOnDottedP
 }
 
 TEST_F(PipelineDependencyGraphTest, CanPathBeArrayNotArrayTypePredicateAfterRename) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setPipeline(R"([
         {$set: {x: '$y'}},
         {$match: {x: {$not: {$type: 'array'}}}}
@@ -4495,7 +4503,6 @@ TEST_F(PipelineDependencyGraphTest, CanPathBeArrayNotArrayTypePredicateAfterRena
 }
 
 TEST_F(PipelineDependencyGraphTest, CanPathBeArrayNotArrayTypePredicateBeforeRename) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setPipeline(R"([
         {$match: {y: {$not: {$type: 'array'}}}},
         {$set: {x: '$y'}}
@@ -4509,7 +4516,6 @@ TEST_F(PipelineDependencyGraphTest, CanPathBeArrayNotArrayTypePredicateBeforeRen
 }
 
 TEST_F(PipelineDependencyGraphTest, CanPathBeArrayNotArrayTypePredicateBeforeTransitiveRename) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setPipeline(R"([
         {$set: {y: '$z'}},
         {$match: {y: {$not: {$type: 'array'}}}},
@@ -4523,7 +4529,6 @@ TEST_F(PipelineDependencyGraphTest, CanPathBeArrayNotArrayTypePredicateBeforeTra
 }
 
 TEST_F(PipelineDependencyGraphTest, CanPathBeArrayNotArrayTypePredicateBeforeDottedRename) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setPipeline(R"([
         {$match: {y: {$not: {$type: 'array'}}}},
         {$match: {'y.z': {$not: {$type: 'array'}}}},
@@ -4536,7 +4541,6 @@ TEST_F(PipelineDependencyGraphTest, CanPathBeArrayNotArrayTypePredicateBeforeDot
 }
 
 TEST_F(PipelineDependencyGraphTest, CanPathBeArrayNotArrayTypePredicateBeforeDottedModification) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setPipeline(R"([
         {$match: {y: {$not: {$type: 'array'}}}},
         {$set: {'y.z': 7}}
@@ -4551,7 +4555,6 @@ TEST_F(PipelineDependencyGraphTest, CanPathBeArrayNotArrayTypePredicateBeforeDot
 }
 
 TEST_F(PipelineDependencyGraphTest, CanPathBeArrayNotArrayTypePredicateBeforeDottedInclusion) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setPipeline(R"([
         {$match: {y: {$not: {$type: 'array'}}}},
         {$project: {'y.z': 1}}
@@ -4563,7 +4566,6 @@ TEST_F(PipelineDependencyGraphTest, CanPathBeArrayNotArrayTypePredicateBeforeDot
 }
 
 TEST_F(PipelineDependencyGraphTest, NotArrayTypePredicatePreservesSiblingOfLookupDottedAs) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setPipeline(R"([
         {$match: {a: {$not: {$type: 'array'}}}},
         {$lookup: {from: "coll_b", as: "a.b", pipeline: []}}
@@ -4575,7 +4577,6 @@ TEST_F(PipelineDependencyGraphTest, NotArrayTypePredicatePreservesSiblingOfLooku
 }
 
 TEST_F(PipelineDependencyGraphTest, GetBaseDocumentFieldAliasDottedSourceNotArrayTypePredicate) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setPipeline(R"([
         {$match: {b: {$not: {$type: 'array'}}}},
         {$set: {a: '$b.c'}}
@@ -4590,19 +4591,53 @@ TEST_F(PipelineDependencyGraphTest, GetBaseDocumentFieldAliasDottedSourceNotArra
 }
 
 TEST_F(PipelineDependencyGraphTest, CanPathBeArrayIgnoresTypeWhenFeatureFlagDisabled) {
+    // Test the behaviour when type inference is disabled.
     unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", false};
     setPipeline("[{$match: {x: {$not: {$type: 'array'}}}}]");
     runTest([&] { ASSERT_TRUE(graph->canPathBeArray(nullptr, "x")); });
 }
 
-TEST_F(PipelineDependencyGraphTest, CanPathBeArrayWithTypePredicateMatchingArrayElements) {
+TEST_F(PipelineDependencyGraphTest, PipelineTypeInferenceKnobAppliesToSubpipelines) {
     unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
+    unittest::ServerParameterGuard knobGuard{"internalEnablePipelineTypeInference", false};
+    setPipeline(R"([
+        {$lookup: {
+            from: "coll_b",
+            as: "docs",
+            pipeline: [{$match: {x: {$not: {$type: 'array'}}}}]
+        }}
+    ])");
+    runTest([&] {
+        auto* subGraph = graph->getSubpipelineGraph(stages[0].get());
+        ASSERT_TRUE(subGraph);
+        ASSERT_EQ(subGraph->getType_forTest(nullptr, "x").toDebugString(), "any");
+        ASSERT_TRUE(subGraph->canPathBeArray(nullptr, "x"));
+    });
+}
+
+TEST_F(PipelineDependencyGraphTest, GetTypeOnlyUsesPathArraynessWhenTypeInferenceDisabled) {
+    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
+    unittest::ServerParameterGuard schemaKnob{"internalEnableSchemaTypeInference", false};
+    unittest::ServerParameterGuard pipelineKnob{"internalEnablePipelineTypeInference", false};
+    pathArrayness->addPath("y", {}, true);
+    setSchemaTypeFromMatch("{x: {$_internalSchemaType: 'string'}}");
+    setPipeline("[{$match: {x: {$not: {$type: 'array'}}}}]");
+    runTest([&] {
+        ASSERT_EQ(graph->getType_forTest(nullptr, "x").toDebugString(), "any");
+        ASSERT_TRUE(graph->canPathBeArray(nullptr, "x"));
+        // PathArrayness is still encoded in the type.
+        ASSERT_EQ(graph->getType_forTest(nullptr, "y").toDebugString(), "~array");
+        ASSERT_FALSE(graph->canPathBeArray(nullptr, "y"));
+    });
+    ASSERT_FALSE(expCtx->hasUsedSchemaTypeInfo());
+}
+
+TEST_F(PipelineDependencyGraphTest, CanPathBeArrayWithTypePredicateMatchingArrayElements) {
     setPipeline("[{$match: {x: {$type: 'double'}}}]");
     runTest([&] { ASSERT_TRUE(graph->canPathBeArray(nullptr, "x")); });
 }
 
 TEST_F(PipelineDependencyGraphTest, GetTypeSkipsPredicatesOnUnrelatedPaths) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setPipeline(R"([
         {$match: {'x.y': {$exists: true}, z: {$exists: true}}},
         {$match: {z: {$exists: false}}}
@@ -4616,7 +4651,6 @@ TEST_F(PipelineDependencyGraphTest, GetTypeSkipsPredicatesOnUnrelatedPaths) {
 }
 
 TEST_F(PipelineDependencyGraphTest, CanPathBeArrayAfterRenameConsidersSubpathPredicates) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setPipeline(R"([
         {$match: {x: {$not: {$type: 'array'}}, 'x.y': {$not: {$type: 'array'}}}},
         {$set: {w: '$x'}}
@@ -4722,19 +4756,16 @@ TEST_F(PipelineDependencyGraphTest, GetTypeDoesNotSkipMatchesOnOtherBaseDocument
 }
 
 TEST_F(PipelineDependencyGraphTest, GetTypeUsesKnownMissingMetadata) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setPipeline("[{$project: {a: 1}}]");
     ASSERT_EQ(graph->getType_forTest(nullptr, "b").toDebugString(), "missing");
 }
 
 TEST_F(PipelineDependencyGraphTest, GetTypeKeepsUnknownRootField) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setPipeline("[{$replaceWith: '$a'}]");
     ASSERT_EQ(graph->getType_forTest(nullptr, "b").toDebugString(), "any");
 }
 
 TEST_F(PipelineDependencyGraphTest, GetTypeUsesRemovedFieldMetadata) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setPipeline("[{$unset: 'a'}]");
     ASSERT_EQ(graph->getType_forTest(nullptr, "a.b").toDebugString(), "missing");
     ASSERT_EQ(graph->getType_forTest(nullptr, "a.b").toDebugString(), "missing");
@@ -4742,14 +4773,12 @@ TEST_F(PipelineDependencyGraphTest, GetTypeUsesRemovedFieldMetadata) {
 }
 
 TEST_F(PipelineDependencyGraphTest, GetTypeUsesConstantMetadata) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setPipeline("[{$set: {a: 'str'}}]");
     ASSERT_EQ(graph->getType_forTest(nullptr, "a").toDebugString(), "string(S)");
     ASSERT_EQ(graph->getType_forTest(nullptr, "a.b").toDebugString(), "missing");
 }
 
 TEST_F(PipelineDependencyGraphTest, GetTypeOfNestedConstantField) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setPipeline("[{$set: {a: {$literal: {b: {c: 'str'}}}}}]");
     ASSERT_EQ(graph->getType_forTest(nullptr, "a").toDebugString(), "{b: {c: string(S)}}");
     ASSERT_EQ(graph->getType_forTest(nullptr, "a.b").toDebugString(), "{c: string(S)}");
@@ -4757,14 +4786,12 @@ TEST_F(PipelineDependencyGraphTest, GetTypeOfNestedConstantField) {
 }
 
 TEST_F(PipelineDependencyGraphTest, GetTypeOfSubpathThroughConstantArray) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setPipeline("[{$set: {a: {$literal: [{b: 42}]}}}]");
     ASSERT_EQ(graph->getType_forTest(nullptr, "a").toDebugString(), "array(S)");
     ASSERT_EQ(graph->getType_forTest(nullptr, "a.b").toDebugString(), "array(S)");
 }
 
 TEST_F(PipelineDependencyGraphTest, GetTypeFlowsThroughRename) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setPipeline(R"([
         {$match: {$and: [{x: {$type: 'number'}}, {x: {$not: {$type: 'array'}}}]}},
         {$set: {a: '$x'}}
@@ -4776,7 +4803,6 @@ TEST_F(PipelineDependencyGraphTest, GetTypeFlowsThroughRename) {
 }
 
 TEST_F(PipelineDependencyGraphTest, GetTypeFlowsThroughTransitiveRenameAndMatch) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setPipeline(R"([
         {$match: {x: {$type: 'number'}}},
         {$set: {a: '$x'}},
@@ -4790,7 +4816,6 @@ TEST_F(PipelineDependencyGraphTest, GetTypeFlowsThroughTransitiveRenameAndMatch)
 }
 
 TEST_F(PipelineDependencyGraphTest, GetTypeOfSubpathFlowsThroughRename) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setPipeline(R"([
         {$match: {x: {$not: {$type: 'array'}}, 'x.y': {$not: {$type: 'array'}}}},
         {$set: {a: '$x'}}
@@ -4802,7 +4827,6 @@ TEST_F(PipelineDependencyGraphTest, GetTypeOfSubpathFlowsThroughRename) {
 }
 
 TEST_F(PipelineDependencyGraphTest, GetTypeAfterInclusionProjectionWithMissingPrefix) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setPipeline(R"([
         {$set: {p: 1}},
         {$project: {'p.a': 1}},
@@ -4819,7 +4843,6 @@ TEST_F(PipelineDependencyGraphTest, GetTypeAfterInclusionProjectionWithMissingPr
 }
 
 TEST_F(PipelineDependencyGraphTest, GetTypeAfterInclusionRenameWithMissingPrefix) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setPipeline(R"([
         {$match: {x: {$_internalSchemaType: 'number'}}},
         {$set: {p: 1}},
@@ -4828,7 +4851,7 @@ TEST_F(PipelineDependencyGraphTest, GetTypeAfterInclusionRenameWithMissingPrefix
     ])");
     // The $project here will always create an object over the scalar 'p', and 'p' cannot be
     // missing, unlike with inclusion.
-    // TODO(SERVER-137963): 'p' should be object only, and p.a cannot be missing after the project.
+    // TODO(SERVER-139258): 'p' should be object only, and p.a cannot be missing after the project.
     runTest([&] {
         ASSERT_EQ(graph->getType_forTest(stages.back().get(), "p").toDebugString(), "~array");
         ASSERT_EQ(graph->getType_forTest(stages.back().get(), "p.a").toDebugString(),
@@ -4839,16 +4862,15 @@ TEST_F(PipelineDependencyGraphTest, GetTypeAfterInclusionRenameWithMissingPrefix
 }
 
 TEST_F(PipelineDependencyGraphTest, GetTypeIgnoresRenameTypeUnderPossiblyArrayPrefix) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setPipeline(R"([
         {$match: {x: {$_internalSchemaType: 'number'}}},
         {$project: {'p.a': '$x'}}
     ])");
-    // TODO(SERVER-137963): 'p' cannot be missing in this case, and neither can 'p.a'.
+    // TODO(SERVER-139258): 'p' cannot be missing in this case, and neither can 'p.a'.
     runTest([&] {
         ASSERT_EQ(graph->getType_forTest(stages[1].get(), "x").toDebugString(), "number");
         ASSERT_EQ(graph->getType_forTest(nullptr, "x").toDebugString(), "missing");
-        // TODO(SERVER-137963): 'p' should have some sort of object|array type.
+        // TODO(SERVER-139258): 'p' should have some sort of object|array type.
         ASSERT_EQ(graph->getType_forTest(nullptr, "p").toDebugString(), "any");
         ASSERT_EQ(graph->getType_forTest(nullptr, "p.a").toDebugString(),
                   "missing|number|array(S)");
@@ -4856,33 +4878,30 @@ TEST_F(PipelineDependencyGraphTest, GetTypeIgnoresRenameTypeUnderPossiblyArrayPr
 }
 
 TEST_F(PipelineDependencyGraphTest, GetTypeIgnoresRenameTypeUnderNonArrayPrefix) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setPipeline(R"([
         {$match: {x: {$_internalSchemaType: 'number'}}},
         {$project: {'p.a': '$x'}},
         {$match: {p: {$not: {$_internalSchemaType: 'array'}}}}
     ])");
-    // TODO(SERVER-137963): 'p' cannot be missing in this case, and neither can 'p.a'.
+    // TODO(SERVER-139258): 'p' cannot be missing in this case, and neither can 'p.a'.
     runTest([&] {
         ASSERT_EQ(graph->getType_forTest(nullptr, "p.a").toDebugString(), "missing|number");
     });
 }
 
 TEST_F(PipelineDependencyGraphTest, GetTypeRenameUnderObjectPrefix) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setPipeline(R"([
         {$match: {p: {$_internalSchemaType: 'object'}}},
         {$match: {x: {$_internalSchemaType: 'number'}}},
         {$project: {'p.a': '$x'}}
     ])");
-    // TODO(SERVER-137963): 'p' cannot be missing in this case, and neither can 'p.a'.
+    // TODO(SERVER-139258): 'p' cannot be missing in this case, and neither can 'p.a'.
     runTest([&] {
         ASSERT_EQ(graph->getType_forTest(nullptr, "p.a").toDebugString(), "missing|number");
     });
 }
 
 TEST_F(PipelineDependencyGraphTest, GetTypeOfDottedPathThroughPossibleArray) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setPipeline(R"([{$match: {x: {$type: 'number'}}}])");
     runTest([&] {
         ASSERT_EQ(graph->getType_forTest(nullptr, "x").toDebugString(), "number|array(S)");
@@ -4892,7 +4911,6 @@ TEST_F(PipelineDependencyGraphTest, GetTypeOfDottedPathThroughPossibleArray) {
 }
 
 TEST_F(PipelineDependencyGraphTest, GetTypeOfSubpathUnderScalarPrefix) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setPipeline(R"([
         {$match: {x: {$_internalSchemaType: 'number'}}},
         {$project: {'x.y': 0}}
@@ -4905,7 +4923,6 @@ TEST_F(PipelineDependencyGraphTest, GetTypeOfSubpathUnderScalarPrefix) {
 }
 
 TEST_F(PipelineDependencyGraphTest, GetTypeOfInvalidFieldPathIsAny) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setPipeline(R"([{$match: {x: {$type: 'number'}}}])");
     runTest([&] {
         ASSERT_EQ(graph->getType_forTest(nullptr, "x.").toDebugString(), "any");
@@ -4914,7 +4931,6 @@ TEST_F(PipelineDependencyGraphTest, GetTypeOfInvalidFieldPathIsAny) {
 }
 
 TEST_F(PipelineDependencyGraphTest, GetTypeOfGroupKeyRenameOfMissingField) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setPipeline(R"([
         {$match: {x: {$exists: false}}},
         {$group: {_id: '$x'}}
@@ -4924,7 +4940,6 @@ TEST_F(PipelineDependencyGraphTest, GetTypeOfGroupKeyRenameOfMissingField) {
 }
 
 TEST_F(PipelineDependencyGraphTest, GetTypeRenameOfNever) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setPipeline(R"([
         {$match: {x: {$_internalSchemaType: 'string'}}},
         {$match: {x: {$_internalSchemaType: 'number'}}},
@@ -4933,14 +4948,13 @@ TEST_F(PipelineDependencyGraphTest, GetTypeRenameOfNever) {
     runTest([&] {
         ASSERT_EQ(graph->getType_forTest(nullptr, "x").toDebugString(), "never");
         ASSERT_EQ(graph->getType_forTest(nullptr, "y").toDebugString(), "never");
-        // TODO(SERVER-137963): 'a.b.c' cannot be missing here.
+        // TODO(SERVER-139258): 'a.b.c' cannot be missing here.
         // The arrayness of 'a' is inferred without the predicates on 'x', so 'a' may be an array.
         ASSERT_EQ(graph->getType_forTest(nullptr, "a.b.c").toDebugString(), "missing|array(S)");
     });
 }
 
 TEST_F(PipelineDependencyGraphTest, TypeOfSuffixPathAfterRename) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setPipeline(R"([
         {$match: {$and: [
             {x: {$not: {$type: 'array'}}},
@@ -4952,7 +4966,7 @@ TEST_F(PipelineDependencyGraphTest, TypeOfSuffixPathAfterRename) {
     runTest([&] {
         ASSERT_EQ(graph->getType_forTest(nullptr, "x").toDebugString(), "{y: number, ...}");
         // 'a' can be an array or an object with field 'b'.
-        // TODO(SERVER-137963): Report array(S)|object instead of any.
+        // TODO(SERVER-139258): Report array(S)|object instead of any.
         ASSERT_EQ(graph->getType_forTest(nullptr, "a").toDebugString(), "any");
         // The rename target 'a.b' can be an array(S), since the prefix 'a' could have been!
         ASSERT_EQ(graph->getType_forTest(nullptr, "a.b").toDebugString(),
@@ -4961,11 +4975,12 @@ TEST_F(PipelineDependencyGraphTest, TypeOfSuffixPathAfterRename) {
         // produce only these types.
         ASSERT_EQ(graph->getType_forTest(nullptr, "a.b.y").toDebugString(),
                   "missing|number|array(S)");
-        // TODO(SERVER-137672) for getPathType we must return 'any' here, since we don't
+        // getPathType must return 'any' here, since we don't
         // know how the caller will want to traverse the array that would be 'a.b'. A $match
         // expression would see the elements inside the array which could be of any type (since
         // arrays are opaque), e.g. for input {a: {b: [{y: 1}, {y: "string"}]}}, "$a.b" cannot
         // produce "string", but a $match on that path will match on the string too!
+        ASSERT_EQ(graph->getPathType(nullptr, "a.b.y").toDebugString(), "any");
     });
 }
 
@@ -4980,19 +4995,21 @@ TEST_F(PipelineDependencyGraphTest, GetTypeIntersectsBaseFieldWithArrayness) {
 }
 
 TEST_F(PipelineDependencyGraphTest, GetTypeCombinesSchemaAndPathArrayness) {
-    // Setup: x non-array from path arrayness, but string|array(S) from schema.
+    // Setup: x.y non-array from path arrayness, but string|array(S) from schema.
     pathArrayness->addPathsFromIndexKeyPattern(
-        BSON("x" << 1), MultikeyPaths{{}}, true /* isFullRebuild */);
-    setSchemaTypeFromMatch("{x: {$type: 'string'}}");
+        BSON("x.y" << 1), MultikeyPaths{{}}, true /* isFullRebuild */);
+    setSchemaTypeFromMatch("{x: {$_internalSchemaType: 'object'}, 'x.y': {$type: 'string'}}");
     setPipeline("[]");
 
-    const auto type = graph->getType_forTest(nullptr, "x");
+    const auto type = graph->getType_forTest(nullptr, "x.y");
     ASSERT_EQ(type.toDebugString(), "string");
     ASSERT_TRUE(expCtx->hasUsedSchemaTypeInfo());
     ASSERT_FALSE(expCtx->nonArrayPathsForNss(expCtx->getNamespaceString()).empty());
 }
 
 TEST_F(PipelineDependencyGraphTest, GetTypeDoesNotUsePathArraynessWhenNotNeeded) {
+    // Debug verification reads index metadata even when schema information is sufficient.
+    auto verifyGuard = suppressTypeAndArraynessConsistencyVerification();
     // Setup: x is non-array from schema, so the PathArrayness is not needed.
     pathArrayness->addPathsFromIndexKeyPattern(
         BSON("x" << 1), MultikeyPaths{{}}, true /* isFullRebuild */);
@@ -5005,14 +5022,13 @@ TEST_F(PipelineDependencyGraphTest, GetTypeDoesNotUsePathArraynessWhenNotNeeded)
 }
 
 TEST_F(PipelineDependencyGraphTest, GetTypeIntersectsMatchesAndSchema) {
-    // Setup: x is 'missing|string|array(S)' from schema.
+    // Setup: x is 'missing|string' from schema.
     // And x is also matched as string|array(S) from $match in pipeline.
-    setSchemaTypeFromMatch("{$or: [{x: {$type: 'string'}}, {x: {$exists: false}}]}");
+    setSchemaTypeFromMatch("{$or: [{x: {$_internalSchemaType: 'string'}}, {x: {$exists: false}}]}");
     setPipeline("[{$match: {x: {$type: 'string'}}}]");
 
-    ASSERT_EQ(graph->getType_forTest(stages.at(0).get(), "x").toDebugString(),
-              "missing|string|array(S)");
-    ASSERT_EQ(graph->getType_forTest(nullptr, "x").toDebugString(), "string|array(S)");
+    ASSERT_EQ(graph->getType_forTest(stages.at(0).get(), "x").toDebugString(), "missing|string");
+    ASSERT_EQ(graph->getType_forTest(nullptr, "x").toDebugString(), "string");
     ASSERT_TRUE(expCtx->nonArrayPathsForNss(expCtx->getNamespaceString()).empty());
 }
 
@@ -5059,12 +5075,14 @@ TEST_F(PipelineDependencyGraphTest, GetTypeOfSiblingOfSetPathUsesPathArrayness) 
 
 TEST_F(PipelineDependencyGraphTest, GetTypeIntersectsSchemaAndMatch) {
     pathArrayness->addPathsFromIndexKeyPattern(
-        BSON("x" << 1), MultikeyPaths{{}}, true /* isFullRebuild */);
-    setSchemaTypeFromMatch("{$or: [{x: {$type: 'string'}}, {x: {$exists: false}}]}");
-    setPipeline("[{$match: {x: {$type: 'string'}}}]");
+        BSON("x.y" << 1), MultikeyPaths{{}}, true /* isFullRebuild */);
+    setSchemaTypeFromMatch(
+        "{x: {$_internalSchemaType: 'object'}, $or: [{'x.y': {$type: 'string'}}, {'x.y': {$exists: "
+        "false}}]}");
+    setPipeline("[{$match: {'x.y': {$type: 'string'}}}]");
 
-    ASSERT_EQ(graph->getType_forTest(stages.at(0).get(), "x").toDebugString(), "missing|string");
-    ASSERT_EQ(graph->getType_forTest(nullptr, "x").toDebugString(), "string");
+    ASSERT_EQ(graph->getType_forTest(stages.at(0).get(), "x.y").toDebugString(), "missing|string");
+    ASSERT_EQ(graph->getType_forTest(nullptr, "x.y").toDebugString(), "string");
     ASSERT_FALSE(expCtx->nonArrayPathsForNss(expCtx->getNamespaceString()).empty());
 }
 
@@ -5098,38 +5116,35 @@ TEST_F(PipelineDependencyGraphTest, GetTypeOfUnmatchedSuffixUsesPathArrayness) {
 TEST_F(PipelineDependencyGraphTest, GetTypeUsesArraynessOfIntermediateComponents) {
     pathArrayness->addPathsFromIndexKeyPattern(
         BSON("x.y.z" << 1), MultikeyPaths{MultikeyComponents{2U}}, true /* isFullRebuild */);
-    setSchemaTypeFromMatch("{'x.y.z': {$_internalSchemaType: 'number'}}");
+    setSchemaTypeFromMatch(
+        "{x: {$_internalSchemaType: 'object'}, 'x.y.z': {$_internalSchemaType: 'number'}}");
     setPipeline("[]");
 
     ASSERT_EQ(graph->getType_forTest(nullptr, "x.y.z").toDebugString(), "number");
 }
 
 TEST_F(PipelineDependencyGraphTest, GetTypeOfSchemaFieldUnderMatchedNonArrayPrefix) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setSchemaTypeFromMatch("{'x.y': {$_internalSchemaType: 'number'}}");
     ASSERT_EQ(schemaTypeInfo->getRootType().toDebugString(), "{x: {y: number, ...}|array(S), ...}");
     setPipeline("[{$set: {'x.z': 1}}, {$match: {x: {$not: {$type: 'array'}}}}]");
 
+    // We don't use the schema type of x because it can be an array.
     ASSERT_EQ(graph->getType_forTest(stages.back().get(), "x").toDebugString(), "any");
-    ASSERT_EQ(graph->getType_forTest(stages.back().get(), "x.y").toDebugString(),
-              "missing|number|array(S)");
+    ASSERT_EQ(graph->getType_forTest(stages.back().get(), "x.y").toDebugString(), "any");
     ASSERT_EQ(graph->getType_forTest(nullptr, "x").toDebugString(), "~array");
-    // TODO(SERVER-137963): We blindly add array(S) on the prefix.
-    ASSERT_EQ(graph->getType_forTest(nullptr, "x.y").toDebugString(), "missing|number|array(S)");
+    ASSERT_EQ(graph->getType_forTest(nullptr, "x.y").toDebugString(), "any");
 }
 
 TEST_F(PipelineDependencyGraphTest, GetTypeOfSchemaFieldUnderObjectPrefix) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setSchemaTypeFromMatch("{'x.y': {$_internalSchemaType: 'number'}}");
     ASSERT_EQ(schemaTypeInfo->getRootType().toDebugString(), "{x: {y: number, ...}|array(S), ...}");
     setPipeline("[{$set: {'x.z': 1}}, {$match: {x: {$_internalSchemaType: 'object'}}}]");
 
+    // We don't use the schema type of x because it can be an array.
     ASSERT_EQ(graph->getType_forTest(stages.back().get(), "x").toDebugString(), "any");
-    ASSERT_EQ(graph->getType_forTest(stages.back().get(), "x.y").toDebugString(),
-              "missing|number|array(S)");
+    ASSERT_EQ(graph->getType_forTest(stages.back().get(), "x.y").toDebugString(), "any");
     ASSERT_EQ(graph->getType_forTest(nullptr, "x").toDebugString(), "object");
-    // TODO(SERVER-137963): We blindly add array(S) on the prefix.
-    ASSERT_EQ(graph->getType_forTest(nullptr, "x.y").toDebugString(), "number|array(S)");
+    ASSERT_EQ(graph->getType_forTest(nullptr, "x.y").toDebugString(), "any");
 }
 
 TEST_F(PipelineDependencyGraphTest, GetTypeOfSchemaFieldUnderMixedPrefix) {
@@ -5153,7 +5168,6 @@ TEST_F(PipelineDependencyGraphTest, GetTypeOfSchemaFieldUnderMixedNumberPrefix) 
 }
 
 TEST_F(PipelineDependencyGraphTest, GetTypeOfSchemaFieldUnderMixedThenMissingPrefix) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setSchemaTypeFromMatch(R"({
         x: {$not: {$_internalSchemaType: 'array'}},
         $or: [{x: {$_internalSchemaType: 'number'}}, {'x.y': {$_internalSchemaType: 'number'}}]
@@ -5191,7 +5205,6 @@ TEST_F(PipelineDependencyGraphTest, GetTypeHasDebugLogging) {
 }
 
 TEST_F(PipelineDependencyGraphTest, GetTypeOfUnknownSubfieldOfProjectedThenDottedSetField) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setPipeline(R"([
         {$project: {a: '$b'}},
         {$set: {'a.d': 1}},
@@ -5208,7 +5221,6 @@ TEST_F(PipelineDependencyGraphTest, GetTypeOfUnknownSubfieldOfProjectedThenDotte
 }
 
 TEST_F(PipelineDependencyGraphTest, GetTypeOfNonArraySubpathAfterSingleRename) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     pathArrayness->addPath("b.x", {}, true);
     setPipeline("[{$set: {a: '$b'}}]");
 
@@ -5219,7 +5231,6 @@ TEST_F(PipelineDependencyGraphTest, GetTypeOfNonArraySubpathAfterSingleRename) {
 }
 
 TEST_F(PipelineDependencyGraphTest, GetTypeOfNonArraySubpathAfterTransitiveWholeFieldRename) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     pathArrayness->addPath("b.x", {}, true);
     setPipeline(R"([
         {$set: {a: '$b'}},
@@ -5233,7 +5244,6 @@ TEST_F(PipelineDependencyGraphTest, GetTypeOfNonArraySubpathAfterTransitiveWhole
 }
 
 TEST_F(PipelineDependencyGraphTest, GetTypeOfNonArraySubpathAfterTransitiveDottedSourceRename) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     pathArrayness->addPath("b.x.y", {}, true);
     setPipeline(R"([
         {$set: {a: '$b'}},
@@ -5247,7 +5257,6 @@ TEST_F(PipelineDependencyGraphTest, GetTypeOfNonArraySubpathAfterTransitiveDotte
 }
 
 TEST_F(PipelineDependencyGraphTest, GetTypeOfNonArraySubpathAfterDottedSourceRename) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     pathArrayness->addPath("b.x.y", {}, true);
     setPipeline("[{$set: {a: '$b.x'}}]");
 
@@ -5258,7 +5267,6 @@ TEST_F(PipelineDependencyGraphTest, GetTypeOfNonArraySubpathAfterDottedSourceRen
 }
 
 TEST_F(PipelineDependencyGraphTest, GetTypeOfSchemaSubpathAfterSingleRename) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setSchemaTypeFromMatch(R"({
         b: {$_internalSchemaType: 'object'},
         'b.x': {$_internalSchemaType: 'int'}
@@ -5272,7 +5280,6 @@ TEST_F(PipelineDependencyGraphTest, GetTypeOfSchemaSubpathAfterSingleRename) {
 }
 
 TEST_F(PipelineDependencyGraphTest, GetTypeOfSchemaSubpathAfterTransitiveDottedSourceRename) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setSchemaTypeFromMatch(R"({
         b: {$_internalSchemaType: 'object'},
         'b.x': {$_internalSchemaType: 'object'},
@@ -5290,7 +5297,6 @@ TEST_F(PipelineDependencyGraphTest, GetTypeOfSchemaSubpathAfterTransitiveDottedS
 }
 
 TEST_F(PipelineDependencyGraphTest, GetTypeOfSchemaSubpathAfterDottedSourceRename) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setSchemaTypeFromMatch(R"({
         b: {$_internalSchemaType: 'object'},
         'b.x': {$_internalSchemaType: 'object'},
@@ -5305,7 +5311,6 @@ TEST_F(PipelineDependencyGraphTest, GetTypeOfSchemaSubpathAfterDottedSourceRenam
 }
 
 TEST_F(PipelineDependencyGraphTest, CollectionAliasThroughArrayPrefixCanBeArray) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setSchemaTypeFromMatch(R"({
         a: {$_internalSchemaType: 'object'},
         'a.b': {$_internalSchemaType: 'object'},
@@ -5318,7 +5323,7 @@ TEST_F(PipelineDependencyGraphTest, CollectionAliasThroughArrayPrefixCanBeArray)
     ])");
 
     runTest([&] {
-        // TODO(SERVER-137963): 'p.x.b.c' cannot be missing here.
+        // TODO(SERVER-139258): 'p.x.b.c' cannot be missing here.
         ASSERT_EQ(graph->getType_forTest(nullptr, "p.x.b.c").toDebugString(),
                   "missing|int|array(S)");
         ASSERT_EQ(graph->getType_forTest(nullptr, "y.c").toDebugString(), "int|array(S)");
@@ -5326,7 +5331,6 @@ TEST_F(PipelineDependencyGraphTest, CollectionAliasThroughArrayPrefixCanBeArray)
 }
 
 TEST_F(PipelineDependencyGraphTest, GetTypeOfSchemaArraySubpathAfterRename) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setSchemaTypeFromMatch(R"({
         b: {$_internalSchemaType: 'object'},
         'b.x': {$_internalSchemaType: 'array'}
@@ -5337,7 +5341,6 @@ TEST_F(PipelineDependencyGraphTest, GetTypeOfSchemaArraySubpathAfterRename) {
 }
 
 TEST_F(PipelineDependencyGraphTest, GetTypeOfSchemaSubpathAfterDottedRenameThroughArrayPrefix) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setSchemaTypeFromMatch(R"({
         a: {$_internalSchemaType: 'object'},
         'a.b': {$_internalSchemaType: 'object'},
@@ -5355,7 +5358,6 @@ TEST_F(PipelineDependencyGraphTest, GetTypeOfSchemaSubpathAfterDottedRenameThrou
 }
 
 TEST_F(PipelineDependencyGraphTest, GetTypeOfSchemaSubpathAfterCompoundGroupKeyAndDottedRename) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setSchemaTypeFromMatch(R"({
         a: {$_internalSchemaType: 'object'},
         'a.b': {$_internalSchemaType: 'object'},
@@ -5375,7 +5377,6 @@ TEST_F(PipelineDependencyGraphTest, GetTypeOfSchemaSubpathAfterCompoundGroupKeyA
 
 TEST_F(PipelineDependencyGraphTest,
        GetTypeOfSchemaSubpathAfterCompoundGroupKeyWithNullOrMissingAlias) {
-    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
     setSchemaTypeFromMatch(R"({
         $or: [
             {
@@ -5402,6 +5403,202 @@ TEST_F(PipelineDependencyGraphTest,
         ASSERT_EQ(graph->getType_forTest(nullptr, "_id.x.b.c").toDebugString(), "missing|int");
         ASSERT_EQ(graph->getType_forTest(nullptr, "y.c").toDebugString(), "missing|int");
     });
+}
+
+TEST_F(PipelineDependencyGraphTest, GetPathTypeOfPathUnderArrayIsAny) {
+    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
+    setPipeline("[{$match: {a: {$type: 'array'}}}]");
+
+    ASSERT_EQ(graph->getPathType(nullptr, "a").toDebugString(), "any");
+    ASSERT_EQ(graph->getPathType(nullptr, "a.b").toDebugString(), "any");
+    ASSERT_EQ(graph->getPathType(nullptr, "a.0").toDebugString(), "any");
+}
+
+TEST_F(PipelineDependencyGraphTest, GetPathTypeOmitsObjectShape) {
+    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
+    setSchemaTypeFromMatch(R"({
+        a: {$_internalSchemaType: 'object'},
+        'a.b': {$_internalSchemaType: 'number'}
+    })");
+    setPipeline("[]");
+
+    ASSERT_EQ(graph->getPathType(nullptr, "a"), Type(BSONType::object, Extent::kSubset));
+    ASSERT_EQ(graph->getPathType(nullptr, "a.b").toDebugString(), "number");
+}
+
+TEST_F(PipelineDependencyGraphTest, GetPathTypeOmitsObjectShapeOfRename) {
+    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
+    setPipeline(R"([
+        {$match: {x: {$_internalSchemaType: 'object'}, 'x.y': {$_internalSchemaType: 'number'}}},
+        {$set: {p: '$x'}}
+    ])");
+
+    ASSERT_EQ(graph->getPathType(nullptr, "p"), Type(BSONType::object, Extent::kSubset));
+    ASSERT_EQ(graph->getPathType(nullptr, "p.y").toDebugString(), "number");
+}
+
+TEST_F(PipelineDependencyGraphTest, GetPathTypeOfDottedPathUnderObjectOrScalarPrefix) {
+    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
+    setPipeline(R"([
+        {$match: {p: {$_internalSchemaType: 'object'}}},
+        {$match: {x: {$_internalSchemaType: 'number'}}},
+        {$project: {'p.a': '$x'}}
+    ])");
+
+    // TODO(SERVER-137963): Get rid of missing here.
+    ASSERT_EQ(graph->getPathType(nullptr, "p.a").toDebugString(), "missing|number");
+}
+
+TEST_F(PipelineDependencyGraphTest, GetPathTypeOfContradictionIsNever) {
+    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
+    setPipeline(R"([
+        {$match: {a: {$_internalSchemaType: 'string'}}},
+        {$match: {a: {$_internalSchemaType: 'object'}}}
+    ])");
+
+    ASSERT_EQ(graph->getPathType(nullptr, "a").toDebugString(), "never");
+    ASSERT_EQ(graph->getPathType(nullptr, "a.b").toDebugString(), "never");
+}
+
+TEST_F(PipelineDependencyGraphTest, GetPathTypeAtStageInput) {
+    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
+    setPipeline(R"([
+        {$match: {a: {$_internalSchemaType: 'string'}}},
+        {$set: {a: {b: '$a'}}}
+    ])");
+
+    ASSERT_EQ(graph->getPathType(stages[0].get(), "a").toDebugString(), "any");
+    ASSERT_EQ(graph->getPathType(stages[1].get(), "a").toDebugString(), "string");
+    ASSERT_EQ(graph->getPathType(stages[1].get(), "a.b").toDebugString(), "missing");
+}
+
+/// Returns the values 'path' resolves to in 'doc' under different traversal semantics:
+///   - matcher/ElementPath with different array behaviors (used in $match)
+///   - ExpressionFieldPath (used in $expr and $project)
+///   - Document::getNestedField() (used by $unwind)
+std::vector<Value> evaluatePathUnderAllSemantics(ExpressionContext* expCtx,
+                                                 const BSONObj& doc,
+                                                 const std::string& path) {
+    std::vector<Value> values;
+    for (auto leafArrayBehavior : {ElementPath::LeafArrayBehavior::kTraverse,
+                                   ElementPath::LeafArrayBehavior::kNoTraversal}) {
+        for (auto nonLeafArrayBehavior : {ElementPath::NonLeafArrayBehavior::kTraverse,
+                                          ElementPath::NonLeafArrayBehavior::kNoTraversal,
+                                          ElementPath::NonLeafArrayBehavior::kMatchSubpath}) {
+            ElementPath elementPath(path, leafArrayBehavior, nonLeafArrayBehavior);
+            BSONElementIterator it(&elementPath, doc);
+            while (it.more()) {
+                values.emplace_back(it.next().element());
+            }
+        }
+    }
+    if (auto fieldPath = fieldPathWithValidationStatus(path); fieldPath.isOK()) {
+        auto expr =
+            ExpressionFieldPath::createPathFromString(expCtx, path, expCtx->variablesParseState);
+        values.push_back(expr->evaluate(Document(doc), &expCtx->variables, {}));
+        values.push_back(Document(doc).getNestedField(fieldPath.getValue()));
+    }
+    return values;
+}
+
+/// Checks getPathType against the values each path evaluates to on a corpus of documents.
+class GetPathTypeCorpusTest : public PipelineDependencyGraphTest {
+protected:
+    static inline const std::vector<BSONObj> kCorpus = {
+        fromjson("{}"),
+        fromjson("{a: 1}"),
+        fromjson("{a: null}"),
+        fromjson("{a: 's'}"),
+        fromjson("{a: {}}"),
+        fromjson("{a: {b: 1}}"),
+        fromjson("{a: {b: null}}"),
+        fromjson("{a: {b: [1, 2]}}"),
+        fromjson("{a: {b: {c: 1}}}"),
+        fromjson("{a: {b: [{c: 1}, {c: [2]}]}}"),
+        fromjson("{a: {'0': 1}}"),
+        fromjson("{a: {'0': {b: 1}}}"),
+        fromjson("{a: [1, 2]}"),
+        fromjson("{a: []}"),
+        fromjson("{a: [{b: 1}, {b: 's'}]}"),
+        fromjson("{a: [{b: [1]}, 2]}"),
+        fromjson("{a: [[{b: 1}]]}"),
+        fromjson("{a: [{'0': 1}]}"),
+        fromjson("{'': 1}"),
+        fromjson("{'': {a: 1}}"),
+        fromjson("{a: {'': 1}}"),
+    };
+    static inline const std::vector<std::string> kPaths = {
+        "a", "a.b", "a.b.c", "a.b.0", "a.0", "a.0.b", "a.1", "b", "a..b", "", ".a", "a."};
+    static inline const std::vector<std::string> kPipelines = {
+        "[]",
+        "[{$match: {a: {$type: 'object'}}}]",
+        "[{$match: {a: {$type: 'array'}}}]",
+        "[{$match: {a: {$not: {$type: 'array'}}}}]",
+        "[{$match: {a: {$type: 'number'}}}]",
+        "[{$match: {'a.b': {$type: 'number'}}}]",
+        "[{$match: {'a.b': {$exists: true}}}]",
+        "[{$match: {'a.b': {$exists: false}}}]",
+        "[{$match: {'a.b': {$not: {$type: 'array'}}}}]",
+        "[{$match: {'a.b': null}}]",
+        "[{$match: {'a.0': {$exists: true}}}]",
+        "[{$match: {'a.0': 1}}]",
+        "[{$match: {'a.b.c': {$type: 'number'}}}]",
+    };
+
+
+    /// Returns true if 'doc' satisfies 'schemaType' and every $match stage of the pipeline.
+    bool reachesEndOfPipeline(const Type& schemaType, const BSONObj& doc) const {
+        return schemaType.hasValue(Value(doc)) &&
+            std::all_of(stages.begin(), stages.end(), [&](const auto& stage) {
+                   auto* match = dynamic_cast<DocumentSourceMatch*>(stage.get());
+                   return exec::matcher::matchesBSON(match->getMatchExpression(), doc);
+               });
+    }
+
+    /// Asserts that under 'schemaType', the type of each path covers every value it evaluates to.
+    void assertPathTypesCoverCorpus(const Type& schemaType) {
+        expCtx = new ExpressionContextForTest();
+        setSchemaType(schemaType);
+        for (const auto& pipelineJson : kPipelines) {
+            setPipeline(pipelineJson);
+            for (const auto& doc : kCorpus) {
+                if (!reachesEndOfPipeline(schemaType, doc)) {
+                    continue;
+                }
+                for (const auto& path : kPaths) {
+                    const Type type = graph->getPathType(nullptr, path);
+                    for (const auto& value :
+                         evaluatePathUnderAllSemantics(expCtx.get(), doc, path)) {
+                        ASSERT_TRUE(type.hasValue(value))
+                            << "path: " << path << ", type: " << type.toDebugString()
+                            << ", value: " << value.toString() << ", doc: " << doc
+                            << ", pipeline: " << pipelineJson
+                            << ", schema: " << schemaType.toDebugString();
+                    }
+                }
+            }
+        }
+    }
+
+    unittest::ServerParameterGuard flagGuard{"featureFlagQueryTypeInference", true};
+};
+
+TEST_F(GetPathTypeCorpusTest, CoversAllTraversalSemanticsWithoutSchema) {
+    assertPathTypesCoverCorpus(Type::anyObject());
+}
+
+TEST_F(GetPathTypeCorpusTest, CoversAllTraversalSemanticsUnderEachDocumentSchema) {
+    for (const auto& doc : kCorpus) {
+        assertPathTypesCoverCorpus(Type::fromValue(Value(doc)));
+    }
+}
+
+TEST_F(GetPathTypeCorpusTest, CoversAllTraversalSemanticsUnderCorpusSchema) {
+    Type corpusType = Type::never();
+    for (const auto& doc : kCorpus) {
+        corpusType = unionType(std::move(corpusType), Type::fromValue(Value(doc)));
+    }
+    assertPathTypesCoverCorpus(corpusType);
 }
 
 }  // namespace

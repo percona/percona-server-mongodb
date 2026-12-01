@@ -117,7 +117,7 @@ std::unique_ptr<PlanStage> ClassicStageBuilder::build(const QuerySolutionNode* r
                     params.rangeList = csn->rangeList;
                     params.direction = direction;
                     return std::make_unique<MultiRangeClusteredScan>(
-                        expCtx, _collection, params, _ws, csn->filter.get());
+                        expCtx, _collection, std::move(params), _ws, csn->filter.get());
                 }
 
                 // A single range: collapse to the contiguous CollectionScan, with bounds derived
@@ -583,7 +583,8 @@ std::unique_ptr<PlanStage> ClassicStageBuilder::build(const QuerySolutionNode* r
             case STAGE_SENTINEL:
             case STAGE_UPDATE:
             case STAGE_UNWIND:
-            case STAGE_SEARCH: {
+            case STAGE_SEARCH:
+            case kNumStageTypes: {
                 LOGV2_WARNING(4615604,
                               "Can't build exec tree for node",
                               "node"_attr = redact(root->toString()));
@@ -593,7 +594,10 @@ std::unique_ptr<PlanStage> ClassicStageBuilder::build(const QuerySolutionNode* r
     }();
 
     if (_planStageQsnMap) {
-        _planStageQsnMap->insert({result.get(), QsnMapping{root, root->nodeId()}});
+        // Overwrite rather than keep-first: if an earlier, now-freed candidate stage happened to
+        // sit at this address, its mapping is stale and the stage being built here is the live
+        // owner of it.
+        _planStageQsnMap->insert_or_assign(result.get(), QsnMapping{root, root->nodeId()});
     }
     return result;
 }

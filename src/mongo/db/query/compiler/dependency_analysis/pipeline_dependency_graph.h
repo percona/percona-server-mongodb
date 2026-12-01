@@ -9,6 +9,7 @@
 #include "mongo/db/pipeline/field_path.h"
 #include "mongo/db/query/compiler/dependency_analysis/dependencies.h"
 #include "mongo/db/query/compiler/type_system/type.h"
+#include "mongo/platform/atomic.h"
 #include "mongo/util/modules.h"
 
 #include <cstddef>
@@ -78,10 +79,12 @@ struct CollectionMetadataAccessor {
 
     bool canPathBeArray(std::string_view path, const NamespaceString& nss) const;
     type_system::Type getTypeFromSchema(std::string_view path, const NamespaceString& nss) const;
+    bool isPipelineTypeInferenceEnabled() const;
 
 private:
     CanPathBeArray _canPathBeArray;
     GetTypeFromSchema _getTypeFromSchema;
+    bool _pipelineTypeInferenceEnabled = true;
 };
 
 /**
@@ -243,6 +246,16 @@ public:
     boost::optional<Value> getConstant(const DocumentSource* stage, PathRef path) const;
 
     /**
+     * Returns the type of the path at the input of 'stage'. If 'stage' is nullptr, the path is
+     * evaluated as it appears at the end of the pipeline.
+     *
+     * The type covers the values the path can resolve to under $match, ExpressionFieldPath and
+     * Document::getNestedField(). The returned type is not nested, i.e., if it's an object, it will
+     * not describe the shape of the object.
+     */
+    type_system::Type getPathType(const DocumentSource* stage, PathRef path) const;
+
+    /**
      * Returns the result of getType(). Only used for testing.
      */
     type_system::Type getType_forTest(const DocumentSource* stage, PathRef path) const;
@@ -369,6 +382,9 @@ public:
      * Renders the graph as BSON for debug and golden-test output.
      */
     BSONObj toBSON() const;
+
+    /// Allows tests to suppress debug verification without disabling type inference.
+    static Atomic<bool> debugVerifyTypeAndArraynessConsistency_forTest;
 
 private:
     /**

@@ -874,7 +874,7 @@ TEST_F(ExpressionContextTest, GetTypeFromSchemaForNssMarksOnlyUsefulSchemaTypeIn
     auto nss = NamespaceString::createNamespaceString_forTest("test"sv, "namespace"sv);
     auto expCtx = ExpressionContextBuilder{}.opCtx(opCtx.get()).ns(nss).build();
 
-    auto fieldType = Type(BSONType::array, Extent::kAll);
+    auto fieldType = Type::anyObject();
     auto schemaTypeInfo = std::make_shared<SchemaTypeInfo>(
         Type::object({{"x", fieldType}, {"y", Type::any()}}, Open::kYes));
     expCtx->setSchemaTypeInfoForNss(nss, schemaTypeInfo);
@@ -891,6 +891,27 @@ TEST_F(ExpressionContextTest, GetTypeFromSchemaForNssMarksOnlyUsefulSchemaTypeIn
     ASSERT_EQ(expCtx->getTypeFromSchemaForNss(FieldRef("x"), nss), fieldType);
     ASSERT_TRUE(expCtx->hasUsedSchemaTypeInfo());
     ASSERT_TRUE(expCtx->getNonArrayPathsForNss().empty());
+}
+
+TEST_F(ExpressionContextTest, SchemaTypeInferenceKnobOffIgnoresSchemaButKeepsPathArrayness) {
+    using namespace pipeline::type_system;
+    unittest::ServerParameterGuard knob{"internalEnableSchemaTypeInference", false};
+    auto opCtx = makeOperationContext();
+    auto nss = NamespaceString::createNamespaceString_forTest("test"sv, "namespace"sv);
+    auto expCtx = ExpressionContextBuilder{}.opCtx(opCtx.get()).ns(nss).build();
+    auto pathArrayness = std::make_shared<PathArrayness>();
+    pathArrayness->addPathsFromIndexKeyPattern(
+        BSON("a" << 1), MultikeyPaths{{}}, true /* isFullRebuild */);
+    expCtx->setPathArraynessForNss(nss, pathArrayness);
+    expCtx->setSchemaTypeInfoForNss(
+        nss,
+        std::make_shared<SchemaTypeInfo>(
+            Type::object({{"b", Type(BSONType::string, Extent::kAll)}}, Open::kYes)));
+
+    ASSERT_EQ(expCtx->getTypeFromSchemaForNss(FieldRef("b"), nss), Type::any());
+    ASSERT_TRUE(expCtx->canPathBeArrayForNss(FieldPath("b"), nss));
+    ASSERT_FALSE(expCtx->canPathBeArrayForNss(FieldPath("a"), nss));
+    ASSERT_FALSE(expCtx->hasUsedSchemaTypeInfo());
 }
 
 // An internal-only expression must still be rejected when an external client sends it, but must

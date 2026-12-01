@@ -7,13 +7,18 @@
  * ]
  */
 
-import {assertAllJoinsUseMethod, assertJoinPlanCacheStats} from "jstests/libs/query/join_utils.js";
+import {
+    assertAllJoinsUseMethod,
+    assertJoinPlanCacheStats,
+    setNonArrayValidator,
+} from "jstests/libs/query/join_utils.js";
 import {afterEach, beforeEach, describe, it} from "jstests/libs/mochalite.js";
 
 describe("join plan cache serverStatus metrics", function () {
     beforeEach(function () {
         this.conn = MongoRunner.runMongod({
             setParameter: {
+                featureFlagQueryTypeInference: true,
                 internalEnableJoinOptimization: true,
                 internalEnableJoinPlanCache: true,
             },
@@ -32,8 +37,7 @@ describe("join plan cache serverStatus metrics", function () {
                 {a: 2, b: 2, d: 2},
             ]),
         );
-        // Add index for multikeyness info for path arrayness.
-        assert.commandWorked(this.baseColl.createIndex({dummy: 1, a: 1, b: 1, d: 1}));
+        setNonArrayValidator(this.baseColl, ["a", "b", "d"]);
 
         assert.commandWorked(
             this.foreignColl.insertMany([
@@ -43,8 +47,7 @@ describe("join plan cache serverStatus metrics", function () {
                 {a: 2, c: "qux", d: 2},
             ]),
         );
-        // Add index for multikeyness info for path arrayness.
-        assert.commandWorked(this.foreignColl.createIndex({dummy: 1, a: 1, c: 1, d: 1}));
+        setNonArrayValidator(this.foreignColl, ["a", "c", "d"]);
 
         this.pipeline = [
             {$match: {a: {$gt: 0}}},
@@ -114,6 +117,38 @@ describe("join plan cache serverStatus metrics", function () {
             expectedMisses: 1,
         });
     });
+
+    for (const [first, second] of [
+        [false, true],
+        [true, false],
+    ]) {
+        it(`apiStrict: ${second} does not reuse an apiStrict: ${first} entry`, function () {
+            const run = (apiStrict) => {
+                const res = assert.commandWorked(
+                    this.db.runCommand({
+                        aggregate: this.baseColl.getName(),
+                        pipeline: this.pipeline,
+                        cursor: {},
+                        apiVersion: "1",
+                        apiStrict,
+                    }),
+                );
+                assert.eq(res.cursor.firstBatch.length, 8);
+            };
+            const expectStats = (apiStrict, expectedHits, expectedMisses) =>
+                assertJoinPlanCacheStats({
+                    db: this.db,
+                    fn: () => run(apiStrict),
+                    expectedHits,
+                    expectedMisses,
+                });
+
+            expectStats(first, 0, 1);
+            expectStats(first, 1, 0);
+            expectStats(second, 0, 1);
+            expectStats(second, 1, 0);
+        });
+    }
 
     it("plan cache disabled doesn't increment hits or misses", function () {
         // Disable the join plan cache.

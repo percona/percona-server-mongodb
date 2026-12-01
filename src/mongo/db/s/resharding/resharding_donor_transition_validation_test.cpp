@@ -60,9 +60,11 @@ DonorShardContext withState(DonorShardContext ctx, DonorStateEnum state) {
 
 // The fewest runtime facts that satisfy the pre and post checks for entering 'destination'.
 DonorTransitionFacts factsFor(DonorStateEnum destination) {
-    DonorTransitionFacts facts{.performVerification = true};
+    DonorTransitionFacts facts{.performVerification = true, .critSecHeld = false};
     switch (destination) {
         case kBlockingWrites:
+            facts.critSecWasAcquired = true;
+            facts.critSecHeld = true;
             facts.inBlockingWritesOrError = true;
             [[fallthrough]];
         case kPreparingToBlockWrites:
@@ -283,6 +285,63 @@ TEST(ReshardingDonorTransitionValidationTest,
         validate(progressing(kDonatingOplogEntries), progressing(kPreparingToBlockWrites), facts));
 }
 
+TEST(ReshardingDonorTransitionValidationTest, EnteringBlockingWritesRequiresCriticalSection) {
+    auto notAcquired = factsFor(kBlockingWrites);
+    notAcquired.critSecWasAcquired = false;
+    assertViolated(
+        {"critSecBlocksWrites"},
+        validate(progressing(kPreparingToBlockWrites), progressing(kBlockingWrites), notAcquired));
+
+    auto notHeld = factsFor(kBlockingWrites);
+    notHeld.critSecHeld = false;
+    assertViolated(
+        {"critSecBlocksWrites"},
+        validate(progressing(kPreparingToBlockWrites), progressing(kBlockingWrites), notHeld));
+
+    auto held = factsFor(kBlockingWrites);
+    held.critSecHeld = true;
+    ASSERT_OK(
+        validate(progressing(kPreparingToBlockWrites), progressing(kBlockingWrites), held).status);
+}
+
+TEST(ReshardingDonorTransitionValidationTest, UnknownCriticalSectionIsViolation) {
+    auto blocking = factsFor(kBlockingWrites);
+    blocking.critSecHeld = boost::none;
+    assertViolated(
+        {"critSecBlocksWrites"},
+        validate(progressing(kPreparingToBlockWrites), progressing(kBlockingWrites), blocking));
+
+    auto early = factsFor(kDonatingOplogEntries);
+    early.critSecHeld = boost::none;
+    assertViolated(
+        {"critSecNotHeldBeforeBlockingWrites"},
+        validate(progressing(kDonatingInitialData), progressing(kDonatingOplogEntries), early));
+}
+
+TEST(ReshardingDonorTransitionValidationTest, EarlyStatesForbidCriticalSection) {
+    const std::vector<std::pair<DonorShardContext, DonorShardContext>> edges{
+        {makeContext(kPreparingToDonate), progressing(kDonatingInitialData)},
+        {progressing(kDonatingInitialData), progressing(kDonatingOplogEntries)},
+        {progressing(kDonatingOplogEntries), progressing(kPreparingToBlockWrites)},
+    };
+    for (const auto& [before, after] : edges) {
+        auto acquired = factsFor(after.getState());
+        acquired.critSecWasAcquired = true;
+        assertViolated({"critSecNotHeldBeforeBlockingWrites"}, validate(before, after, acquired));
+
+        auto held = factsFor(after.getState());
+        held.critSecHeld = true;
+        assertViolated({"critSecNotHeldBeforeBlockingWrites"}, validate(before, after, held));
+    }
+}
+
+TEST(ReshardingDonorTransitionValidationTest, ErrorAllowsHeldCriticalSection) {
+    auto facts = factsFor(kError);
+    facts.critSecWasAcquired = true;
+    facts.critSecHeld = true;
+    ASSERT_OK(validate(progressing(kPreparingToBlockWrites), aborted(kError), facts).status);
+}
+
 TEST(ReshardingDonorTransitionValidationTest, PostDonatingOplogEntriesRequiresPromise) {
     auto facts = factsFor(kDonatingOplogEntries);
     facts.inDonatingOplogEntries = false;
@@ -310,6 +369,22 @@ TEST(ReshardingDonorTransitionValidationTest, PostBlockingWritesRequiresPromise)
     assertViolated({"inBlockingWritesOrErrorFulfilled"},
                    validateInstalled(
                        progressing(kPreparingToBlockWrites), progressing(kBlockingWrites), facts),
+                   ErrorCodes::ReshardingPostconditionFailure);
+}
+
+TEST(ReshardingDonorTransitionValidationTest, PostBlockingWritesRequiresCriticalSectionHeld) {
+    auto notHeld = factsFor(kBlockingWrites);
+    notHeld.critSecHeld = false;
+    assertViolated({"critSecHeldAfterBlockingWrites"},
+                   validateInstalled(
+                       progressing(kPreparingToBlockWrites), progressing(kBlockingWrites), notHeld),
+                   ErrorCodes::ReshardingPostconditionFailure);
+
+    auto unknown = factsFor(kBlockingWrites);
+    unknown.critSecHeld = boost::none;
+    assertViolated({"critSecHeldAfterBlockingWrites"},
+                   validateInstalled(
+                       progressing(kPreparingToBlockWrites), progressing(kBlockingWrites), unknown),
                    ErrorCodes::ReshardingPostconditionFailure);
 }
 
