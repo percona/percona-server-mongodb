@@ -1,0 +1,259 @@
+{
+  "merge_info": {
+    "target_branch": "master",
+    "target_branch_sha": "58fbbebf7dec0a74ee9f3df450fd15e6a71d01d8",
+    "merge_commit": "403227d90e60f8f66f5144f7b8c1db6af086a277"
+  },
+  "mergai_version": "0.1.dev1+g9f8ddcccc",
+  "merge_context": {
+    "merge_commit": "403227d90e60f8f66f5144f7b8c1db6af086a277",
+    "merged_commits": [
+      "403227d90e60f8f66f5144f7b8c1db6af086a277",
+      "988afaaa7f6564f86f1b4d06bd8af1ed536ec872",
+      "8ecbbc2b53ece54b2b1afbc7592c7c41a8defe75",
+      "3c48f004a4b1f38b12bd2dc9fd30b1f272a70022",
+      "f9d083da7c11f920701551500f915d59c2d529bb",
+      "065b89723baac07b622811428c5617fb67b7208c",
+      "8a15790f6c14c6b8bab346333000b1c097e09148",
+      "f93ba48941e6689455baae5de0d68141f480c73e",
+      "4b8a361445710e02ae053e604a0bf934b80caa61",
+      "b1231307b7eb297738504520823879d8fde910ad",
+      "6a8957c312601f4033fc42e8b7f702a7a4eb6da0",
+      "5b5eaf013e055d812ece222e3e21ba9fcdfe1b9b",
+      "064d704ad0e4704933cb546e2d8d6c3f341d6470",
+      "c14109e6bb943699680549945b752aae3b6f60e5",
+      "aeae45c038fd044ca40f31490d81969265439110",
+      "44a5fc157adce506e9565f493a9820cb899e061d",
+      "9eacdecb316bbee2139a3868d9662645e77277cb",
+      "497942e70ba2609271480728be72db993b6b8ee1",
+      "024647edd78d32acc9540783d7ae75cb3a488b15",
+      "3af1cd5b297694eade445b142909a4f97e2b09ec",
+      "b2fdf7551e613dedd381fc770b6c5c1fb452000f",
+      "39531afb7543ca2899031946bedf07b8aba3df16",
+      "687d67d5d038ccb109f09d239dad57159f84cbde",
+      "43982edb93514e6c823d072e3acd87b50d4c9682",
+      "94b2e56e95ef8a95cbc9eb1407871ef3cbc1876f",
+      "37e5c0b9c5566f4fc7964c1351828b1ca027316a",
+      "45c620ae73d2f8028190f0c1d34cf81917d4ae36",
+      "82286df3985c1d34fa66e2bf6deb902722c62907",
+      "fba343a3699e2e2bde21bd30ca0200f8b34220a5",
+      "b386bd29effd5ddd2a6b787d610993723a35489c",
+      "51b237acd6c86c35e7499a04482823213aaa54b0",
+      "b385670d0293c386babe1c96ab78dcec3c0bdb34",
+      "cbbfa1d4ac2a45bddd119a20b95ebab167b733e9",
+      "4f2639603c53535fe83bdd5131dd910011f8aee9",
+      "922bcc1dcff904deef0284811bd2508a22c13790",
+      "e37c8e278d940bb86004afed0a6290da11da672b",
+      "5fc39eb8df4670e62d6f100845d7934ead6e6fd9",
+      "064192f44ea8e4cd93297b0490ec6e376372e9f3",
+      "1347e83b0fe50d3b05f33fcf4b693de0631493d6",
+      "613b80b8656ba62907fb71afd6bf18011f11ff0e",
+      "8c7843b255a6233a7a0dcb0a722922cc06bfa65a",
+      "2f2b54bf3703996b6a7996332475ebc9d2688202",
+      "8cb81ec3c9d160496c1c0f5da75f96fff6e74495",
+      "5d0e4643751338a5ccb9eb6a404575e16c1ef6fe",
+      "bc529bcbe30d260cae26e1eb1a6d723a3ac1e7cd",
+      "3fcf40915ea341ac06050cb9e2c7aa48d995628d",
+      "648cb8bec162222f1d6bb865d31942705103111c",
+      "a1e314d0e15a4af480c78b7d055dbafba5faad07",
+      "a737e9a696d70ae1d11207e29128d3d7aa04ec46",
+      "57509329d89568da0e9f106e6bf386c1a47d3df3"
+    ],
+    "important_files_modified": [
+      "src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine.cpp",
+      "src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine_test.cpp"
+    ],
+    "auto_merged": {
+      "strategy": "ort",
+      "files": [
+        ".bazelrc",
+        "bazel/mongo_src_rules.bzl",
+        "buildscripts/resmokelib/testing/fixtures/fixturelib.py",
+        "buildscripts/resmokelib/testing/fixtures/standalone.py",
+        "jstests/auth/lib/commands_lib.js",
+        "jstests/core/catalog/views/views_all_commands.js",
+        "src/mongo/db/BUILD.bazel",
+        "src/mongo/db/extension/test_examples/BUILD.bazel",
+        "src/mongo/db/pipeline/BUILD.bazel",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_global_options.idl",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine.cpp",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine.h",
+        "src/third_party/wiredtiger/src/include/wiredtiger.h.in"
+      ]
+    }
+  },
+  "merge_description": {
+    "status": "success",
+    "is_error": false,
+    "duration_ms": 70151,
+    "num_turns": 8,
+    "stop_reason": "end_turn",
+    "total_cost_usd": 0.36730324999999997,
+    "modelUsage": {
+      "claude-opus-4-8": {
+        "inputTokens": 16,
+        "outputTokens": 5014,
+        "cacheReadInputTokens": 175509,
+        "cacheCreationInputTokens": 24659,
+        "webSearchRequests": 0,
+        "costUSD": 0.36730324999999997,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 64000,
+        "thinkingTokens": 195,
+        "cacheCreationEphemeral5mInputTokens": 24659,
+        "cacheCreationEphemeral1hInputTokens": 0,
+        "canonicalModel": "claude-opus-4-8",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "stats": {
+      "models": {
+        "claude-opus-4-8": {
+          "tokens": {
+            "input": 16,
+            "output": 5014,
+            "cache_read": 175509,
+            "cache_creation": 24659
+          },
+          "cost_usd": 0.36730324999999997
+        }
+      }
+    },
+    "text_result": "I've analyzed the `diff base \u2192 merge commit` diff for each of the 13 auto-merged files and written the JSON response.\n\n**Summary of what this merge pulls in from upstream:**\n\n1. **New `$_internalReadContainer` aggregation stage** (gated behind `featureFlagReplicatedFastCount`) \u2014 IDL generator, stage sources, and library wiring in `pipeline/BUILD.bazel`, plus an auth test case in `commands_lib.js`.\n\n2. **WiredTiger `wiredTigerExtraDiagnostics` rework** \u2014 the `validateExtraDiagnostics` validator callback is removed (from the IDL, the `.h` declaration, and the `.cpp`), and the `extra_diagnostics` config string now uses `fmt::join` (new `<fmt/ranges.h>` include) instead of `boost::algorithm::join`.\n\n3. **Resmoke ANPL sidecar support** in the standalone fixture (new constructor params, start/teardown/is_running wiring, routed through a private module).\n\n4. **Build/toolchain tweaks** \u2014 `.bazelrc` drops several Windows-cross warning suppressions; `mongo_src_rules.bzl` adds an MSVC branch to `DISABLE_3RD_PARTY_FEATURES`; `mock_commands` extension renamed to carry the `_mongo_extension` suffix.\n\n5. **Routine `wiredtiger.h.in` sync** \u2014 stat constant renumbering plus new per-tree cache leaf-page statistics.\n\nAll files merged cleanly with the `ort` strategy \u2014 no conflicts, and no Percona-specific lines were touched. I noted for reviewers that the ANPL sidecar relies on a private module absent from the public tree (inert unless `use_anpl=True`).",
+    "response": {
+      "summary": "Upstream MongoDB changes merged into the fork. The notable functional changes are: (1) a new aggregation stage $_internalReadContainer (gated behind featureFlagReplicatedFastCount) with its IDL/stage/library wiring and auth/view test coverage; (2) reworked WiredTiger wiredTigerExtraDiagnostics server parameter \u2014 its validator callback and the validateExtraDiagnostics() function are removed and the extra_diagnostics WiredTiger config string is now built with fmt::join instead of boost::algorithm::join; (3) resmoke standalone fixture support for an optional ANPL sidecar; (4) build/toolchain tweaks for the Windows cross/MSVC compiler configuration; and (5) a routine WiredTiger header sync that renumbers statistic constants and adds new per-tree cache leaf-page statistics. All files auto-merged with the ort strategy; no conflicts.",
+      "auto_merged": {
+        ".bazelrc": "Removes several Windows cross-compile per-file warning-suppression copts (the -Wno-unused-lambda-capture/-Wno-missing-braces, -Wno-unused-private-field, config_server_test_fixture -Wno-potentially-evaluated-expression, and the s2/MathUtil -Wno-undefined-var-template lines) and trims the Google Benchmark suppression from '-Wno-invalid-offsetof,-Wno-unused-but-set-variable' down to just '-Wno-invalid-offsetof'.",
+        "bazel/mongo_src_rules.bzl": "Adds a '//bazel/config:compiler_type_msvc' branch to the DISABLE_3RD_PARTY_FEATURES select, mapping it to ['-disable_warnings_for_third_party_libraries_clang', '-system_include_paths'] (the comment notes the Windows platform config uses this setting for clang-cl).",
+        "buildscripts/resmokelib/testing/fixtures/fixturelib.py": "Adds self.INSTALL_DIR = config.INSTALL_DIR to the _FixtureConfig copy of config values.",
+        "buildscripts/resmokelib/testing/fixtures/standalone.py": "Adds optional ANPL sidecar support to MongoDFixture: new use_anpl/anpl_config/anpl_executable constructor parameters, raises on Windows, forces a Unix domain socket prefix, instantiates AnplSidecar from the private buildscripts.modules.monguard.fixtures.sidecar module (ValueError if unavailable), and wires it into setup/start, pids(), await/_do_setup readiness, teardown, is_running(), get_node_info() and get_shell_connection_string() (the shell connects through the sidecar port and gRPC is rejected). Also changes the stop path to test self.mongod.poll() is not None instead of not self.is_running().",
+        "jstests/auth/lib/commands_lib.js": "Adds an auth test case 'aggregate_internal_read_container' for the $_internalReadContainer aggregation stage, skipped unless featureFlagReplicatedFastCount is enabled, requiring the __system role / cluster internal privilege and marked expectFail.",
+        "jstests/core/catalog/views/views_all_commands.js": "Adds the 'incompatible_with_extensions' tag to the test (the extension-enabled variant registers additional test-only commands).",
+        "src/mongo/db/BUILD.bazel": "Adds the q_error_recorder.cpp source and the query_stats:q_error_histogram library dependency to a mongo_cc_library target.",
+        "src/mongo/db/extension/test_examples/BUILD.bazel": "Renames the mock_commands extension example to carry the _mongo_extension suffix: removes the standalone 'mock_commands_extension' signed shared library target and its no-passthrough entry, and instead lists 'mock_commands' among the standard extensions (now built as mock_commands_mongo_extension_signed_lib).",
+        "src/mongo/db/pipeline/BUILD.bazel": "Adds wiring for the new $_internalReadContainer stage: the document_source_internal_read_container_gen IDL generator (new idl_generator target over basic_types_gen), the document_source_internal_read_container.cpp and exec/agg internal_read_container_stage.cpp sources, unit-test sources (document_source_internal_read_container_test.cpp and the agg stage test), and the replicated_fast_count:replicated_fast_count_init test dependency.",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_global_options.idl": "Simplifies the wiredTigerExtraDiagnostics server parameter: rewrites its description more concisely and removes the validator callback (validateExtraDiagnostics).",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine.cpp": "Replaces boost::algorithm::join with fmt for building the WiredTiger extra_diagnostics config string: swaps the <boost/algorithm/string/join.hpp> include for <fmt/ranges.h> and emits 'extra_diagnostics=[...]' via fmt::format with fmt::join (quoted elements).",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine.h": "Removes the declaration of Status validateExtraDiagnostics(const std::vector<std::string>&), matching the removal of the wiredTigerExtraDiagnostics validator.",
+        "src/third_party/wiredtiger/src/include/wiredtiger.h.in": "Routine WiredTiger header sync: renumbers many WT_STAT_* statistic id constants and adds new per-tree cache statistics (e.g. trees grouped by leaf-page size buckets such as <1MB, 1-16MB, 16-256MB, >=256MB, trees with dirty/no leaf pages as of the last sweep)."
+      },
+      "review_notes": "No conflicts were reported; all listed files auto-merged with the ort strategy and the diffs are pure upstream additions/changes with no Percona markers touched. The standalone.py ANPL sidecar depends on a private 'buildscripts.modules.monguard.fixtures.sidecar' module not present in the public tree \u2014 exercised only when use_anpl=True, otherwise inert. The wiredtiger.h.in change is a generated-header stat renumber/addition and should be reviewed only for conflicts with Percona's WiredTiger customizations. Verify the $_internalReadContainer stage sources referenced in the BUILD.bazel files actually arrived with the merge so the build targets resolve."
+    },
+    "session": {
+      "messages": [
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "I'll analyze the merge by reading the actual diff for each auto-merged file."
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "Let me read the diffs for each file."
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "Now let me check the large wiredtiger.h.in diff summary."
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "I have enough information. Let me write the response JSON."
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Write"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "I've analyzed the `diff base \u2192 merge commit` diff for each of the 13 auto-merged files and written the JSON response.\n\n**Summary of what this merge pulls in from upstream:**\n\n1. **New `$_internalReadContainer` aggregation stage** (gated behind `featureFlagReplicatedFastCount`) \u2014 IDL generator, stage sources, and library wiring in `pipeline/BUILD.bazel`, plus an auth test case in `commands_lib.js`.\n\n2. **WiredTiger `wiredTigerExtraDiagnostics` rework** \u2014 the `validateExtraDiagnostics` validator callback is removed (from the IDL, the `.h` declaration, and the `.cpp`), and the `extra_diagnostics` config string now uses `fmt::join` (new `<fmt/ranges.h>` include) instead of `boost::algorithm::join`.\n\n3. **Resmoke ANPL sidecar support** in the standalone fixture (new constructor params, start/teardown/is_running wiring, routed through a private module).\n\n4. **Build/toolchain tweaks** \u2014 `.bazelrc` drops several Windows-cross warning suppressions; `mongo_src_rules.bzl` adds an MSVC branch to `DISABLE_3RD_PARTY_FEATURES`; `mock_commands` extension renamed to carry the `_mongo_extension` suffix.\n\n5. **Routine `wiredtiger.h.in` sync** \u2014 stat constant renumbering plus new per-tree cache leaf-page statistics.\n\nAll files merged cleanly with the `ort` strategy \u2014 no conflicts, and no Percona-specific lines were touched. I noted for reviewers that the ANPL sidecar relies on a private module absent from the public tree (inert unless `use_anpl=True`)."
+          ],
+          "tools_used": []
+        }
+      ],
+      "metadata": {
+        "lastPrompt": "Read @/home/runner/work/percona-server-mongodb/percona-server-mongodb/.cache/mergai/prompt_20261201_051453_325222.md and write your JSON response to @/home/runner/work/percona-server-mongodb/percona-s\u2026"
+      }
+    },
+    "agent_info": {
+      "agent_type": "claude_cli",
+      "version": "2.1.333 (Claude Code)"
+    }
+  },
+  "merge_pick": {
+    "type": "ai",
+    "sha": "403227d90e60f8f66f5144f7b8c1db6af086a277",
+    "short_sha": "403227d90e6",
+    "strategy": null,
+    "summary": "This cuts a batch of 50 commits (indices 0-49), right on the ~50 target band. It is a self-contained JS test race fix (ingress_request_rate_limiter_queueing.js) that nothing immediately after depends on, making a clean, easy-to-validate boundary. Crucially it keeps the SERVER-139902 unit of work together for the next batch: that ticket's 'Remove unused ArrayMultiSet' (bcf2a2ce, next commit) and 'Change $addToSet group accumulator to produce Arrays instead of ArraySet' (2cad8ed3) are a coherent pair that must not be split, so stopping just before them avoids landing the fork in a half-applied ArraySet-removal state. The in-range revert of SERVER-136263 (MinKey/MaxKey, index 11) \u2014 which reverts a commit already merged into the fork \u2014 is included so the feature and its revert cancel out. Paired donor critical-section work (SERVER-138916/138917) and the recipient transition series are both fully contained within the batch. The conflict commit (SERVER-139580) and the two important_files commits that triggered the gate are left just past this boundary with a ~12-commit buffer, letting the freshest commits settle upstream before the next merge.",
+    "run_url": "https://github.com/percona/percona-server-mongodb/actions/runs/46581056106"
+  }
+}
