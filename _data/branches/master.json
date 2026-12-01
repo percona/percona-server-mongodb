@@ -5,15 +5,15 @@
   "upstream_ref": "mongodb/master",
   "is_up_to_date": false,
   "divergence": {
-    "commits_behind": 19,
-    "days_behind": 9,
-    "unmerged_oldest_age_days": 9.698039321956019,
-    "files_affected": 146,
-    "total_additions": 5690,
-    "total_deletions": 2446,
+    "commits_behind": 63,
+    "days_behind": 10,
+    "unmerged_oldest_age_days": 10.438806731678241,
+    "files_affected": 379,
+    "total_additions": 21282,
+    "total_deletions": 9452,
     "date_range": {
       "first": "2026-11-20T19:39:10+00:00",
-      "last": "2026-11-23T09:40:32+00:00"
+      "last": "2026-11-24T04:51:29+00:00"
     }
   },
   "last_merged_commit": {
@@ -41,6 +41,446 @@
     "reason": "force:important_files"
   },
   "unmerged_commits": [
+    {
+      "sha": "ff10b2fe3adf7312d5313a236d68352aa42f6df0",
+      "short_sha": "ff10b2fe3ad",
+      "date": "2026-11-24T04:51:29+00:00",
+      "author": {
+        "name": "Zack Winter",
+        "email": "3457246+zackwintermdb@users.noreply.github.com"
+      },
+      "summary": "SERVER-140087: Authenticate public-release builds to EngFlow with a JWT (#67642)"
+    },
+    {
+      "sha": "dc0d69d2a87ddea6822c8759b2408090a18bed33",
+      "short_sha": "dc0d69d2a87",
+      "date": "2026-11-24T03:24:30+00:00",
+      "author": {
+        "name": "Gregory Wlodarek",
+        "email": "gregory.wlodarek@mongodb.com"
+      },
+      "summary": "SERVER-136125 Fix WiredTiger reconfigure crash when racing storage engine shutdown (#67554)"
+    },
+    {
+      "sha": "a7a2ecff87304d725fa6512f706b710a73dc0eb4",
+      "short_sha": "a7a2ecff873",
+      "date": "2026-11-24T00:29:49+00:00",
+      "author": {
+        "name": "Daniel Moody",
+        "email": "dmoody256@gmail.com"
+      },
+      "summary": "SERVER-140094: Fix Windows RBE job limits (#67638)"
+    },
+    {
+      "sha": "ec24ea5bb2e3098ec53d3dcdb3da72396374e860",
+      "short_sha": "ec24ea5bb2e",
+      "date": "2026-11-23T23:25:28+00:00",
+      "author": {
+        "name": "Daniel Segel",
+        "email": "71151509+dhsegel@users.noreply.github.com"
+      },
+      "summary": "SERVER-138470 Preserve LiteParsed value overrides for extensions (#67151)"
+    },
+    {
+      "sha": "182e30ca6858ebe202108cc94dcf01efacba174c",
+      "short_sha": "182e30ca685",
+      "date": "2026-11-23T22:59:18+00:00",
+      "author": {
+        "name": "rajeshpatil22",
+        "email": "rajesh.patil@mongodb.com"
+      },
+      "summary": "SERVER-138460 Let a team be exempt from the gate (#67589)"
+    },
+    {
+      "sha": "2cad8ed3f0bdbbcdc2d1b88fc1d7f9000f7325e4",
+      "short_sha": "2cad8ed3f0b",
+      "date": "2026-11-23T22:58:23+00:00",
+      "author": {
+        "name": "Ian Boros",
+        "email": "87138302+borosaurus@users.noreply.github.com"
+      },
+      "summary": "SERVER-139902 Change $addToSet group accumulator to produce Arrays instead of ArraySet (#67579)"
+    },
+    {
+      "sha": "300a20ed9225a098338de4872671ef27386a4333",
+      "short_sha": "300a20ed922",
+      "date": "2026-11-23T21:33:31+00:00",
+      "author": {
+        "name": "joseph obaraye",
+        "email": "joseph.obaraye@mongodb.com"
+      },
+      "summary": "SERVER-134785 Decompose pipelined oplog applier latency into per-stage metrics (#66761)"
+    },
+    {
+      "sha": "6457801952938aaec8e7cc4f4c9515f413d90ef4",
+      "short_sha": "64578019529",
+      "date": "2026-11-23T21:23:42+00:00",
+      "author": {
+        "name": "Guillaume Racicot",
+        "email": "guillaume.racicot@mongodb.com"
+      },
+      "summary": "SERVER-139966 Remove known unsafe use of BSONElement trusted init tag in mutable BSON (#67534)"
+    },
+    {
+      "sha": "5dc91bce6ef5202908e6030e59ef282af4d74530",
+      "short_sha": "5dc91bce6ef",
+      "date": "2026-11-23T21:10:31+00:00",
+      "author": {
+        "name": "Chi-I Huang",
+        "email": "8468853+chiihuang@users.noreply.github.com"
+      },
+      "summary": "SERVER-137435 Record query stats for bulkWrite ops on mongod (#65630)"
+    },
+    {
+      "sha": "4241d22a3e5565627f49bebb35d14b067747e089",
+      "short_sha": "4241d22a3e5",
+      "date": "2026-11-23T21:06:47+00:00",
+      "author": {
+        "name": "Marco Bizzarri",
+        "email": "marco.bizzarri@mongodb.com"
+      },
+      "summary": "SERVER-139580 Make last-patch binary information available both to ASC and DSC tests (#67104)"
+    },
+    {
+      "sha": "6dac48092f2d3a12eee3f7c8f0fa1ee83cb5fbd4",
+      "short_sha": "6dac48092f2",
+      "date": "2026-11-23T21:04:45+00:00",
+      "author": {
+        "name": "Nick Jefferies",
+        "email": "nick.jefferies@mongodb.com"
+      },
+      "summary": "SERVER-139923: Download multiversion release binaries from the Atlas S3 feed in the core analyzer (#67595)"
+    },
+    {
+      "sha": "81267943ddff90051055c20f447362843d979c89",
+      "short_sha": "81267943ddf",
+      "date": "2026-11-23T21:01:51+00:00",
+      "author": {
+        "name": "Daniel Moody",
+        "email": "dmoody256@gmail.com"
+      },
+      "summary": "SERVER-139989: Handle concurrent Windows compiledb overlay publication (#67546)"
+    },
+    {
+      "sha": "bcf2a2ce4e22f0c2a017c5045086f82fc1dfb34f",
+      "short_sha": "bcf2a2ce4e2",
+      "date": "2026-11-23T21:01:12+00:00",
+      "author": {
+        "name": "Ian Boros",
+        "email": "87138302+borosaurus@users.noreply.github.com"
+      },
+      "summary": "SERVER-139902 Remove unused ArrayMultiSet (#67573)"
+    },
+    {
+      "sha": "403227d90e60f8f66f5144f7b8c1db6af086a277",
+      "short_sha": "403227d90e6",
+      "date": "2026-11-23T20:46:13+00:00",
+      "author": {
+        "name": "Patrick Freed",
+        "email": "patrick.freed@mongodb.com"
+      },
+      "summary": "SERVER-139704 Fix races in ingress_request_rate_limiter_queueing.js (#67340)"
+    },
+    {
+      "sha": "988afaaa7f6564f86f1b4d06bd8af1ed536ec872",
+      "short_sha": "988afaaa7f6",
+      "date": "2026-11-23T20:13:10+00:00",
+      "author": {
+        "name": "Zack Winter",
+        "email": "3457246+zackwintermdb@users.noreply.github.com"
+      },
+      "summary": "SERVER-140052: Report the EngFlow cost of resmoke suites to Evergreen (#67433)"
+    },
+    {
+      "sha": "8ecbbc2b53ece54b2b1afbc7592c7c41a8defe75",
+      "short_sha": "8ecbbc2b53e",
+      "date": "2026-11-23T20:04:17+00:00",
+      "author": {
+        "name": "Asher Garvens",
+        "email": "124481151+ashergarvens@users.noreply.github.com"
+      },
+      "summary": "SERVER-139691 Make ConnectionEstablishmentQueueingTest independent of token refill timing (#67279)"
+    },
+    {
+      "sha": "3c48f004a4b1f38b12bd2dc9fd30b1f272a70022",
+      "short_sha": "3c48f004a4b",
+      "date": "2026-11-23T20:00:11+00:00",
+      "author": {
+        "name": "Sean Lyons",
+        "email": "sean.lyons@mongodb.com"
+      },
+      "summary": "SERVER-138128 Ensure resmoke bazel tasks have a Jira assignment tag (#67584)"
+    },
+    {
+      "sha": "f9d083da7c11f920701551500f915d59c2d529bb",
+      "short_sha": "f9d083da7c1",
+      "date": "2026-11-23T19:55:09+00:00",
+      "author": {
+        "name": "Daniel Moody",
+        "email": "dmoody256@gmail.com"
+      },
+      "summary": "SERVER-139238: Add Copybara container build and ECR publish task (#66713)"
+    },
+    {
+      "sha": "065b89723baac07b622811428c5617fb67b7208c",
+      "short_sha": "065b89723ba",
+      "date": "2026-11-23T19:38:35+00:00",
+      "author": {
+        "name": "natalie-hill",
+        "email": "natalie.hill@mongodb.com"
+      },
+      "summary": "SERVER-138209 Remove redundant random sampling method references from persistent sample tests (#66417)"
+    },
+    {
+      "sha": "8a15790f6c14c6b8bab346333000b1c097e09148",
+      "short_sha": "8a15790f6c1",
+      "date": "2026-11-23T19:06:02+00:00",
+      "author": {
+        "name": "Nick Zolnierz",
+        "email": "nicholas.zolnierz@mongodb.com"
+      },
+      "summary": "SERVER-139335 Relax IDL compatibility test for parameters added to older branches before master (#67092)"
+    },
+    {
+      "sha": "f93ba48941e6689455baae5de0d68141f480c73e",
+      "short_sha": "f93ba48941e",
+      "date": "2026-11-23T19:01:13+00:00",
+      "author": {
+        "name": "Abdul Qadeer",
+        "email": "abdul.qadeer@mongodb.com"
+      },
+      "summary": "SERVER-138917 Add donor critical section checks around blocking-writes (#66377)"
+    },
+    {
+      "sha": "4b8a361445710e02ae053e604a0bf934b80caa61",
+      "short_sha": "4b8a3614457",
+      "date": "2026-11-23T18:58:14+00:00",
+      "author": {
+        "name": "Jan",
+        "email": "jsteemann@users.noreply.github.com"
+      },
+      "summary": "SERVER-140034 Speed up change stream FSM resume verification (#67571)"
+    },
+    {
+      "sha": "b1231307b7eb297738504520823879d8fde910ad",
+      "short_sha": "b1231307b7e",
+      "date": "2026-11-23T18:43:55+00:00",
+      "author": {
+        "name": "Benjamin Pearce",
+        "email": "benjamin.pearce@mongodb.com"
+      },
+      "summary": "SERVER-139343 Implement batch buffering for WiredTigerIndexCursorBase (#67167)"
+    },
+    {
+      "sha": "6a8957c312601f4033fc42e8b7f702a7a4eb6da0",
+      "short_sha": "6a8957c3126",
+      "date": "2026-11-23T18:43:48+00:00",
+      "author": {
+        "name": "Nick Zolnierz",
+        "email": "nicholas.zolnierz@mongodb.com"
+      },
+      "summary": "SERVER-137908 Add and consolidate unit tests for stability of QSN clone method (#67334)"
+    },
+    {
+      "sha": "5b5eaf013e055d812ece222e3e21ba9fcdfe1b9b",
+      "short_sha": "5b5eaf013e0",
+      "date": "2026-11-23T18:42:19+00:00",
+      "author": {
+        "name": "Daniel Segel",
+        "email": "71151509+dhsegel@users.noreply.github.com"
+      },
+      "summary": "SERVER-138308 Load command-registering test extensions in passthroughs and with-extensions (#67460)"
+    },
+    {
+      "sha": "064d704ad0e4704933cb546e2d8d6c3f341d6470",
+      "short_sha": "064d704ad0e",
+      "date": "2026-11-23T18:08:22+00:00",
+      "author": {
+        "name": "Daniel Moody",
+        "email": "dmoody256@gmail.com"
+      },
+      "summary": "SERVER-140029: Select sysroot package pins per target and validate no-push publication (#67446)"
+    },
+    {
+      "sha": "c14109e6bb943699680549945b752aae3b6f60e5",
+      "short_sha": "c14109e6bb9",
+      "date": "2026-11-23T18:07:28+00:00",
+      "author": {
+        "name": "Daniel Moody",
+        "email": "dmoody256@gmail.com"
+      },
+      "summary": "SERVER-140019: Align clang-cl warning suppressions with Linux Clang (#67444)"
+    },
+    {
+      "sha": "aeae45c038fd044ca40f31490d81969265439110",
+      "short_sha": "aeae45c038f",
+      "date": "2026-11-23T18:04:13+00:00",
+      "author": {
+        "name": "Adithi Raghavan",
+        "email": "adithi.raghavan@mongodb.com"
+      },
+      "summary": "SERVER-132558 Remove stale extensions-related TODOs (#67592)"
+    },
+    {
+      "sha": "44a5fc157adce506e9565f493a9820cb899e061d",
+      "short_sha": "44a5fc157ad",
+      "date": "2026-11-23T17:54:09+00:00",
+      "author": {
+        "name": "Brett Nawrocki",
+        "email": "90278537+brettnawrocki@users.noreply.github.com"
+      },
+      "summary": "SERVER-139914 Refactor resharding coordinator join logic (#67493)"
+    },
+    {
+      "sha": "9eacdecb316bbee2139a3868d9662645e77277cb",
+      "short_sha": "9eacdecb316",
+      "date": "2026-11-23T17:49:12+00:00",
+      "author": {
+        "name": "Abdul Qadeer",
+        "email": "abdul.qadeer@mongodb.com"
+      },
+      "summary": "SERVER-138916 Add donor critical section facts and blocking-writes pre-check (#66376)"
+    },
+    {
+      "sha": "497942e70ba2609271480728be72db993b6b8ee1",
+      "short_sha": "497942e70ba",
+      "date": "2026-11-23T16:54:12+00:00",
+      "author": {
+        "name": "Catalin Sumanaru",
+        "email": "catalin.sumanaru@mongodb.com"
+      },
+      "summary": "SERVER-140012 Add timeseriesBucketMinTime tests to backports_required_for_multiversion_tests.yml (#67577)"
+    },
+    {
+      "sha": "024647edd78d32acc9540783d7ae75cb3a488b15",
+      "short_sha": "024647edd78",
+      "date": "2026-11-23T16:44:55+00:00",
+      "author": {
+        "name": "Nick Jefferies",
+        "email": "nick.jefferies@mongodb.com"
+      },
+      "summary": "SERVER-139772: Resolve multiversion artifacts from an earlier successful execution (#67482)"
+    },
+    {
+      "sha": "3af1cd5b297694eade445b142909a4f97e2b09ec",
+      "short_sha": "3af1cd5b297",
+      "date": "2026-11-23T16:19:50+00:00",
+      "author": {
+        "name": "Owen Chen",
+        "email": "owen.chen@mongodb.com"
+      },
+      "summary": "SERVER-139108 Add a Atlas Network Proxy Layer option to MongoDFixture (#66521)"
+    },
+    {
+      "sha": "b2fdf7551e613dedd381fc770b6c5c1fb452000f",
+      "short_sha": "b2fdf7551e6",
+      "date": "2026-11-23T16:06:26+00:00",
+      "author": {
+        "name": "Max Verbinnen",
+        "email": "64088654+Max-Verbinnen@users.noreply.github.com"
+      },
+      "summary": "SERVER-140004 Move joinSelectivityEstimates next to joinPredicates in join explain (#67565)"
+    },
+    {
+      "sha": "39531afb7543ca2899031946bedf07b8aba3df16",
+      "short_sha": "39531afb754",
+      "date": "2026-11-23T15:52:05+00:00",
+      "author": {
+        "name": "rajeshpatil22",
+        "email": "rajesh.patil@mongodb.com"
+      },
+      "summary": "SERVER-138460 Tell the reader what to do when the gate blocks (#67575)"
+    },
+    {
+      "sha": "687d67d5d038ccb109f09d239dad57159f84cbde",
+      "short_sha": "687d67d5d03",
+      "date": "2026-11-23T15:48:50+00:00",
+      "author": {
+        "name": "Henri Nikku",
+        "email": "henri.nikku@mongodb.com"
+      },
+      "summary": "SERVER-139549 Add query knobs to disable type inference (#67246)"
+    },
+    {
+      "sha": "43982edb93514e6c823d072e3acd87b50d4c9682",
+      "short_sha": "43982edb935",
+      "date": "2026-11-23T15:13:33+00:00",
+      "author": {
+        "name": "Henri Nikku",
+        "email": "henri.nikku@mongodb.com"
+      },
+      "summary": "SERVER-137672 Add DependencyGraph::getPathType API (#67097)"
+    },
+    {
+      "sha": "94b2e56e95ef8a95cbc9eb1407871ef3cbc1876f",
+      "short_sha": "94b2e56e95e",
+      "date": "2026-11-23T15:11:34+00:00",
+      "author": {
+        "name": "Kevin Cox",
+        "email": "kevin.cox@mongodb.com"
+      },
+      "summary": "SERVER-139929: Remove macOS Support From Mongot LocalDev Launcher (#67509)"
+    },
+    {
+      "sha": "37e5c0b9c5566f4fc7964c1351828b1ca027316a",
+      "short_sha": "37e5c0b9c55",
+      "date": "2026-11-23T15:01:23+00:00",
+      "author": {
+        "name": "Sean Lyons",
+        "email": "sean.lyons@mongodb.com"
+      },
+      "summary": "SERVER-136630 Use Evergreen Virtual Tasks for RBE result tasks (#67359)"
+    },
+    {
+      "sha": "45c620ae73d2f8028190f0c1d34cf81917d4ae36",
+      "short_sha": "45c620ae73d",
+      "date": "2026-11-23T14:50:28+00:00",
+      "author": {
+        "name": "Max Verbinnen",
+        "email": "64088654+Max-Verbinnen@users.noreply.github.com"
+      },
+      "summary": "SERVER-138704 Rework join node serialization in explain (#66854)"
+    },
+    {
+      "sha": "82286df3985c1d34fa66e2bf6deb902722c62907",
+      "short_sha": "82286df3985",
+      "date": "2026-11-23T14:38:25+00:00",
+      "author": {
+        "name": "wolfee",
+        "email": "adam.farkas@mongodb.com"
+      },
+      "summary": "SERVER-140008 Increase timeouts in FSM with replicaset write block (#67567)"
+    },
+    {
+      "sha": "fba343a3699e2e2bde21bd30ca0200f8b34220a5",
+      "short_sha": "fba343a3699",
+      "date": "2026-11-23T14:13:17+00:00",
+      "author": {
+        "name": "Benjamin Pearce",
+        "email": "benjamin.pearce@mongodb.com"
+      },
+      "summary": "SERVER-139341 Implement batched scan for WiredTigerRecordStoreCursor (#67134)"
+    },
+    {
+      "sha": "b386bd29effd5ddd2a6b787d610993723a35489c",
+      "short_sha": "b386bd29eff",
+      "date": "2026-11-23T13:02:34+00:00",
+      "author": {
+        "name": "Serhii Lysenko",
+        "email": "serhii.lysenko@mongodb.com"
+      },
+      "summary": "SERVER-136700 Measure Q-error of Cardinality Estimation (#66336)"
+    },
+    {
+      "sha": "51b237acd6c86c35e7499a04482823213aaa54b0",
+      "short_sha": "51b237acd6c",
+      "date": "2026-11-23T13:01:18+00:00",
+      "author": {
+        "name": "Vesko Karaganev",
+        "email": "vesko.karaganev@mongodb.com"
+      },
+      "summary": "SERVER-137963 Verify canPathBeArray and getType consistency (#66829)"
+    },
     {
       "sha": "b385670d0293c386babe1c96ab78dcec3c0bdb34",
       "short_sha": "b385670d029",
@@ -274,10 +714,90 @@
           "src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine_test.cpp"
         ]
       }
+    },
+    {
+      "commit": {
+        "sha": "45c620ae73d2f8028190f0c1d34cf81917d4ae36",
+        "short_sha": "45c620ae73d",
+        "date": "2026-11-23T14:50:28+00:00",
+        "author": {
+          "name": "Max Verbinnen",
+          "email": "64088654+Max-Verbinnen@users.noreply.github.com"
+        },
+        "summary": "SERVER-138704 Rework join node serialization in explain (#66854)"
+      },
+      "strategy_name": "huge_commit",
+      "result": {
+        "expression": "(num_of_files >= 100 or num_of_lines >= 5000 or num_of_dirs > 10)",
+        "evaluated_vars": {
+          "num_of_files": 28,
+          "num_of_lines": 9539,
+          "lines_added": 4239,
+          "lines_deleted": 5300,
+          "num_of_dirs": 12
+        }
+      }
+    },
+    {
+      "commit": {
+        "sha": "403227d90e60f8f66f5144f7b8c1db6af086a277",
+        "short_sha": "403227d90e6",
+        "date": "2026-11-23T20:46:13+00:00",
+        "author": {
+          "name": "Patrick Freed",
+          "email": "patrick.freed@mongodb.com"
+        },
+        "summary": "SERVER-139704 Fix races in ingress_request_rate_limiter_queueing.js (#67340)"
+      },
+      "strategy_name": "branching_point",
+      "result": {
+        "branches": [
+          "master",
+          "mergai/master-403227d90e6/main",
+          "mongodb"
+        ]
+      }
+    },
+    {
+      "commit": {
+        "sha": "4241d22a3e5565627f49bebb35d14b067747e089",
+        "short_sha": "4241d22a3e5",
+        "date": "2026-11-23T21:06:47+00:00",
+        "author": {
+          "name": "Marco Bizzarri",
+          "email": "marco.bizzarri@mongodb.com"
+        },
+        "summary": "SERVER-139580 Make last-patch binary information available both to ASC and DSC tests (#67104)"
+      },
+      "strategy_name": "conflict",
+      "result": {
+        "conflicting_files": [
+          "buildscripts/resmokelib/core/programs.py"
+        ]
+      }
+    },
+    {
+      "commit": {
+        "sha": "dc0d69d2a87ddea6822c8759b2408090a18bed33",
+        "short_sha": "dc0d69d2a87",
+        "date": "2026-11-24T03:24:30+00:00",
+        "author": {
+          "name": "Gregory Wlodarek",
+          "email": "gregory.wlodarek@mongodb.com"
+        },
+        "summary": "SERVER-136125 Fix WiredTiger reconfigure crash when racing storage engine shutdown (#67554)"
+      },
+      "strategy_name": "important_files",
+      "result": {
+        "matched_files": [
+          "src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine.cpp",
+          "src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine_test.cpp"
+        ]
+      }
     }
   ],
   "repo_url": "https://github.com/percona/percona-server-mongodb",
-  "generated_at": "2026-11-30 12:24:10",
+  "generated_at": "2026-12-01 06:10:27",
   "branch_name": "master",
   "display_name": "master"
 }
