@@ -325,7 +325,6 @@ def mongot_program(
     return make_process(logger, args, **process_kwargs), final_mongot_options
 
 
-<<<<<<< HEAD
 def mongot_community_program(
     logger, job_num, executable=None, config_path=None, process_kwargs=None
 ) -> tuple[process.Process, Any]:
@@ -344,8 +343,6 @@ def mongot_community_program(
     return make_process(logger, args, **process_kwargs), {}
 
 
-||||||| 403227d90e6
-=======
 def _get_last_patch_binary() -> dict[str, str | None] | None:
     """Return the shell selection using the same executable naming as Python fixtures."""
     from buildscripts.resmokelib.multiversion.multiversion_service import LastPatchSelectionError
@@ -368,7 +365,6 @@ def _get_last_patch_binary() -> dict[str, str | None] | None:
         return {"error": str(exc)}
 
 
->>>>>>> 257e7361bf6c88cb4635e38ff93ec58a687e6926
 def mongo_shell_program(
     logger: logging.Logger,
     test_name: str,

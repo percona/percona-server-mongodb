@@ -30,14 +30,8 @@
 #include "mongo/db/storage/wiredtiger/wiredtiger_session.h"
 #include "mongo/db/storage/wiredtiger/wiredtiger_size_storer.h"
 #include "mongo/db/storage/wiredtiger/wiredtiger_snapshot_manager.h"
-<<<<<<< HEAD
 #include "mongo/logv2/log_component.h"
-#include "mongo/otel/metrics/instrumentation/wiredtiger_metric_registry.h"
-||||||| 403227d90e6
-#include "mongo/otel/metrics/instrumentation/wiredtiger_metric_registry.h"
-=======
 #include "mongo/otel/metrics/instrumentation/wiredtiger_metrics.h"
->>>>>>> 257e7361bf6c88cb4635e38ff93ec58a687e6926
 #include "mongo/platform/atomic.h"
 #include "mongo/stdx/condition_variable.h"
 #include "mongo/util/clock_source.h"
