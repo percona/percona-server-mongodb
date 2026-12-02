@@ -49,13 +49,6 @@ bool arrayAny(TypeTags tag, Value val, const Cb& cb) {
                 return true;
             }
         }
-    } else if (tag == TypeTags::ArrayMultiSet) {
-        auto arrayMultiSet = getArrayMultiSetView(val);
-        for (auto [t, v] : arrayMultiSet->values()) {
-            if (cb(t, v)) {
-                return true;
-            }
-        }
     } else {
         MONGO_UNREACHABLE_TASSERT(11122918);
     }
@@ -124,17 +117,6 @@ inline void arrayForEach(TypeTags tag, Value val, const Cb& cb) {
             }
             invokeCb(cb, t, v, /*rawBson=*/nullptr);
         }
-    } else if (tag == TypeTags::ArrayMultiSet) {
-        auto arrayMultiSet = getArrayMultiSetView(val);
-        for (auto it = arrayMultiSet->values().begin(); it != arrayMultiSet->values().end();) {
-            auto [t, v] = *it;
-            if constexpr (MoveOrCopy) {
-                arrayMultiSet->values().erase(it++);
-            } else {
-                ++it;
-            }
-            invokeCb(cb, t, v, /*rawBson=*/nullptr);
-        }
     } else {
         MONGO_UNREACHABLE_TASSERT(11122919);
     }
@@ -175,6 +157,12 @@ inline void objectForEach(TypeTags tag, Value val, const Cb& cb) {
  * array.
  */
 size_t getArraySize(TypeTags tag, Value value);
+
+/**
+ * Moves all elements of 'set' into an Array, leaving the set empty. The caller retains ownership
+ * of 'set' and must have exclusive access to it.
+ */
+TagValueOwned setToArray(ArraySet* set);
 
 }  // namespace value
 }  // namespace sbe

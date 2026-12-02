@@ -1,7 +1,8 @@
 """Merge-queue quota gate (SERVER-138460).
 
 Blocks a merge when the team owning its ticket is over its Block-on-Red hot
-quota, unless the change is exempt or fixes a failure.
+quota, unless the change is exempt, fixes a failure, or carries a break-glass
+override approval from the approve bot.
 
 `decide()` is pure and table-driven; all I/O lives in `gather()`. That split is
 what makes the decision exhaustively testable without mocking Jira.
@@ -18,9 +19,11 @@ import os
 import re
 import subprocess
 import sys
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, replace
 from enum import Enum
 
+import requests
 import structlog
 import yaml
 
@@ -44,6 +47,14 @@ EXEMPT_PROJECTS = frozenset({"BF", "AF", "SECBUG"})
 # Problem/Incident marks the change that caused the failure.
 FIX_LINKS = frozenset({("Fix", "outwardIssue"), ("Depends", "inwardIssue")})
 
+# The comment-approval workflow (.github/workflows/comment-approval.yml) has this
+# bot approve the pull request on a break-glass team member's behalf. The bot also
+# approves for other reasons (CODEOWNERS, backport auto-merge), so a review only
+# counts when its body is the override's.
+BREAK_GLASS_BOT = "svc-auto-approve-bot"
+BREAK_GLASS_REVIEW_BODY = re.compile(r"^Approving override from @(\S+)")
+GITHUB_API = "https://api.github.com"
+
 CODE_LOCKDOWN_CONFIG = "etc/code_lockdown.yml"
 EXCEPTIONS_CONFIG = "etc/block_on_red_exceptions.yml"
 JIRA_SERVER = "https://jira.mongodb.org"
@@ -65,9 +76,12 @@ class Facts:
     over_quota: bool | None = None
     exempt: bool = False
     linked_projects: frozenset[str] = frozenset()
+    exempt_team: bool = False
     links: tuple[Link, ...] = ()  # every link seen, counted or not
     hot_count: int | None = None  # informational, for the audit line
     hot_limit: int | None = None
+    break_glass: bool = False  # the approve bot's override approval is current
+    break_glass_by: str | None = None  # the break-glass member who commented
 
 
 @dataclass(frozen=True)
@@ -83,6 +97,7 @@ RULES: tuple[tuple[str, object, Verdict, str], ...] = (
     # Placeholder ids like SERVER-XXX never match TICKET, so they land here too.
     ("no-ticket", lambda f: not f.ticket, Verdict.UNRESOLVED, "no ticket id in commit"),
     ("no-team", lambda f: not f.team, Verdict.UNRESOLVED, "no team assigned on the ticket"),
+    ("exempt-team", lambda f: f.exempt_team, Verdict.PASS, "team is exempt from the gate"),
     ("no-quota", lambda f: f.over_quota is None, Verdict.UNRESOLVED, "quota state unavailable"),
     ("under-quota", lambda f: not f.over_quota, Verdict.PASS, "team under hot quota"),
     ("exempt", lambda f: f.exempt, Verdict.PASS, "VP-approved exception"),
@@ -91,6 +106,12 @@ RULES: tuple[tuple[str, object, Verdict, str], ...] = (
         lambda f: bool(f.linked_projects & EXEMPT_PROJECTS),
         Verdict.PASS,
         "fixes a BF/AF/security issue",
+    ),
+    (
+        "break-glass",
+        lambda f: f.break_glass,
+        Verdict.PASS,
+        "break-glass override approved",
     ),
 )
 
@@ -121,9 +142,13 @@ def commit_message_from_git(revision: str | None = None) -> str:
 
 
 def pull_request_from_subject(subject: str) -> int | None:
-    """The PR number from the subject, or None if it has none."""
-    match = PULL_REQUEST.search(subject)
-    return int(match.group(1)) if match else None
+    """The PR number from the subject, or None if it has none.
+
+    The last reference is the one GitHub appends for the queued PR. An earlier
+    one is part of the PR title ("Fix regression in (#111)").
+    """
+    matches = PULL_REQUEST.findall(subject)
+    return int(matches[-1]) if matches else None
 
 
 def ticket_from_subject(subject: str) -> str | None:
@@ -150,6 +175,91 @@ def approved_emails(path: str = EXCEPTIONS_CONFIG) -> frozenset[str]:
         else:
             LOGGER.warning("Ignoring malformed exceptions entry", entry=entry)
     return frozenset(emails)
+
+
+def exempt_teams(path: str = EXCEPTIONS_CONFIG) -> frozenset[str]:
+    """Teams the gate does not charge, whatever their quota says.
+
+    A malformed list exempts nobody rather than everybody: a bare string would
+    otherwise iterate into a set of characters, and raising would fail the run
+    open.
+    """
+    with open(path, encoding="utf-8") as handle:
+        loaded = yaml.safe_load(handle) or {}
+
+    teams = loaded.get("teams") or []
+    if not isinstance(teams, list) or not all(isinstance(team, str) for team in teams):
+        print(f"  teams: in {path} is not a list of team names; ignoring it")
+        return frozenset()
+    return frozenset(teams)
+
+
+@dataclass(frozen=True)
+class BreakGlass:
+    approved: bool
+    by: str | None = None  # the break-glass member whose comment triggered it
+
+
+NO_OVERRIDE = BreakGlass(approved=False)
+
+
+def break_glass_from_reviews(reviews: list[dict], head_sha: str) -> BreakGlass:
+    """Whether the approve bot's latest override review still approves `head_sha`.
+
+    Reviews arrive oldest first, so the last override review is the one in force:
+    a later dismissal replaces it. The review must be on the commit being merged,
+    because a push after the override is code nobody approved.
+    """
+    latest = None
+    for review in reviews:
+        user = (review.get("user") or {}).get("login")
+        match = BREAK_GLASS_REVIEW_BODY.match(review.get("body") or "")
+        if user == BREAK_GLASS_BOT and match:
+            latest = (review, match.group(1))
+
+    if latest is None:
+        return NO_OVERRIDE
+    review, by = latest
+    if review.get("state") != "APPROVED" or review.get("commit_id") != head_sha:
+        return NO_OVERRIDE
+    return BreakGlass(approved=True, by=by)
+
+
+def github_get(url: str, token: str, params: dict | None = None):
+    response = requests.get(
+        url,
+        params=params,
+        headers={"Authorization": f"token {token}", "Accept": "application/vnd.github+json"},
+        timeout=30,
+    )
+    response.raise_for_status()
+    return response
+
+
+def fetch_break_glass(pull_request: int) -> BreakGlass:
+    """Read the pull request from GitHub and look for the bot's override approval.
+
+    Raises on any failure, including a missing token. `evaluate` catches it and
+    ignores the override.
+    """
+    token = os.environ.get("GITHUB_TOKEN")
+    if not token:
+        raise RuntimeError("GITHUB_TOKEN is not set, cannot read the pull request's reviews")
+    org = os.environ.get("GITHUB_ORG", "10gen")
+    repo = os.environ.get("GITHUB_REPO", "mongo")
+    base = f"{GITHUB_API}/repos/{org}/{repo}/pulls/{pull_request}"
+
+    head_sha = github_get(base, token).json()["head"]["sha"]
+
+    reviews: list[dict] = []
+    page = 1
+    while True:
+        batch = github_get(f"{base}/reviews", token, {"per_page": 100, "page": page}).json()
+        reviews.extend(batch)
+        if len(batch) < 100:
+            break
+        page += 1
+    return break_glass_from_reviews(reviews, head_sha)
 
 
 def assignee_email(issue) -> str | None:
@@ -218,6 +328,7 @@ def gather(
     jira_client: JiraClient,
     config: CodeLockdownConfig,
     exceptions: frozenset[str],
+    teams_exempt: frozenset[str] = frozenset(),
 ) -> Facts | None:
     """Resolve one ticket into the facts `decide()` needs. Read-only.
 
@@ -234,6 +345,18 @@ def gather(
     team = IssueTuple.from_jira_issue(issue).assigned_team
     links = links_seen(issue)
     fix_projects = frozenset(link.key.split("-")[0] for link in links if link.counted)
+    if team in teams_exempt:
+        # Skip the quota lookup — nothing is counted for an exempt team — but
+        # keep the rest, or the log reports findings it never looked for.
+        return Facts(
+            ticket=ticket,
+            team=team,
+            assignee=assignee,
+            exempt=exempt,
+            linked_projects=fix_projects,
+            links=links,
+            exempt_team=True,
+        )
     if team == UNASSIGNED_LABEL:
         return Facts(
             ticket=ticket,
@@ -262,26 +385,44 @@ def evaluate(
     jira_client: JiraClient,
     config: CodeLockdownConfig,
     exceptions: frozenset[str],
+    teams_exempt: frozenset[str] = frozenset(),
+    break_glass_lookup: Callable[[int], BreakGlass] | None = None,
 ) -> tuple[Finding, Facts | None]:
-    """Decide on the ticket the subject names."""
+    """Decide on the ticket the subject names.
+
+    The break-glass lookup is a GitHub round trip, so it only happens when
+    everything else has already decided to block. If it fails, the override is
+    ignored and the block stands.
+    """
     ticket = ticket_from_subject(commit_message)
     if ticket is None:
         return Finding(Verdict.UNRESOLVED, "no-ticket", "no ticket id in commit"), None
 
-    facts = gather(ticket, jira_client, config, exceptions)
+    facts = gather(ticket, jira_client, config, exceptions, teams_exempt)
     if facts is None:
         return Finding(Verdict.UNRESOLVED, "not-an-issue", "not a Jira issue"), None
 
-    return decide(facts), facts
+    finding = decide(facts)
+    pull_request = pull_request_from_subject(commit_message)
+    if finding is BLOCKED and break_glass_lookup and pull_request is not None:
+        try:
+            override = break_glass_lookup(pull_request)
+        except Exception as exc:  # noqa: BLE001 - the override is optional, so ignore it
+            print(f"  break-glass lookup failed, ignoring it ({type(exc).__name__}: {exc})")
+            override = NO_OVERRIDE
+        facts = replace(facts, break_glass=override.approved, break_glass_by=override.by)
+        finding = decide(facts)
+    return finding, facts
 
 
 def enforce_requested() -> bool:
-    """Whether to block merges, from the project variable.
+    """Whether to block merges.
 
-    A project variable rather than a code change, so turning the gate on is a
-    config edit.
+    On unless the project variable says otherwise. Infrastructure failures fail
+    open — a Jira outage must not stop merges — but the policy is the other way:
+    an unset variable must not quietly turn the gate back into a dry run.
     """
-    return os.environ.get("MERGE_QUEUE_QUOTA_ENFORCE", "").strip().lower() == "true"
+    return os.environ.get("MERGE_QUEUE_QUOTA_ENFORCE", "true").strip().lower() != "false"
 
 
 def print_audit(finding: Finding, facts: Facts | None) -> None:
@@ -291,13 +432,18 @@ def print_audit(finding: Finding, facts: Facts | None) -> None:
     if facts is None:
         return
     print(f"  ticket    {facts.ticket or '-'}")
-    print(f"  team      {facts.team or '-'}  hot={facts.hot_count}/{facts.hot_limit}")
+    # An exempt team is never counted, so there is no quota to show.
+    quota = f"  hot={facts.hot_count}/{facts.hot_limit}" if facts.hot_count is not None else ""
+    print(f"  team      {facts.team or '-'}{quota}")
     print(f"  assignee  {facts.assignee or '(unassigned)'}  exempt={facts.exempt}")
+    if facts.break_glass:
+        print(f"  override  break-glass approved on behalf of {facts.break_glass_by}")
     print_links(facts.links)
     if finding.verdict is Verdict.BLOCK:
         print(
             f'  to merge: on the BF or AF, link "depends on" to {facts.ticket},'
-            f" or get the count to {facts.hot_limit} or below"
+            f" or get the count to {facts.hot_limit} or below,"
+            " or have a mongo-break-glass member comment the override on the PR"
         )
 
 
@@ -363,7 +509,12 @@ def main(
     try:
         config = CodeLockdownConfig.from_yaml_config(CODE_LOCKDOWN_CONFIG)
         finding, facts = evaluate(
-            commit_message, JiraClient(JIRA_SERVER, JiraAuth()), config, approved_emails()
+            commit_message,
+            JiraClient(JIRA_SERVER, JiraAuth()),
+            config,
+            approved_emails(),
+            exempt_teams(),
+            fetch_break_glass,
         )
     except Exception as exc:  # noqa: BLE001 - fail open, but never silently
         print(f"unresolved: could not evaluate the commit ({type(exc).__name__}: {exc})")

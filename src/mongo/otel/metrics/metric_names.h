@@ -13,7 +13,7 @@ namespace mongo {
 class DiskMetrics;
 class ObservableMutexMetrics;
 class SystemMountMetrics;
-class WiredTigerMetricRegistry;
+class WiredTigerMetrics;
 
 // Forward declarations needed for MetricName to declare Passkey friends.
 namespace disagg {
@@ -78,9 +78,7 @@ public:
         friend ::mongo::DiskMetrics;
         friend ::mongo::ObservableMutexMetrics;
         friend ::mongo::SystemMountMetrics;
-        // TODO (SERVER-136509): rename WiredTigerMetricRegistry to WiredTigerMetrics and remove the
-        // current WiredTigerMetrics
-        friend ::mongo::WiredTigerMetricRegistry;
+        friend ::mongo::WiredTigerMetrics;
         // This allows us to create dynamic metric names in tests
         friend ::mongo::otel::metrics::DynamicMetricNameTestPasskeyMaker;
         constexpr Passkey() = default;
@@ -874,6 +872,26 @@ public:
         MetricNameMaker::make("mongodb.serverStatus.metrics.repl.pipelinedApply.queueDepthMax");
     static constexpr MetricName kPipelinedApplyLastAppliedAdvancements = MetricNameMaker::make(
         "mongodb.serverStatus.metrics.repl.pipelinedApply.lastAppliedAdvancements");
+    static constexpr MetricName kPipelinedApplyBatcherWaitMicros =
+        MetricNameMaker::make("mongodb.serverStatus.metrics.repl.pipelinedApply.batcherWaitMicros");
+    static constexpr MetricName kPipelinedApplyDispatchMicros =
+        MetricNameMaker::make("mongodb.serverStatus.metrics.repl.pipelinedApply.dispatchMicros");
+    static constexpr MetricName kPipelinedApplyBackpressureMicros = MetricNameMaker::make(
+        "mongodb.serverStatus.metrics.repl.pipelinedApply.backpressureMicros");
+    static constexpr MetricName kPipelinedApplyDrainMicros =
+        MetricNameMaker::make("mongodb.serverStatus.metrics.repl.pipelinedApply.drainMicros");
+    static constexpr MetricName kPipelinedApplySerializedApplyMicros = MetricNameMaker::make(
+        "mongodb.serverStatus.metrics.repl.pipelinedApply.serializedApplyMicros");
+    static constexpr MetricName kPipelinedApplyPublishWaitMicros =
+        MetricNameMaker::make("mongodb.serverStatus.metrics.repl.pipelinedApply.publishWaitMicros");
+    static constexpr MetricName kPipelinedApplyWorkerApplyMicros =
+        MetricNameMaker::make("mongodb.serverStatus.metrics.repl.pipelinedApply.workerApplyMicros");
+    static constexpr MetricName kPipelinedApplyAdvancerPublishMicros = MetricNameMaker::make(
+        "mongodb.serverStatus.metrics.repl.pipelinedApply.advancerPublishMicros");
+    static constexpr MetricName kPipelinedApplyAdvancerMultikeyMicros = MetricNameMaker::make(
+        "mongodb.serverStatus.metrics.repl.pipelinedApply.advancerMultikeyMicros");
+    static constexpr MetricName kPipelinedApplyBatchPublishMicros = MetricNameMaker::make(
+        "mongodb.serverStatus.metrics.repl.pipelinedApply.batchPublishMicros");
 
 
     // DB Integration & Observability Team Metrics
@@ -889,6 +907,22 @@ public:
     static constexpr MetricName kFdOpen = MetricNameMaker::make("mongodb.system.fd.open");
     static constexpr MetricName kSystemHealthCollectErrors =
         MetricNameMaker::make("mongodb.systemHealth.collectErrors");
+
+    // Host-wide TCP loss counters
+    static constexpr MetricName kTcpRetransmittedSegments =
+        MetricNameMaker::make("mongodb.system.network.tcp.retransmitted_segments");
+    static constexpr MetricName kTcpFastRetransmits =
+        MetricNameMaker::make("mongodb.system.network.tcp.fast_retransmits");
+    static constexpr MetricName kTcpRetransmitTimeouts =
+        MetricNameMaker::make("mongodb.system.network.tcp.retransmit_timeouts");
+    static constexpr MetricName kTcpLostRetransmits =
+        MetricNameMaker::make("mongodb.system.network.tcp.lost_retransmits");
+    static constexpr MetricName kTcpSackRecoveries =
+        MetricNameMaker::make("mongodb.system.network.tcp.sack_recoveries");
+    static constexpr MetricName kTcpDelayedAckLost =
+        MetricNameMaker::make("mongodb.system.network.tcp.delayed_ack_lost");
+    static constexpr MetricName kTcpListenOverflows =
+        MetricNameMaker::make("mongodb.system.network.tcp.listen_overflows");
 
     static constexpr MetricName kProcessCpuTime = MetricNameMaker::make("mongodb.process.cpu.time");
     static constexpr MetricName kProcessCpuUtilization =

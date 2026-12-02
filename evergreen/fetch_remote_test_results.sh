@@ -42,6 +42,38 @@ function target_prefix() {
     jq --raw-output '.id.testResult as $id | .testResult | "\(($id.label | ltrimstr("//") | gsub(":";"\/")))/shard_\($id.shard)"' <<<$1
 }
 
+# Downloads one blob from EngFlow, retrying on any curl failure.
+#
+# A single transient network error (e.g. "curl: (35) Send failure: Connection reset by peer") would
+# otherwise leave the shard without its test.outputs zip and report, so the shard is recorded as
+# NO_REPORT and the target's result task fails even though every test passed. curl's own --retry
+# does not cover connection resets, and --retry-all-errors needs curl >= 7.71 (RHEL 8 has 7.61),
+# so retry in bash instead.
+function download_with_retry() {
+    local output=$1
+    local uri=$2
+    local max_attempts=5
+    local attempt=1
+    local delay=2
+
+    while true; do
+        # --fail turns HTTP errors into a non-zero exit instead of saving the error body as the file.
+        if curl --silent --show-error --fail --connect-timeout 10 \
+            --cert "$ENGFLOW_CERT" --key "$ENGFLOW_KEY" --output "$output" "$uri"; then
+            return 0
+        fi
+        rm -f "$output"
+        if [[ "$attempt" -ge "$max_attempts" ]]; then
+            echo "  Giving up on $output after $max_attempts attempts" >&2
+            return 1
+        fi
+        echo "  Download of $output failed (attempt $attempt of $max_attempts), retrying in ${delay}s" >&2
+        sleep "$delay"
+        attempt=$((attempt + 1))
+        delay=$((delay * 2))
+    done
+}
+
 # Downloads the test outputs from EngFlow for a given test result record.
 function download_outputs() {
     local test_result=$1
@@ -76,7 +108,11 @@ function download_outputs() {
                 https_uri="$uri"
             fi
             echo "  Downloading: $name"
-            curl --silent --show-error --cert "$ENGFLOW_CERT" --key "$ENGFLOW_KEY" --output "$name" "$https_uri"
+            # Flag a lost outputs zip, which holds the report, for record_shard_status. In a file, as
+            # this loop is a pipeline subshell.
+            if ! download_with_retry "$name" "$https_uri" && [[ "$name" == *.zip ]]; then
+                touch download_failed
+            fi
         fi
     done
 }
@@ -263,16 +299,24 @@ bazel_test_results::display_test_summary shard_names shard_statuses shard_test_c
 
 bazel_test_results::combine_metrics
 
+# A shard whose results couldn't be downloaded says nothing about its tests, so report it as a
+# failing test of its own: the task then shows why it failed, rather than failing with no failed test.
+if printf '%s\n' "${shard_statuses[@]}" | grep -qx DOWNLOAD_FAILED; then
+    jq --null-input 'now as $t | {results: [{status: "fail", exit_code: 1, start: $t, end: $t,
+        test_file: "INFRASTRUCTURE FAILURE: could not download test results from EngFlow"}]}' \
+        >"${workdir}/results/report_download_failed.json"
+fi
+
 failures=$(bazel_test_results::combine_reports)
 
 write_bazel_invocation
 
 write_engflow_links
 
-# Check for system-level failures (TIMEOUT or NO_REPORT)
+# Check for system-level failures (TIMEOUT, NO_REPORT or DOWNLOAD_FAILED)
 for status in "${shard_statuses[@]}"; do
-    if [[ "$status" == "TIMEOUT" || "$status" == "NO_REPORT" ]]; then
-        echo "Error: One or more shards had TIMEOUT or NO_REPORT status. Not all tests ran or were reported." >&2
+    if [[ "$status" == "TIMEOUT" || "$status" == "NO_REPORT" || "$status" == "DOWNLOAD_FAILED" ]]; then
+        echo "Error: One or more shards had TIMEOUT, NO_REPORT or DOWNLOAD_FAILED status. Not all tests ran or were reported." >&2
         bazel_test_results::write_test_failures_expansion
         exit 1
     fi
