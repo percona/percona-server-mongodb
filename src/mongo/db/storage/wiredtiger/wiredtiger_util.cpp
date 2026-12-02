@@ -17,7 +17,7 @@
 #include "mongo/db/storage/wiredtiger/wiredtiger_global_options_gen.h"
 #include "mongo/db/storage/wiredtiger/wiredtiger_prepare_conflict.h"
 #include "mongo/db/storage/wiredtiger/wiredtiger_recovery_unit.h"
-#include "mongo/otel/metrics/instrumentation/wiredtiger_metric_registry.h"
+#include "mongo/otel/metrics/instrumentation/wiredtiger_metrics.h"
 #include "mongo/util/pcre.h"
 #include "mongo/util/processinfo.h"
 #include "mongo/util/testing_proctor.h"
@@ -1202,7 +1202,7 @@ std::unique_ptr<WiredTigerSession> WiredTigerUtil::getStatisticsSession(
 bool WiredTigerUtil::collectConnectionStatistics(WiredTigerKVEngineBase& engine,
                                                  BSONObjBuilder& bob,
                                                  const std::vector<std::string>& fieldsToInclude) {
-    auto* registry = engine.getOTelMetricRegistry();
+    auto* registry = engine.getOTelMetrics();
     boost::optional<StatsCollectionPermit> permit = engine.tryGetStatsCollectionPermit();
     if (!permit) {
         if (registry) {
@@ -1271,7 +1271,7 @@ Status WiredTigerUtil::exportStatsBSONAndOTel(WiredTigerSession& session,
                                               const std::string& uri,
                                               const std::string& config,
                                               BSONObjBuilder& bob,
-                                              WiredTigerMetricRegistry* registry) {
+                                              WiredTigerMetrics* registry) {
     return exportStatsBSONAndOTel(
         session, uri, config, bob, registry, {}, FilterBehavior::kExcludeCategories);
 }
@@ -1302,7 +1302,7 @@ WiredTigerUtil::StatVisitor ignore() {
     };
 }
 
-WiredTigerUtil::StatVisitor setCounter(WiredTigerMetricRegistry* registry) {
+WiredTigerUtil::StatVisitor setCounter(WiredTigerMetrics* registry) {
     return [registry](std::string_view desc, long long v) {
         if (registry) {
             registry->updateCounter(desc, v);
@@ -1310,7 +1310,7 @@ WiredTigerUtil::StatVisitor setCounter(WiredTigerMetricRegistry* registry) {
     };
 }
 
-WiredTigerUtil::StatVisitor setGauge(WiredTigerMetricRegistry* registry) {
+WiredTigerUtil::StatVisitor setGauge(WiredTigerMetrics* registry) {
     return [registry](std::string_view desc, long long v) {
         if (registry) {
             registry->updateGauge(desc, v);
@@ -1383,7 +1383,7 @@ void appendCursorToBSONAndOTel(WT_CURSOR* cursor,
 }  // namespace
 
 WiredTigerUtil::StatVisitor WiredTigerUtil::visitorFor(WiredTigerUtil::OTelStatType t,
-                                                       WiredTigerMetricRegistry* registry) {
+                                                       WiredTigerMetrics* registry) {
     switch (t) {
         case WiredTigerUtil::OTelStatType::kNone:
             return ignore();
@@ -1428,7 +1428,7 @@ Status WiredTigerUtil::exportStatsBSONAndOTel(WiredTigerSession& session,
                                               const std::string& uri,
                                               const std::string& config,
                                               BSONObjBuilder& bob,
-                                              WiredTigerMetricRegistry* registry,
+                                              WiredTigerMetrics* registry,
                                               const std::vector<std::string>& filter,
                                               FilterBehavior filterBehavior) {
     std::vector<std::pair<WiredTigerUtil::OTelStatType, WT_CURSOR*>> cursors;

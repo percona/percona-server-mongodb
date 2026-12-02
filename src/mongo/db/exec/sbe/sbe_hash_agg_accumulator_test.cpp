@@ -546,6 +546,7 @@ TEST_F(HashAggAccumulatorTest, AddToSetHashAggAccumulator) {
     accumulator.finalize(bytecode, accumulatorState());
 
     auto [tagResult, valResult] = accumulatorState().getViewOfValue();
+    ASSERT_EQ(tagResult, value::TypeTags::Array);
     ASSERT_BSONOBJ_EQ(BSON_ARRAY(1 << 2 << 4 << "3"), sortSbeArray(tagResult, valResult));
 
     //
@@ -587,6 +588,23 @@ TEST_F(HashAggAccumulatorTest, AddToSetHashAggAccumulatorEmpty) {
 
     auto [tagResult, valResult] = accumulatorState().getViewOfValue();
     ASSERT_EQ(tagResult, value::TypeTags::Nothing);
+}
+
+TEST_F(HashAggAccumulatorTest, SetUnionHashAggAccumulator) {
+    SetUnionHashAggAccumulator accumulator(
+        outSlot(), spillSlot(), makeVariable(inSlot()), boost::none, kDefaultCap);
+    vm::ByteCode bytecode;
+    accumulator.prepare(compileContext(), &accumulatorState());
+    accumulator.initialize(bytecode, accumulatorState());
+    auto input = BSON("values" << BSON_ARRAY(1 << 2 << 1 << "a heap-allocated string"));
+    inAccessor().reset(bson::convertToOwned(input.firstElement()));
+    accumulator.accumulate(bytecode, accumulatorState());
+
+    accumulator.finalize(bytecode, accumulatorState());
+    auto result = accumulatorState().getViewOfValue();
+    ASSERT_EQ(result.tag, value::TypeTags::Array);
+    ASSERT_BSONOBJ_EQ(BSON_ARRAY(1 << 2 << "a heap-allocated string"),
+                      sortSbeArray(result.tag, result.value));
 }
 
 TEST_F(HashAggAccumulatorTest, AddToSetHashAggAccumulatorWithCollator) {
@@ -1164,6 +1182,56 @@ TEST_F(HashAggAccumulatorTest, PushHashAggAccumulatorEnforcesCap) {
     ASSERT_THROWS_CODE(accumulator.accumulate(bytecode, accumulatorState()),
                        DBException,
                        ErrorCodes::ExceededMemoryLimit);
+}
+
+TEST_F(HashAggAccumulatorTest, PushHashAggAccumulatorIgnoresMissingInputsUnderCap) {
+    constexpr int64_t sizeCap = 32;
+    PushHashAggAccumulator accumulator(
+        outSlot(), spillSlot(), makeVariable(inSlot()), boost::none, sizeCap);
+
+    vm::ByteCode bytecode;
+    accumulator.prepare(compileContext(), &accumulatorState());
+    accumulator.initialize(bytecode, accumulatorState());
+
+    inAccessor().reset(value::TagValueView::numberInt32(1));
+    accumulator.accumulate(bytecode, accumulatorState());
+    inAccessor().reset(value::TagValueView::nothing());
+    for (int i = 0; i < 100; ++i) {
+        accumulator.accumulate(bytecode, accumulatorState());
+    }
+    inAccessor().reset(value::TagValueView::numberInt32(2));
+    accumulator.accumulate(bytecode, accumulatorState());
+
+    accumulator.finalize(bytecode, accumulatorState());
+    auto [tag, val] = accumulatorState().getViewOfValue();
+    ASSERT_EQ(tag, value::TypeTags::Array);
+    BSONArrayBuilder result;
+    bson::convertToBsonArr(result, value::ArrayEnumerator(tag, val));
+    ASSERT_BSONOBJ_EQ(BSON_ARRAY(1 << 2), result.arr());
+}
+
+TEST_F(HashAggAccumulatorTest, AddToSetHashAggAccumulatorIgnoresMissingInputsUnderCap) {
+    constexpr int64_t sizeCap = 32;
+    AddToSetHashAggAccumulator accumulator(
+        outSlot(), spillSlot(), makeVariable(inSlot()), boost::none, sizeCap);
+
+    vm::ByteCode bytecode;
+    accumulator.prepare(compileContext(), &accumulatorState());
+    accumulator.initialize(bytecode, accumulatorState());
+
+    inAccessor().reset(value::TagValueView::numberInt32(1));
+    accumulator.accumulate(bytecode, accumulatorState());
+    inAccessor().reset(value::TagValueView::nothing());
+    for (int i = 0; i < 100; ++i) {
+        accumulator.accumulate(bytecode, accumulatorState());
+    }
+    inAccessor().reset(value::TagValueView::numberInt32(2));
+    accumulator.accumulate(bytecode, accumulatorState());
+
+    accumulator.finalize(bytecode, accumulatorState());
+    auto [tag, val] = accumulatorState().getViewOfValue();
+    ASSERT_EQ(tag, value::TypeTags::Array);
+    ASSERT_BSONOBJ_EQ(BSON_ARRAY(1 << 2), sortSbeArray(tag, val));
 }
 
 TEST_F(HashAggAccumulatorTest, PushHashAggAccumulatorEnforcesCapSpilled) {

@@ -1,7 +1,9 @@
+import ast
 import datetime
 import io
 import json
 import os
+import re
 import shlex
 import shutil
 import stat
@@ -17,7 +19,11 @@ from dataclasses import replace
 from pathlib import Path
 from unittest.mock import MagicMock, call, patch
 
-from buildscripts.copybara import generate_evergreen, sync_repo_with_copybara
+from buildscripts.copybara import (
+    forbidden_text_check,
+    generate_evergreen,
+    sync_repo_with_copybara,
+)
 from buildscripts.copybara.path_rules import render_copybara_path_rules_module_from_files
 
 DEFAULT_COMMON_EXCLUDED_PATTERNS = [
@@ -3698,6 +3704,7 @@ class TestCopybaraConfigHelpers(CopybaraTestCase):
             )
             self.assertIn("--entrypoint", prepared.docker_command)
             self.assertIn("/bin/sh", prepared.docker_command)
+            self.assertIn(sync_repo_with_copybara.COPYBARA_DOCKER_IMAGE, prepared.docker_command)
             self.assertIn("-c", prepared.docker_command)
             self.assertIn(
                 sync_repo_with_copybara.shell_quote(
@@ -5028,7 +5035,7 @@ class TestBlockedBranches(CopybaraTestCase):
 
     @patch("buildscripts.copybara.sync_repo_with_copybara.get_evergreen_api")
     @patch("buildscripts.copybara.sync_repo_with_copybara.get_copybara_tokens")
-    @patch("buildscripts.copybara.sync_repo_with_copybara.ensure_copybara_checkout_and_image")
+    @patch("buildscripts.copybara.sync_repo_with_copybara.pull_copybara_image")
     @patch("buildscripts.copybara.sync_repo_with_copybara.read_config_file")
     def test_main_returns_success_before_sync_setup_when_all_requests_are_blocked(
         self, mock_read_config, mock_image, mock_tokens, mock_get_api
@@ -5057,7 +5064,7 @@ class TestBlockedBranches(CopybaraTestCase):
                     patch(f"{module}.get_copybara_tokens") as mock_tokens,
                     patch(f"{module}.get_local_copybara_config_bundle") as mock_bundle,
                     patch(f"{module}.ensure_generated_copybara_evergreen_is_current"),
-                    patch(f"{module}.ensure_copybara_checkout_and_image") as mock_image,
+                    patch(f"{module}.pull_copybara_image") as mock_image,
                     patch(f"{module}.create_mongodb_bot_gitconfig"),
                     patch(f"{module}.get_test_workflow_base_revision", return_value="base-sha"),
                     patch(f"{module}.resolve_test_workflow_baseline") as mock_baseline,
@@ -5142,7 +5149,7 @@ class TestBlockedBranches(CopybaraTestCase):
                 patch(f"{module}.get_local_copybara_config_bundle") as mock_bundle,
                 patch(f"{module}.get_configured_copybara_urls") as mock_urls,
                 patch(f"{module}.ensure_generated_copybara_evergreen_is_current"),
-                patch(f"{module}.ensure_copybara_checkout_and_image"),
+                patch(f"{module}.pull_copybara_image") as mock_pull_image,
                 patch(f"{module}.create_mongodb_bot_gitconfig"),
                 patch(f"{module}.get_remote_branch_head", return_value="source-sha") as mock_head,
                 patch(f"{module}.get_sync_branch_target_ref", return_value=None),
@@ -5183,6 +5190,7 @@ class TestBlockedBranches(CopybaraTestCase):
 
                 sync_repo_with_copybara.main()
 
+                mock_pull_image.assert_called_once_with()
                 mock_prepare.assert_called_once()
                 self.assertEqual(mock_prepare.call_args.kwargs["branch"], "master")
                 mock_sync.assert_called_once()
@@ -5196,6 +5204,18 @@ class TestBlockedBranches(CopybaraTestCase):
 
 
 class TestMainWorkflow(CopybaraTestCase):
+    @patch("buildscripts.copybara.sync_repo_with_copybara.run_command")
+    def test_pulls_published_copybara_image(self, mock_run_command):
+        sync_repo_with_copybara.pull_copybara_image()
+
+        mock_run_command.assert_called_once_with(
+            f"docker pull {sync_repo_with_copybara.COPYBARA_DOCKER_IMAGE}"
+        )
+        self.assertRegex(
+            sync_repo_with_copybara.COPYBARA_DOCKER_IMAGE,
+            r"\Apublic\.ecr\.aws/w3i8j1a8/devprod-build@sha256:[0-9a-f]{64}\Z",
+        )
+
     @patch(
         "buildscripts.copybara.sync_repo_with_copybara.ensure_generated_copybara_evergreen_is_current"
     )
@@ -5211,14 +5231,14 @@ class TestMainWorkflow(CopybaraTestCase):
     @patch("buildscripts.copybara.sync_repo_with_copybara.get_test_workflow_base_revision")
     @patch("buildscripts.copybara.sync_repo_with_copybara.get_copybara_tokens")
     @patch("buildscripts.copybara.sync_repo_with_copybara.create_mongodb_bot_gitconfig")
-    @patch("buildscripts.copybara.sync_repo_with_copybara.ensure_copybara_checkout_and_image")
+    @patch("buildscripts.copybara.sync_repo_with_copybara.pull_copybara_image")
     @patch("buildscripts.copybara.sync_repo_with_copybara.read_config_file")
     @patch("buildscripts.copybara.sync_repo_with_copybara.os.getcwd")
     def test_main_runs_test_migration_after_successful_dry_run(
         self,
         mock_getcwd,
         mock_read_config_file,
-        mock_ensure_copybara_checkout_and_image,
+        mock_pull_copybara_image,
         mock_create_mongodb_bot_gitconfig,
         mock_get_copybara_tokens,
         mock_get_test_workflow_base_revision,
@@ -5353,14 +5373,14 @@ class TestMainWorkflow(CopybaraTestCase):
     @patch("buildscripts.copybara.sync_repo_with_copybara.get_test_workflow_base_revision")
     @patch("buildscripts.copybara.sync_repo_with_copybara.get_copybara_tokens")
     @patch("buildscripts.copybara.sync_repo_with_copybara.create_mongodb_bot_gitconfig")
-    @patch("buildscripts.copybara.sync_repo_with_copybara.ensure_copybara_checkout_and_image")
+    @patch("buildscripts.copybara.sync_repo_with_copybara.pull_copybara_image")
     @patch("buildscripts.copybara.sync_repo_with_copybara.read_config_file")
     @patch("buildscripts.copybara.sync_repo_with_copybara.os.getcwd")
     def test_main_adds_synthetic_test_tag_when_requested(
         self,
         mock_getcwd,
         mock_read_config_file,
-        mock_ensure_copybara_checkout_and_image,
+        mock_pull_copybara_image,
         mock_create_mongodb_bot_gitconfig,
         mock_get_copybara_tokens,
         mock_get_test_workflow_base_revision,
@@ -5485,14 +5505,14 @@ class TestMainWorkflow(CopybaraTestCase):
     @patch("buildscripts.copybara.sync_repo_with_copybara.get_local_copybara_config_bundle")
     @patch("buildscripts.copybara.sync_repo_with_copybara.get_copybara_tokens")
     @patch("buildscripts.copybara.sync_repo_with_copybara.create_mongodb_bot_gitconfig")
-    @patch("buildscripts.copybara.sync_repo_with_copybara.ensure_copybara_checkout_and_image")
+    @patch("buildscripts.copybara.sync_repo_with_copybara.pull_copybara_image")
     @patch("buildscripts.copybara.sync_repo_with_copybara.read_config_file")
     @patch("buildscripts.copybara.sync_repo_with_copybara.os.getcwd")
     def test_main_runs_prod_release_tag_request_against_test_repo(
         self,
         mock_getcwd,
         mock_read_config_file,
-        mock_ensure_copybara_checkout_and_image,
+        mock_pull_copybara_image,
         mock_create_mongodb_bot_gitconfig,
         mock_get_copybara_tokens,
         mock_get_local_copybara_config_bundle,
@@ -5615,14 +5635,14 @@ class TestMainWorkflow(CopybaraTestCase):
     @patch("buildscripts.copybara.sync_repo_with_copybara.get_local_copybara_config_bundle")
     @patch("buildscripts.copybara.sync_repo_with_copybara.get_copybara_tokens")
     @patch("buildscripts.copybara.sync_repo_with_copybara.create_mongodb_bot_gitconfig")
-    @patch("buildscripts.copybara.sync_repo_with_copybara.ensure_copybara_checkout_and_image")
+    @patch("buildscripts.copybara.sync_repo_with_copybara.pull_copybara_image")
     @patch("buildscripts.copybara.sync_repo_with_copybara.read_config_file")
     @patch("buildscripts.copybara.sync_repo_with_copybara.os.getcwd")
     def test_main_runs_prod_branch_request_against_test_repo_with_local_config(
         self,
         mock_getcwd,
         mock_read_config_file,
-        mock_ensure_copybara_checkout_and_image,
+        mock_pull_copybara_image,
         mock_create_mongodb_bot_gitconfig,
         mock_get_copybara_tokens,
         mock_get_local_copybara_config_bundle,
@@ -5727,14 +5747,14 @@ class TestMainWorkflow(CopybaraTestCase):
     @patch("buildscripts.copybara.sync_repo_with_copybara.get_local_copybara_config_bundle")
     @patch("buildscripts.copybara.sync_repo_with_copybara.get_copybara_tokens")
     @patch("buildscripts.copybara.sync_repo_with_copybara.create_mongodb_bot_gitconfig")
-    @patch("buildscripts.copybara.sync_repo_with_copybara.ensure_copybara_checkout_and_image")
+    @patch("buildscripts.copybara.sync_repo_with_copybara.pull_copybara_image")
     @patch("buildscripts.copybara.sync_repo_with_copybara.read_config_file")
     @patch("buildscripts.copybara.sync_repo_with_copybara.os.getcwd")
     def test_main_uses_sync_branch_target_ref_for_prod_branch_request(
         self,
         mock_getcwd,
         mock_read_config_file,
-        mock_ensure_copybara_checkout_and_image,
+        mock_pull_copybara_image,
         mock_create_mongodb_bot_gitconfig,
         mock_get_copybara_tokens,
         mock_get_local_copybara_config_bundle,
@@ -5834,14 +5854,14 @@ class TestMainWorkflow(CopybaraTestCase):
     @patch("buildscripts.copybara.sync_repo_with_copybara.fetch_remote_copybara_config_bundle")
     @patch("buildscripts.copybara.sync_repo_with_copybara.get_copybara_tokens")
     @patch("buildscripts.copybara.sync_repo_with_copybara.create_mongodb_bot_gitconfig")
-    @patch("buildscripts.copybara.sync_repo_with_copybara.ensure_copybara_checkout_and_image")
+    @patch("buildscripts.copybara.sync_repo_with_copybara.pull_copybara_image")
     @patch("buildscripts.copybara.sync_repo_with_copybara.read_config_file")
     @patch("buildscripts.copybara.sync_repo_with_copybara.os.getcwd")
     def test_main_runs_prod_release_tag_sync_and_publishes_tag(
         self,
         mock_getcwd,
         mock_read_config_file,
-        mock_ensure_copybara_checkout_and_image,
+        mock_pull_copybara_image,
         mock_create_mongodb_bot_gitconfig,
         mock_get_copybara_tokens,
         mock_fetch_remote_copybara_config_bundle,
@@ -5941,14 +5961,14 @@ class TestMainWorkflow(CopybaraTestCase):
     @patch("buildscripts.copybara.sync_repo_with_copybara.fetch_remote_copybara_config_bundle")
     @patch("buildscripts.copybara.sync_repo_with_copybara.get_copybara_tokens")
     @patch("buildscripts.copybara.sync_repo_with_copybara.create_mongodb_bot_gitconfig")
-    @patch("buildscripts.copybara.sync_repo_with_copybara.ensure_copybara_checkout_and_image")
+    @patch("buildscripts.copybara.sync_repo_with_copybara.pull_copybara_image")
     @patch("buildscripts.copybara.sync_repo_with_copybara.read_config_file")
     @patch("buildscripts.copybara.sync_repo_with_copybara.os.getcwd")
     def test_main_rejects_existing_public_release_tag_with_different_origin(
         self,
         mock_getcwd,
         mock_read_config_file,
-        mock_ensure_copybara_checkout_and_image,
+        mock_pull_copybara_image,
         mock_create_mongodb_bot_gitconfig,
         mock_get_copybara_tokens,
         mock_fetch_remote_copybara_config_bundle,
@@ -6020,14 +6040,14 @@ class TestMainWorkflow(CopybaraTestCase):
     @patch("buildscripts.copybara.sync_repo_with_copybara.fetch_remote_copybara_config_bundle")
     @patch("buildscripts.copybara.sync_repo_with_copybara.get_copybara_tokens")
     @patch("buildscripts.copybara.sync_repo_with_copybara.create_mongodb_bot_gitconfig")
-    @patch("buildscripts.copybara.sync_repo_with_copybara.ensure_copybara_checkout_and_image")
+    @patch("buildscripts.copybara.sync_repo_with_copybara.pull_copybara_image")
     @patch("buildscripts.copybara.sync_repo_with_copybara.read_config_file")
     @patch("buildscripts.copybara.sync_repo_with_copybara.os.getcwd")
     def test_main_skips_existing_public_release_tag_with_matching_origin(
         self,
         mock_getcwd,
         mock_read_config_file,
-        mock_ensure_copybara_checkout_and_image,
+        mock_pull_copybara_image,
         mock_create_mongodb_bot_gitconfig,
         mock_get_copybara_tokens,
         mock_fetch_remote_copybara_config_bundle,
@@ -6446,6 +6466,22 @@ class TestMainWorkflow(CopybaraTestCase):
                 mock_run_command.assert_called_once()
         finally:
             shutil.rmtree(tmpdir, ignore_errors=True)
+
+    @unittest.skipUnless(
+        get_current_evergreen_build_variant() == "copybara-test-sync-between-repos",
+        "Requires Docker on the Copybara test sync worker",
+    )
+    def test_published_container_cleans_bind_mounted_preview(self):
+        with tempfile.TemporaryDirectory(prefix="copybara-preview-") as tmpdir:
+            preview_dir = Path(tmpdir)
+            checkout_dir = preview_dir / "checkout"
+            checkout_dir.mkdir()
+            (checkout_dir / "stale.txt").write_text("stale")
+
+            sync_repo_with_copybara.pull_copybara_image()
+            sync_repo_with_copybara.run_container_preview_cleanup(preview_dir)
+
+            self.assertEqual(list(preview_dir.iterdir()), [])
 
     @patch("buildscripts.copybara.sync_repo_with_copybara.run_git_remote_command")
     @patch("buildscripts.copybara.sync_repo_with_copybara.run_command")
@@ -8305,6 +8341,35 @@ class TestValidatePreviewExclusions(CopybaraTestCase):
         with self.assertRaises(sync_repo_with_copybara.BranchSyncError):
             sync_repo_with_copybara.validate_preview_exclusions(sync)
 
+    def test_fails_when_module_bazel_includes_file_missing_from_preview(self):
+        sync = self._make_sync_with_preview(["README.md"])
+        module_path = sync.preview_dir / "checkout" / "MODULE.bazel"
+        module_path.write_text(
+            'module(name = "mongo")\n\ninclude("//monguard/bazel:monguard.MODULE.bazel")\n'
+        )
+
+        with self.assertRaises(sync_repo_with_copybara.BranchSyncError) as ctx:
+            sync_repo_with_copybara.validate_preview_exclusions(sync)
+        self.assertIn("preview validation", ctx.exception.stage)
+
+    def test_passes_when_module_bazel_includes_file_in_preview(self):
+        sync = self._make_sync_with_preview(["README.md", "bazel/rust.MODULE.bazel"])
+        module_path = sync.preview_dir / "checkout" / "MODULE.bazel"
+        module_path.write_text(
+            'module(name = "mongo")\n\ninclude("//bazel:rust.MODULE.bazel")\n'
+            '# include("//monguard/bazel:monguard.MODULE.bazel")\n'
+        )
+
+        sync_repo_with_copybara.validate_preview_exclusions(sync)
+
+    def test_ignores_include_in_module_bazel_outside_checkout_root(self):
+        sync = self._make_sync_with_preview(["README.md"])
+        nested_module_path = sync.preview_dir / "checkout" / "buildscripts/tool/MODULE.bazel"
+        nested_module_path.parent.mkdir(parents=True)
+        nested_module_path.write_text('include("//missing:part.MODULE.bazel")\n')
+
+        sync_repo_with_copybara.validate_preview_exclusions(sync)
+
     def test_fails_when_branch_specific_excluded_file_present(self):
         sync = self._make_sync_with_preview(
             ["docs/private-notes/secret.md"],
@@ -8709,6 +8774,7 @@ class TestRealCopybaraSkyConfiguration(CopybaraTestCase):
         REAL_COPYBARA_ROOT / "buildscripts" / "copybara" / "copybara_path_rules.bara.sky.template"
     )
     REAL_PATH_RULES_PATH = REAL_COPYBARA_ROOT / sync_repo_with_copybara.COPYBARA_PATH_RULES_PATH
+    REAL_MODULE_PATH = REAL_COPYBARA_ROOT / "MODULE.bazel"
     REAL_PATH_RULES_MODULE_PATH = (
         REAL_COPYBARA_ROOT / sync_repo_with_copybara.COPYBARA_PATH_RULES_MODULE_PATH
     )
@@ -8763,6 +8829,76 @@ class TestRealCopybaraSkyConfiguration(CopybaraTestCase):
         contents = self.REAL_SKY_PATH.read_text()
         template = self.REAL_RELEASE_TAG_HELPERS_TEMPLATE_PATH.read_text().strip()
         self.assertIn(template, contents)
+
+    def _real_private_module_files_pattern(self) -> re.Pattern[str]:
+        """Return the regex copy.bara.sky uses to remove the private block of MODULE.bazel."""
+        assignment = re.search(
+            r"^private_module_files_regex = (?P<literal>\".*\")$",
+            self.REAL_SKY_PATH.read_text(),
+            re.MULTILINE,
+        )
+        self.assertIsNotNone(assignment, "private_module_files_regex not found in copy.bara.sky")
+        # Copybara applies the regex to the whole file (multiline = True), where `.` does not
+        # match a newline, which is how Python applies it here.
+        return re.compile(ast.literal_eval(assignment.group("literal")))
+
+    @unittest.skipUnless(
+        REAL_SKY_PATH.is_file(),
+        "checked-in copy.bara.sky not found at expected path",
+    )
+    def test_real_base_config_removes_private_module_files_block(self):
+        contents = self.REAL_SKY_PATH.read_text()
+        self.assertIn('"private_module_files": private_module_files_regex', contents)
+        self.assertIn('paths = glob(["MODULE.bazel"])', contents)
+        # Copybara refuses to load a core.transform() that removes text without a reversal.
+        self.assertIn("reversal = [],", contents)
+
+        pattern = self._real_private_module_files_pattern()
+        module_text = textwrap.dedent("""\
+            use_repo(crate, "crates")
+
+            # BEGIN PRIVATE MODULE FILES
+            # A comment.
+            include("//monguard/bazel:monguard.MODULE.bazel")
+            include("//release-container:release.MODULE.bazel")
+            # END PRIVATE MODULE FILES
+            #################### END RUST DEPS ####################
+
+            include("//bazel:public.MODULE.bazel")
+            """)
+        self.assertEqual(
+            pattern.sub("", module_text),
+            textwrap.dedent("""\
+                use_repo(crate, "crates")
+                #################### END RUST DEPS ####################
+
+                include("//bazel:public.MODULE.bazel")
+                """),
+        )
+
+        unmarked_text = 'use_repo(crate, "crates")\n\nbazel_dep(name = "rules_cc")\n'
+        self.assertEqual(pattern.sub("", unmarked_text), unmarked_text)
+
+    @unittest.skipUnless(
+        REAL_SKY_PATH.is_file() and REAL_PATH_RULES_PATH.is_file() and REAL_MODULE_PATH.is_file(),
+        "checked-in copy.bara.sky, path rules JSON or MODULE.bazel not found at expected paths",
+    )
+    def test_real_module_bazel_only_includes_synced_files_once_private_block_is_removed(self):
+        rules = sync_repo_with_copybara.load_copybara_path_rules(self.REAL_PATH_RULES_PATH)
+        includes, excludes = forbidden_text_check.compile_path_rules(rules)
+        public_module_text = self._real_private_module_files_pattern().sub(
+            "", self.REAL_MODULE_PATH.read_text()
+        )
+
+        self.assertNotIn("PRIVATE MODULE FILES", public_module_text)
+        for match in sync_repo_with_copybara.MODULE_INCLUDE_PATTERN.finditer(public_module_text):
+            included_path = f"{match.group('package')}/{match.group('name')}".lstrip("/")
+            with self.subTest(included_path=included_path):
+                self.assertTrue(
+                    forbidden_text_check.is_synced_path(included_path, includes, excludes),
+                    f"MODULE.bazel include()s {included_path}, which Copybara does not sync. "
+                    "Move the include() call between the PRIVATE MODULE FILES markers.",
+                )
 
     @unittest.skipUnless(
         REAL_PATH_RULES_PATH.is_file(),
