@@ -5,15 +5,15 @@
   "upstream_ref": "mongodb/master",
   "is_up_to_date": false,
   "divergence": {
-    "commits_behind": 15,
-    "days_behind": 7,
-    "unmerged_oldest_age_days": 7.550736100520833,
-    "files_affected": 93,
-    "total_additions": 3540,
-    "total_deletions": 608,
+    "commits_behind": 64,
+    "days_behind": 8,
+    "unmerged_oldest_age_days": 8.3811241215625,
+    "files_affected": 419,
+    "total_additions": 11817,
+    "total_deletions": 7531,
     "date_range": {
       "first": "2026-11-23T21:01:12+00:00",
-      "last": "2026-11-24T09:24:19+00:00"
+      "last": "2026-11-25T03:37:01+00:00"
     }
   },
   "last_merged_commit": {
@@ -41,6 +41,496 @@
     "reason": "force:conflict"
   },
   "unmerged_commits": [
+    {
+      "sha": "fd22b4a4dad5eac45285bf2e55e42e966ee0dbe6",
+      "short_sha": "fd22b4a4dad",
+      "date": "2026-11-25T03:37:01+00:00",
+      "author": {
+        "name": "Dylan Liang",
+        "email": "112071868+DylanSHLiang@users.noreply.github.com"
+      },
+      "summary": "SERVER-139986 Change stat used in wiredtiger util test (#67558)"
+    },
+    {
+      "sha": "ff1d755301ab79ef4674336e823eb8a437b30cb8",
+      "short_sha": "ff1d755301a",
+      "date": "2026-11-25T03:20:45+00:00",
+      "author": {
+        "name": "Kruti Shah",
+        "email": "70412403+krutishah139@users.noreply.github.com"
+      },
+      "summary": "SERVER-139110 Add zoned resharding FSM test coverage (#67560)"
+    },
+    {
+      "sha": "257e7361bf6c88cb4635e38ff93ec58a687e6926",
+      "short_sha": "257e7361bf6",
+      "date": "2026-11-25T03:09:10+00:00",
+      "author": {
+        "name": "auto-revert-app[bot]",
+        "email": "166078896+auto-revert-app[bot]@users.noreply.github.com"
+      },
+      "summary": "Revert \"SERVER-137183 Extend join optimization to work with indexHints (#66937)\" (#67773)"
+    },
+    {
+      "sha": "d6368c6af2ca751fa4680dad1891f646af7f5c2d",
+      "short_sha": "d6368c6af2c",
+      "date": "2026-11-25T02:12:48+00:00",
+      "author": {
+        "name": "adelinexchen",
+        "email": "100674217+adelinexchen@users.noreply.github.com"
+      },
+      "summary": "SERVER-139985 Renaming out of date classes and files for WiredTiger metrics (#67551)"
+    },
+    {
+      "sha": "76668f4f66e9360fdd7549fc90d85afe9c1f16a5",
+      "short_sha": "76668f4f66e",
+      "date": "2026-11-25T01:35:36+00:00",
+      "author": {
+        "name": "Santiago Roche",
+        "email": "69868136+sroches@users.noreply.github.com"
+      },
+      "summary": "SERVER-139693 Use GuardedByteContainer in get_next_result (#67390)"
+    },
+    {
+      "sha": "ffd3294b367cd05f2767c1030710b8d9b7922a02",
+      "short_sha": "ffd3294b367",
+      "date": "2026-11-25T00:16:31+00:00",
+      "author": {
+        "name": "Anna Veselova",
+        "email": "47113149+aveselova@users.noreply.github.com"
+      },
+      "summary": "SERVER-139922: Implement compact accumulator vector for streaming group (#67498)"
+    },
+    {
+      "sha": "10b8d5aae3b80e8e8e41cca32f02f33bcccaf156",
+      "short_sha": "10b8d5aae3b",
+      "date": "2026-11-25T00:05:14+00:00",
+      "author": {
+        "name": "adelinexchen",
+        "email": "100674217+adelinexchen@users.noreply.github.com"
+      },
+      "summary": "SERVER-132292 Make dbStats report totalSize on DSC (#67553)"
+    },
+    {
+      "sha": "3c3ac502e2e19d45f7f91086c79e69f9be18e48d",
+      "short_sha": "3c3ac502e2e",
+      "date": "2026-11-24T23:02:08+00:00",
+      "author": {
+        "name": "Ken Martin",
+        "email": "ken.martin@mongodb.com"
+      },
+      "summary": "SERVER-137900 Suppress GSSAPI third-party library leak warnings. (#65243)"
+    },
+    {
+      "sha": "b9e7dba3b6ca3eee4a4aa9d430bccd96f5e0e35c",
+      "short_sha": "b9e7dba3b6c",
+      "date": "2026-11-24T22:52:46+00:00",
+      "author": {
+        "name": "wt-vendoring-bot[bot]",
+        "email": "169275211+wt-vendoring-bot[bot]@users.noreply.github.com"
+      },
+      "summary": "Import wiredtiger: e70229734d70d4e64ab76576dd2779a3f7bea8fc from branch mongodb-master (#67678)"
+    },
+    {
+      "sha": "3632c2bb0a2f78f6aca1b295bcfeaf53e0229365",
+      "short_sha": "3632c2bb0a2",
+      "date": "2026-11-24T22:52:38+00:00",
+      "author": {
+        "name": "Ian Boros",
+        "email": "87138302+borosaurus@users.noreply.github.com"
+      },
+      "summary": "SERVER-139902 Move $setUnion to a native accumulator and produce Array instead of ArraySet (#67723)"
+    },
+    {
+      "sha": "08cc790155349193247568e37be57f00c136becf",
+      "short_sha": "08cc7901553",
+      "date": "2026-11-24T22:43:50+00:00",
+      "author": {
+        "name": "Dan Larkin-York",
+        "email": "13419935+dhly-etc@users.noreply.github.com"
+      },
+      "summary": "SERVER-140040 Map 10gen/server-transactions to Storage Execution in co_jira_map.yml (#67619)"
+    },
+    {
+      "sha": "71d5a3bde3f58fed449f3400c13f85561cc0e871",
+      "short_sha": "71d5a3bde3f",
+      "date": "2026-11-24T22:35:58+00:00",
+      "author": {
+        "name": "Billy Donahue",
+        "email": "BillyDonahue@users.noreply.github.com"
+      },
+      "summary": "SERVER-139851 let mock periodic runner remember multiple jobs (#67440)"
+    },
+    {
+      "sha": "0a5e009b9a96ac92359ab3278defc744ad7c4c03",
+      "short_sha": "0a5e009b9a9",
+      "date": "2026-11-24T22:33:50+00:00",
+      "author": {
+        "name": "Daniel Moody",
+        "email": "dmoody256@gmail.com"
+      },
+      "summary": "SERVER-140192: Use the published Copybara image for syncs (#67744)"
+    },
+    {
+      "sha": "0cb1c5fd4606722799b674d57d82e0bbb5b247e9",
+      "short_sha": "0cb1c5fd460",
+      "date": "2026-11-24T22:19:39+00:00",
+      "author": {
+        "name": "Ali Mir",
+        "email": "ali.mir@mongodb.com"
+      },
+      "summary": "SERVER-139269 Safely adopt POA's validation baseline and enable internode validation (#67113)"
+    },
+    {
+      "sha": "2466743cc40b0d5fd4a9bb2d40668373b715d6c0",
+      "short_sha": "2466743cc40",
+      "date": "2026-11-24T22:12:41+00:00",
+      "author": {
+        "name": "Evan Bergeron",
+        "email": "evanbergeron@users.noreply.github.com"
+      },
+      "summary": "SERVER-139881 Do not count missing values toward SBE $push and $addToSet size limits (#67467)"
+    },
+    {
+      "sha": "fb5371ae7ffebce02f069cabd6371236888b7043",
+      "short_sha": "fb5371ae7ff",
+      "date": "2026-11-24T22:11:02+00:00",
+      "author": {
+        "name": "Daniel Khuu",
+        "email": "daniel.khuu@mongodb.com"
+      },
+      "summary": "SERVER-130084  Bump jepsen tag to v0.8.0-jepsen-mongodb-master (#67672)"
+    },
+    {
+      "sha": "978fa9cee7bd9f04fc816cf3ad0da4e71723c9f7",
+      "short_sha": "978fa9cee7b",
+      "date": "2026-11-24T22:10:00+00:00",
+      "author": {
+        "name": "Zack Winter",
+        "email": "3457246+zackwintermdb@users.noreply.github.com"
+      },
+      "summary": "SERVER-140188: Pass merge_queue_quota_check on a break-glass override approval (#67749)"
+    },
+    {
+      "sha": "c501d385db18da15d6e908648e290a2040844cb5",
+      "short_sha": "c501d385db1",
+      "date": "2026-11-24T21:45:08+00:00",
+      "author": {
+        "name": "Naafiyan Ahmed",
+        "email": "naafiyan.ahmed@mongodb.com"
+      },
+      "summary": "SERVER-136738: Replanning trial run on join plan cache hit (#66359)"
+    },
+    {
+      "sha": "8f8b1c82e40f7789fb0fd5dc03a090e026e05578",
+      "short_sha": "8f8b1c82e40",
+      "date": "2026-11-24T21:23:09+00:00",
+      "author": {
+        "name": "Zack Winter",
+        "email": "3457246+zackwintermdb@users.noreply.github.com"
+      },
+      "summary": "SERVER-140181: Report a failed result download as a failing test (#67738)"
+    },
+    {
+      "sha": "85c7b63563b90ab7d37e55564ed4a15ed1655546",
+      "short_sha": "85c7b63563b",
+      "date": "2026-11-24T21:15:53+00:00",
+      "author": {
+        "name": "natalie-hill",
+        "email": "natalie.hill@mongodb.com"
+      },
+      "summary": "SERVER-139266 Remove internalQuerySamplingCEMethodForPersistentSamples knob (#67722)"
+    },
+    {
+      "sha": "4aa753adc3dc57f39e94c64677398aee38bf7c67",
+      "short_sha": "4aa753adc3d",
+      "date": "2026-11-24T21:10:36+00:00",
+      "author": {
+        "name": "Zack Winter",
+        "email": "3457246+zackwintermdb@users.noreply.github.com"
+      },
+      "summary": "SERVER-139969: Build monguard in the Bazel workspace (#67522)"
+    },
+    {
+      "sha": "8b2ec831c617cfae2b6e67eb655449f60e33eef5",
+      "short_sha": "8b2ec831c61",
+      "date": "2026-11-24T21:00:20+00:00",
+      "author": {
+        "name": "Matt Olma",
+        "email": "67564577+mattsimply@users.noreply.github.com"
+      },
+      "summary": "SERVER-139858: Make comparison type inference independent of operand order (#67630)"
+    },
+    {
+      "sha": "df33ac70e87b075b19c32a5448262028da2acc70",
+      "short_sha": "df33ac70e87",
+      "date": "2026-11-24T13:16:56-08:00",
+      "author": {
+        "name": "mongo-pr-bot[bot]",
+        "email": "230616009+mongo-pr-bot[bot]@users.noreply.github.com"
+      },
+      "summary": "SERVER-110427 Update profiling data (#67648)"
+    },
+    {
+      "sha": "334ab21997a3e3a7088339be44f0e3efe9314b0a",
+      "short_sha": "334ab21997a",
+      "date": "2026-11-24T20:42:57+00:00",
+      "author": {
+        "name": "Ernesto Rodriguez Reina",
+        "email": "erreina@users.noreply.github.com"
+      },
+      "summary": "SERVER-140136 Exclude wiredtiger_recovery_unit_large_txn_test from remote test execution (#67727)"
+    },
+    {
+      "sha": "a70a5f595343ae8a06eeffe5120caa72e9658b18",
+      "short_sha": "a70a5f59534",
+      "date": "2026-11-24T20:37:13+00:00",
+      "author": {
+        "name": "Daniel Moody",
+        "email": "dmoody256@gmail.com"
+      },
+      "summary": "SERVER-140163: Treat system includes as system headers in Windows cross builds (#67694)"
+    },
+    {
+      "sha": "09208e7a22c2b1f577f25f76fc9a5b7128253d84",
+      "short_sha": "09208e7a22c",
+      "date": "2026-11-24T20:27:24+00:00",
+      "author": {
+        "name": "Evan Bergeron",
+        "email": "evanbergeron@users.noreply.github.com"
+      },
+      "summary": "SERVER-139957 Remove unused versioned SBE plan cache key and writers (#67529)"
+    },
+    {
+      "sha": "2226b2a3cfaed58d443bf9108b1bd154483a5f75",
+      "short_sha": "2226b2a3cfa",
+      "date": "2026-11-24T20:06:26+00:00",
+      "author": {
+        "name": "Benjamin Pearce",
+        "email": "benjamin.pearce@mongodb.com"
+      },
+      "summary": "SERVER-139932 remove stub for next_raw_key_value_batch (#67587)"
+    },
+    {
+      "sha": "7984948527e27cb96aaecac15e6d6fe8cdee785b",
+      "short_sha": "7984948527e",
+      "date": "2026-11-24T20:00:03+00:00",
+      "author": {
+        "name": "Ian Boros",
+        "email": "87138302+borosaurus@users.noreply.github.com"
+      },
+      "summary": "SERVER-139961 Make SBE TypeSignature constants constexpr (#67574)"
+    },
+    {
+      "sha": "50d3c8db90bd5eb4478265705677fda6500b157e",
+      "short_sha": "50d3c8db90b",
+      "date": "2026-11-24T19:58:06+00:00",
+      "author": {
+        "name": "Will Buerger",
+        "email": "59492746+wbuerger46@users.noreply.github.com"
+      },
+      "summary": "SERVER-140160 Remove flag-combination with_mongot_extension suites (#67714)"
+    },
+    {
+      "sha": "7e275faa15be5d73476bf8208cbb9811d37aa0ed",
+      "short_sha": "7e275faa15b",
+      "date": "2026-11-24T19:28:45+00:00",
+      "author": {
+        "name": "Alex Sarkesian",
+        "email": "alex.sarkesian@mongodb.com"
+      },
+      "summary": "SERVER-131747: Support application of multi-kv \"cu\" operations (#66913)"
+    },
+    {
+      "sha": "916fad718c3b262a6804d3846e74379635921335",
+      "short_sha": "916fad718c3",
+      "date": "2026-11-24T18:48:46+00:00",
+      "author": {
+        "name": "Joan Bruguera Micó (at MongoDB)",
+        "email": "joan.bruguera-mico@mongodb.com"
+      },
+      "summary": "SERVER-138964 Adapt sharding tests that depend on ASC-only \"w:N implies read-your-writes\" (#66576)"
+    },
+    {
+      "sha": "957ae73f9a4923e8e02e688a5aa1113ccc353797",
+      "short_sha": "957ae73f9a4",
+      "date": "2026-11-24T18:33:12+00:00",
+      "author": {
+        "name": "Sean Lyons",
+        "email": "sean.lyons@mongodb.com"
+      },
+      "summary": "SERVER-140161: Ensure powercycle smoke generator tasks have a Jira assignment tag (#67709)"
+    },
+    {
+      "sha": "796c4a1e8c2aa4209ec3196e0c2f38122ef24147",
+      "short_sha": "796c4a1e8c2",
+      "date": "2026-11-24T18:27:24+00:00",
+      "author": {
+        "name": "Will Buerger",
+        "email": "59492746+wbuerger46@users.noreply.github.com"
+      },
+      "summary": "SERVER-131069 Remove $search mock tests now covered by end-to-end tests (#67629)"
+    },
+    {
+      "sha": "c950df8bce3c2482d57926b108924a88d1c70868",
+      "short_sha": "c950df8bce3",
+      "date": "2026-11-24T18:18:57+00:00",
+      "author": {
+        "name": "huayu-ouyang",
+        "email": "huayu.ouyang@mongodb.com"
+      },
+      "summary": "SERVER-29729 Remove afterOpTime readConcern argument from IDL (#66530)"
+    },
+    {
+      "sha": "d5f9263b37a0908ef8fc88ba6dc776397cb0284c",
+      "short_sha": "d5f9263b37a",
+      "date": "2026-11-24T17:59:40+00:00",
+      "author": {
+        "name": "Jamie Tsai",
+        "email": "49384456+JamieTsai1024@users.noreply.github.com"
+      },
+      "summary": "SERVER-137183 Extend join optimization to work with indexHints (#66937)"
+    },
+    {
+      "sha": "2af8ea04f7959e46c60dd4e0a1cc4891f83567b0",
+      "short_sha": "2af8ea04f79",
+      "date": "2026-11-24T17:32:00+00:00",
+      "author": {
+        "name": "Militsa Sotirova",
+        "email": "militsa.sotirova@mongodb.com"
+      },
+      "summary": "SERVER-137524 Create featureFlagPSAME and server param (#66839)"
+    },
+    {
+      "sha": "0b8a570bf7f1050069fad17a74af0f8e979d471e",
+      "short_sha": "0b8a570bf7f",
+      "date": "2026-11-24T17:22:27+00:00",
+      "author": {
+        "name": "Guillaume Racicot",
+        "email": "guillaume.racicot@mongodb.com"
+      },
+      "summary": "SERVER-140128 Force inline BSON iteration that used to be before bound checking (#67674)"
+    },
+    {
+      "sha": "24bc620dec1482358a995f7af540d04c6c43253e",
+      "short_sha": "24bc620dec1",
+      "date": "2026-11-24T17:07:03+00:00",
+      "author": {
+        "name": "Daniel Moody",
+        "email": "dmoody256@gmail.com"
+      },
+      "summary": "SERVER-140074 Apply APT download retries throughout package tests (#67634)"
+    },
+    {
+      "sha": "b968b24eb414c96f775b963fdb98e4e67abb78c2",
+      "short_sha": "b968b24eb41",
+      "date": "2026-11-24T17:01:14+00:00",
+      "author": {
+        "name": "Daniel Moody",
+        "email": "dmoody256@gmail.com"
+      },
+      "summary": "SERVER-140144: Remove deprecated Boost swap header from dbtests (#67686)"
+    },
+    {
+      "sha": "b36d9818177c3dce8e04cd93b8f01f5116fbd7fd",
+      "short_sha": "b36d9818177",
+      "date": "2026-11-24T16:53:04+00:00",
+      "author": {
+        "name": "Ian Boros",
+        "email": "87138302+borosaurus@users.noreply.github.com"
+      },
+      "summary": "SERVER-140021: Remove debug output from ts_block_test (#67576)"
+    },
+    {
+      "sha": "a5924561a6bce4f2527a7a32a2592d3434f9ebb9",
+      "short_sha": "a5924561a6b",
+      "date": "2026-11-24T16:21:45+00:00",
+      "author": {
+        "name": "fotiniAlvanaki",
+        "email": "78495594+fotiniAlvanaki@users.noreply.github.com"
+      },
+      "summary": "SERVER-139293 Update last position in bucketAuto mergeObject (#66840)"
+    },
+    {
+      "sha": "8a885e1a3a76f2551756cb286e05648c8629c7f0",
+      "short_sha": "8a885e1a3a7",
+      "date": "2026-11-24T16:19:39+00:00",
+      "author": {
+        "name": "rajeshpatil22",
+        "email": "rajesh.patil@mongodb.com"
+      },
+      "summary": "SERVER-138460 Add server-release to the Block-on-Red code owners (#67609)"
+    },
+    {
+      "sha": "14bbaf74feeb4c3ec1bc20a329743da061509d78",
+      "short_sha": "14bbaf74fee",
+      "date": "2026-11-24T15:52:42+00:00",
+      "author": {
+        "name": "Logan Karbiner",
+        "email": "lkarbiner@users.noreply.github.com"
+      },
+      "summary": "SERVER-139090 Make test of delinquency reporting less flaky (#67234)"
+    },
+    {
+      "sha": "b88a159cc90731a19b9deed78acc91e6ad6d2b39",
+      "short_sha": "b88a159cc90",
+      "date": "2026-11-24T14:48:11+00:00",
+      "author": {
+        "name": "Zack Winter",
+        "email": "3457246+zackwintermdb@users.noreply.github.com"
+      },
+      "summary": "SERVER-140098: Retry EngFlow downloads in fetch_remote_test_results.sh (#67643)"
+    },
+    {
+      "sha": "fdd9abb00d29e114ba42a7f0e0601f0fc34ef944",
+      "short_sha": "fdd9abb00d2",
+      "date": "2026-11-24T14:33:01+00:00",
+      "author": {
+        "name": "Asher Garvens",
+        "email": "124481151+ashergarvens@users.noreply.github.com"
+      },
+      "summary": "SERVER-140036 Add OTel instruments for host-wide TCP loss counters (#67603)"
+    },
+    {
+      "sha": "c0a3137c419906a4105b5b2af603fda5470373ff",
+      "short_sha": "c0a3137c419",
+      "date": "2026-11-24T14:23:48+00:00",
+      "author": {
+        "name": "Daniel Moody",
+        "email": "dmoody256@gmail.com"
+      },
+      "summary": "SERVER-140079: Upgrade Google Benchmark to 1.5.3 (#67614)"
+    },
+    {
+      "sha": "735707d88d17a756ae54f88fcb055d18f6b067c0",
+      "short_sha": "735707d88d1",
+      "date": "2026-11-24T13:38:10+00:00",
+      "author": {
+        "name": "Enrico Golfieri",
+        "email": "enrico.golfieri@mongodb.com"
+      },
+      "summary": "SERVER-140117 Reintroduced the failpoint to block refresh in the continuous drop of system.session hook (#67665)"
+    },
+    {
+      "sha": "ad8517a34615d3d1c8a8616a1d6d77d03109483d",
+      "short_sha": "ad8517a3461",
+      "date": "2026-11-24T10:22:58+00:00",
+      "author": {
+        "name": "Alya Carina Berciu",
+        "email": "alya.berciu@mongodb.com"
+      },
+      "summary": "SERVER-138276 Use join method query knobs in plan enumeration (#67459)"
+    },
+    {
+      "sha": "6e2e3e917d90c708b60d1be2e3f05399912f7602",
+      "short_sha": "6e2e3e917d9",
+      "date": "2026-11-24T10:07:20+00:00",
+      "author": {
+        "name": "Charlie Swanson",
+        "email": "charlie.swanson@mongodb.com"
+      },
+      "summary": "SERVER-138400 Default 'rollout' IFR flags to off and add --enableUnreleasedRolloutFlags (#66346)"
+    },
     {
       "sha": "895d6613746df82972e40ec410ce72f85a9ba330",
       "short_sha": "895d6613746",
@@ -229,10 +719,100 @@
           "src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine_test.cpp"
         ]
       }
+    },
+    {
+      "commit": {
+        "sha": "6e2e3e917d90c708b60d1be2e3f05399912f7602",
+        "short_sha": "6e2e3e917d9",
+        "date": "2026-11-24T10:07:20+00:00",
+        "author": {
+          "name": "Charlie Swanson",
+          "email": "charlie.swanson@mongodb.com"
+        },
+        "summary": "SERVER-138400 Default 'rollout' IFR flags to off and add --enableUnreleasedRolloutFlags (#66346)"
+      },
+      "strategy_name": "huge_commit",
+      "result": {
+        "expression": "(num_of_files >= 100 or num_of_lines >= 5000 or num_of_dirs > 10)",
+        "evaluated_vars": {
+          "num_of_files": 25,
+          "num_of_lines": 732,
+          "lines_added": 701,
+          "lines_deleted": 31,
+          "num_of_dirs": 14
+        }
+      }
+    },
+    {
+      "commit": {
+        "sha": "c950df8bce3c2482d57926b108924a88d1c70868",
+        "short_sha": "c950df8bce3",
+        "date": "2026-11-24T18:18:57+00:00",
+        "author": {
+          "name": "huayu-ouyang",
+          "email": "huayu.ouyang@mongodb.com"
+        },
+        "summary": "SERVER-29729 Remove afterOpTime readConcern argument from IDL (#66530)"
+      },
+      "strategy_name": "huge_commit",
+      "result": {
+        "expression": "(num_of_files >= 100 or num_of_lines >= 5000 or num_of_dirs > 10)",
+        "evaluated_vars": {
+          "num_of_files": 33,
+          "num_of_lines": 1003,
+          "lines_added": 125,
+          "lines_deleted": 878,
+          "num_of_dirs": 13
+        }
+      }
+    },
+    {
+      "commit": {
+        "sha": "b9e7dba3b6ca3eee4a4aa9d430bccd96f5e0e35c",
+        "short_sha": "b9e7dba3b6c",
+        "date": "2026-11-24T22:52:46+00:00",
+        "author": {
+          "name": "wt-vendoring-bot[bot]",
+          "email": "169275211+wt-vendoring-bot[bot]@users.noreply.github.com"
+        },
+        "summary": "Import wiredtiger: e70229734d70d4e64ab76576dd2779a3f7bea8fc from branch mongodb-master (#67678)"
+      },
+      "strategy_name": "huge_commit",
+      "result": {
+        "expression": "(num_of_files >= 100 or num_of_lines >= 5000 or num_of_dirs > 10)",
+        "evaluated_vars": {
+          "num_of_files": 29,
+          "num_of_lines": 959,
+          "lines_added": 715,
+          "lines_deleted": 244,
+          "num_of_dirs": 17
+        }
+      }
+    },
+    {
+      "commit": {
+        "sha": "257e7361bf6c88cb4635e38ff93ec58a687e6926",
+        "short_sha": "257e7361bf6",
+        "date": "2026-11-25T03:09:10+00:00",
+        "author": {
+          "name": "auto-revert-app[bot]",
+          "email": "166078896+auto-revert-app[bot]@users.noreply.github.com"
+        },
+        "summary": "Revert \"SERVER-137183 Extend join optimization to work with indexHints (#66937)\" (#67773)"
+      },
+      "strategy_name": "branching_point",
+      "result": {
+        "branches": [
+          "master",
+          "mergai/master-257e7361bf6/conflict",
+          "mergai/master-257e7361bf6/solution",
+          "mongodb"
+        ]
+      }
     }
   ],
   "repo_url": "https://github.com/percona/percona-server-mongodb",
-  "generated_at": "2026-12-01 10:14:10",
+  "generated_at": "2026-12-02 06:09:53",
   "branch_name": "master",
   "display_name": "master"
 }
