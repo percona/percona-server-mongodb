@@ -1,0 +1,487 @@
+{
+  "merge_info": {
+    "target_branch": "master",
+    "target_branch_sha": "ac00556f96be800b9a4a16c3e6f5ea5d8986236e",
+    "merge_commit": "257e7361bf6c88cb4635e38ff93ec58a687e6926"
+  },
+  "mergai_version": "0.1.dev1+g9f8ddcccc",
+  "conflict_context": {
+    "ours_commit": "ac00556f96be800b9a4a16c3e6f5ea5d8986236e",
+    "theirs_commit": "257e7361bf6c88cb4635e38ff93ec58a687e6926",
+    "base_commit": "403227d90e60f8f66f5144f7b8c1db6af086a277",
+    "files": [
+      "buildscripts/resmokelib/core/programs.py",
+      "src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine.h"
+    ],
+    "conflict_types": {
+      "buildscripts/resmokelib/core/programs.py": "both modified",
+      "src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine.h": "both modified"
+    },
+    "diffs": {
+      "buildscripts/resmokelib/core/programs.py": "diff --cc buildscripts/resmokelib/core/programs.py\nindex a1fd0b17750,76cb4273e98..00000000000\n--- a/buildscripts/resmokelib/core/programs.py\n+++ b/buildscripts/resmokelib/core/programs.py\n@@@ -328,18 -328,22 +328,44 @@@ def mongot_program\n++<<<<<<< HEAD\n +def mongot_community_program(\n +    logger, job_num, executable=None, config_path=None, process_kwargs=None\n +) -> tuple[process.Process, Any]:\n +    \"\"\"Return a Process instance that starts mongot-community with a config file.\"\"\"\n +    executable = utils.default_if_none(\n +        utils.default_if_none(executable, config.MONGOT_COMMUNITY_EXECUTABLE),\n +        config.DEFAULT_MONGOT_COMMUNITY_EXECUTABLE,\n +    )\n +    # --internalListAllIndexesForTesting puts mongot-community in e2e test mode: it includes numDocs\n +    # in $listSearchIndexes responses, returns all indexes, and (critically for suite runtime) runs\n +    # the CommunityMetadataUpdater every 2s instead of every 30s so newly created search indexes\n +    # become queryable promptly. Without it, every createSearchIndex/dropSearchIndex waits on the\n +    # 30s metadata refresh cadence, making the suite dramatically slower.\n +    args = [executable, \"--config\", config_path, \"--internalListAllIndexesForTesting\"]\n +    process_kwargs = make_historic(utils.default_if_none(process_kwargs, {}))\n +    return make_process(logger, args, **process_kwargs), {}\n +\n +\n++||||||| 403227d90e6\n++=======\n+ def _get_last_patch_binary() -> dict[str, str | None] | None:\n+     \"\"\"Return the shell selection using the same executable naming as Python fixtures.\"\"\"\n+     from buildscripts.resmokelib.multiversion.multiversion_service import LastPatchSelectionError\n+     from buildscripts.resmokelib.multiversionconstants import get_multiversion_service\n+ \n+     service = get_multiversion_service()\n+     try:\n+         release = service.get_last_patch_version()\n+         if release is None:\n+             return None\n+         return {\n+             \"version\": release,\n+             \"binSuffix\": service.get_binary_name_for_version(\n+                 config.MultiversionOptions.LAST_PATCH, config.MONGOD_BIN_NAME\n+             ).removeprefix(f\"{config.MONGOD_BIN_NAME}-\"),\n+             \"fcv\": service.get_last_patch_fcv(),\n+         }\n+     except LastPatchSelectionError as exc:\n+         # Selection errors apply to last-patch requests, not unrelated binary aliases.\n+         return {\"error\": str(exc)}\n+ \n+ \n++>>>>>>> 257e7361bf6c88cb4635e38ff93ec58a687e6926",
+      "src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine.h": "diff --cc src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine.h\nindex 62885fd1445,8b23081b964..00000000000\n--- a/src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine.h\n+++ b/src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine.h\n@@@ -33,2 -32,1 +33,8 @@@\n++<<<<<<< HEAD\n +#include \"mongo/logv2/log_component.h\"\n +#include \"mongo/otel/metrics/instrumentation/wiredtiger_metric_registry.h\"\n++||||||| 403227d90e6\n++#include \"mongo/otel/metrics/instrumentation/wiredtiger_metric_registry.h\"\n++=======\n+ #include \"mongo/otel/metrics/instrumentation/wiredtiger_metrics.h\"\n++>>>>>>> 257e7361bf6c88cb4635e38ff93ec58a687e6926"
+    },
+    "their_commits": {
+      "buildscripts/resmokelib/core/programs.py": [
+        "4241d22a3e5565627f49bebb35d14b067747e089"
+      ],
+      "src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine.h": [
+        "d6368c6af2ca751fa4680dad1891f646af7f5c2d",
+        "dc0d69d2a87ddea6822c8759b2408090a18bed33"
+      ]
+    }
+  },
+  "merge_context": {
+    "merge_commit": "257e7361bf6c88cb4635e38ff93ec58a687e6926",
+    "merged_commits": [
+      "257e7361bf6c88cb4635e38ff93ec58a687e6926",
+      "d6368c6af2ca751fa4680dad1891f646af7f5c2d",
+      "76668f4f66e9360fdd7549fc90d85afe9c1f16a5",
+      "ffd3294b367cd05f2767c1030710b8d9b7922a02",
+      "10b8d5aae3b80e8e8e41cca32f02f33bcccaf156",
+      "3c3ac502e2e19d45f7f91086c79e69f9be18e48d",
+      "b9e7dba3b6ca3eee4a4aa9d430bccd96f5e0e35c",
+      "3632c2bb0a2f78f6aca1b295bcfeaf53e0229365",
+      "08cc790155349193247568e37be57f00c136becf",
+      "71d5a3bde3f58fed449f3400c13f85561cc0e871",
+      "0a5e009b9a96ac92359ab3278defc744ad7c4c03",
+      "0cb1c5fd4606722799b674d57d82e0bbb5b247e9",
+      "2466743cc40b0d5fd4a9bb2d40668373b715d6c0",
+      "fb5371ae7ffebce02f069cabd6371236888b7043",
+      "978fa9cee7bd9f04fc816cf3ad0da4e71723c9f7",
+      "c501d385db18da15d6e908648e290a2040844cb5",
+      "8f8b1c82e40f7789fb0fd5dc03a090e026e05578",
+      "85c7b63563b90ab7d37e55564ed4a15ed1655546",
+      "4aa753adc3dc57f39e94c64677398aee38bf7c67",
+      "8b2ec831c617cfae2b6e67eb655449f60e33eef5",
+      "df33ac70e87b075b19c32a5448262028da2acc70",
+      "334ab21997a3e3a7088339be44f0e3efe9314b0a",
+      "a70a5f595343ae8a06eeffe5120caa72e9658b18",
+      "09208e7a22c2b1f577f25f76fc9a5b7128253d84",
+      "2226b2a3cfaed58d443bf9108b1bd154483a5f75",
+      "7984948527e27cb96aaecac15e6d6fe8cdee785b",
+      "50d3c8db90bd5eb4478265705677fda6500b157e",
+      "7e275faa15be5d73476bf8208cbb9811d37aa0ed",
+      "916fad718c3b262a6804d3846e74379635921335",
+      "957ae73f9a4923e8e02e688a5aa1113ccc353797",
+      "796c4a1e8c2aa4209ec3196e0c2f38122ef24147",
+      "c950df8bce3c2482d57926b108924a88d1c70868",
+      "d5f9263b37a0908ef8fc88ba6dc776397cb0284c",
+      "2af8ea04f7959e46c60dd4e0a1cc4891f83567b0",
+      "0b8a570bf7f1050069fad17a74af0f8e979d471e",
+      "24bc620dec1482358a995f7af540d04c6c43253e",
+      "b968b24eb414c96f775b963fdb98e4e67abb78c2",
+      "b36d9818177c3dce8e04cd93b8f01f5116fbd7fd",
+      "a5924561a6bce4f2527a7a32a2592d3434f9ebb9",
+      "8a885e1a3a76f2551756cb286e05648c8629c7f0",
+      "14bbaf74feeb4c3ec1bc20a329743da061509d78",
+      "b88a159cc90731a19b9deed78acc91e6ad6d2b39",
+      "fdd9abb00d29e114ba42a7f0e0601f0fc34ef944",
+      "c0a3137c419906a4105b5b2af603fda5470373ff",
+      "735707d88d17a756ae54f88fcb055d18f6b067c0",
+      "ad8517a34615d3d1c8a8616a1d6d77d03109483d",
+      "6e2e3e917d90c708b60d1be2e3f05399912f7602",
+      "895d6613746df82972e40ec410ce72f85a9ba330",
+      "71bbbf76cee53bb7d816b99b8fb765a332a1da10",
+      "ff10b2fe3adf7312d5313a236d68352aa42f6df0",
+      "dc0d69d2a87ddea6822c8759b2408090a18bed33",
+      "a7a2ecff87304d725fa6512f706b710a73dc0eb4",
+      "ec24ea5bb2e3098ec53d3dcdb3da72396374e860",
+      "182e30ca6858ebe202108cc94dcf01efacba174c",
+      "2cad8ed3f0bdbbcdc2d1b88fc1d7f9000f7325e4",
+      "300a20ed9225a098338de4872671ef27386a4333",
+      "6457801952938aaec8e7cc4f4c9515f413d90ef4",
+      "5dc91bce6ef5202908e6030e59ef282af4d74530",
+      "4241d22a3e5565627f49bebb35d14b067747e089",
+      "6dac48092f2d3a12eee3f7c8f0fa1ee83cb5fbd4",
+      "81267943ddff90051055c20f447362843d979c89",
+      "bcf2a2ce4e22f0c2a017c5045086f82fc1dfb34f"
+    ],
+    "important_files_modified": [
+      "src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine.cpp",
+      "src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine_test.cpp"
+    ],
+    "auto_merged": {
+      "strategy": "ort",
+      "files": [
+        ".bazelrc",
+        "BUILD.bazel",
+        "MODULE.bazel.lock",
+        "bazel/mongo_src_rules.bzl",
+        "bazel/resmoke/resmoke.bzl",
+        "buildscripts/idl/idl/binder.py",
+        "buildscripts/idl/idl_schema.yml",
+        "buildscripts/resmokelib/config.py",
+        "buildscripts/resmokelib/configure_resmoke.py",
+        "buildscripts/resmokelib/core/programs.py",
+        "jstests/sharding/safe_secondary_reads_drop_recreate.js",
+        "jstests/sharding/safe_secondary_reads_single_migration_suspend_range_deletion.js",
+        "jstests/sharding/safe_secondary_reads_single_migration_waitForDelete.js",
+        "src/mongo/db/BUILD.bazel",
+        "src/mongo/db/query/BUILD.bazel",
+        "src/mongo/db/repl/BUILD.bazel",
+        "src/mongo/db/server_options_helpers.cpp",
+        "src/mongo/db/storage/wiredtiger/BUILD.bazel",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine.cpp",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine.h",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_util.cpp",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_util.h",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_util_test.cpp",
+        "src/mongo/shell/servers.js",
+        "src/third_party/wiredtiger/src/include/wiredtiger.h.in"
+      ]
+    }
+  },
+  "solutions": [
+    {
+      "status": "success",
+      "is_error": false,
+      "duration_ms": 77556,
+      "num_turns": 10,
+      "stop_reason": "end_turn",
+      "total_cost_usd": 0.37061575,
+      "modelUsage": {
+        "claude-opus-4-8": {
+          "inputTokens": 14,
+          "outputTokens": 6388,
+          "cacheReadInputTokens": 150929,
+          "cacheCreationInputTokens": 21661,
+          "webSearchRequests": 0,
+          "costUSD": 0.37061575,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 64000,
+          "thinkingTokens": 1672,
+          "cacheCreationEphemeral5mInputTokens": 21661,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-opus-4-8",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "stats": {
+        "models": {
+          "claude-opus-4-8": {
+            "tokens": {
+              "input": 14,
+              "output": 6388,
+              "cache_read": 150929,
+              "cache_creation": 21661
+            },
+            "cost_usd": 0.37061575
+          }
+        }
+      },
+      "text_result": "Both merge conflicts are resolved and the JSON response is written.\n\n**Summary of resolutions:**\n\n1. **`src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine.h`** \u2014 Kept Percona's `log_component.h` include (added by PSMDB-1148) and migrated to upstream's renamed metrics header `wiredtiger_metrics.h`. I verified that upstream commit `d6368c6` (SERVER-139985) deleted `wiredtiger_metric_registry.h`, and confirmed only `wiredtiger_metrics.h` exists on disk \u2014 so keeping the old include would have been a dangling reference. This follows the \"resolve toward upstream's API\" rule.\n\n2. **`buildscripts/resmokelib/core/programs.py`** \u2014 Both sides added different top-level functions at the same spot. Kept both: `mongot_community_program` (ours) and `_get_last_patch_binary` (theirs).\n\nAll conflict markers are completely removed.",
+      "response": {
+        "summary": "Resolved two 'both modified' conflicts. In wiredtiger_kv_engine.h, kept Percona's PSMDB-1148 log_component.h include and adopted upstream's SERVER-139985 header rename (wiredtiger_metric_registry.h -> wiredtiger_metrics.h), since the old header was deleted upstream and no longer exists. In programs.py, kept both independently added functions (mongot_community_program from ours and _get_last_patch_binary from theirs).",
+        "resolved": {
+          "src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine.h": "Kept the Percona-added '#include \"mongo/logv2/log_component.h\"' (introduced by PSMDB-1148 'Unify Vault and KMIP key operations') and migrated the metrics include to upstream's renamed header 'mongo/otel/metrics/instrumentation/wiredtiger_metrics.h'. Upstream commit d6368c6 (SERVER-139985) deleted wiredtiger_metric_registry.h/.cpp and only wiredtiger_metrics.h now exists on disk, so keeping the old include would be a dangling reference. Includes remain alphabetically ordered.",
+          "buildscripts/resmokelib/core/programs.py": "Both sides added a new top-level function at the same location. Kept ours' mongot_community_program and theirs' _get_last_patch_binary, placing them one after the other (ours first, then theirs) before mongo_shell_program. No logic lost from either side."
+        },
+        "unresolved": {},
+        "modified": {},
+        "review_notes": "wiredtiger_kv_engine.h: adapted the Percona call site to upstream's renamed header per the 'resolve toward upstream's API' guidance; verified via `git show d6368c6` that wiredtiger_metric_registry.h was removed upstream (SERVER-139985) and that the new wiredtiger_metrics.h is the sole surviving header in src/mongo/otel/metrics/instrumentation/. The log_component.h include was confirmed Percona-authored (git log -S) and retained. programs.py: the two added functions are independent and both preserved."
+      },
+      "session": {
+        "messages": [
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [
+              "I'll examine both conflicting files to resolve them properly."
+            ],
+            "tools_used": []
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Read"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Read"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [
+              "Let me verify how the rename was applied in the already-merged .cpp file and check the includes."
+            ],
+            "tools_used": []
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Bash"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Bash"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Bash"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [
+              "Both conflicts are clear. Conflict 1: upstream renamed `wiredtiger_metric_registry.h` \u2192 `wiredtiger_metrics.h` (old file no longer exists), while Percona's `PSMDB-1148` added `log_component.h`. Keep the Percona include, adopt upstream's rename. Conflict 2: two independent function additions \u2014 keep both."
+            ],
+            "tools_used": []
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Edit"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Edit"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [
+              "Both conflicts resolved. Let me verify no markers remain."
+            ],
+            "tools_used": []
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Bash"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [
+              "Now I'll write the JSON response."
+            ],
+            "tools_used": []
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Write"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [
+              "Both merge conflicts are resolved and the JSON response is written.\n\n**Summary of resolutions:**\n\n1. **`src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine.h`** \u2014 Kept Percona's `log_component.h` include (added by PSMDB-1148) and migrated to upstream's renamed metrics header `wiredtiger_metrics.h`. I verified that upstream commit `d6368c6` (SERVER-139985) deleted `wiredtiger_metric_registry.h`, and confirmed only `wiredtiger_metrics.h` exists on disk \u2014 so keeping the old include would have been a dangling reference. This follows the \"resolve toward upstream's API\" rule.\n\n2. **`buildscripts/resmokelib/core/programs.py`** \u2014 Both sides added different top-level functions at the same spot. Kept both: `mongot_community_program` (ours) and `_get_last_patch_binary` (theirs).\n\nAll conflict markers are completely removed."
+            ],
+            "tools_used": []
+          }
+        ],
+        "metadata": {
+          "lastPrompt": "Read @/home/runner/work/percona-server-mongodb/percona-server-mongodb/.cache/mergai/prompt_20261202_051338_538501.md and write your JSON response to @/home/runner/work/percona-server-mongodb/percona-s\u2026"
+        }
+      },
+      "agent_info": {
+        "agent_type": "claude_cli",
+        "version": "2.1.334 (Claude Code)"
+      },
+      "type": "conflict_resolution"
+    }
+  ],
+  "merge_description": {
+    "status": "success",
+    "is_error": false,
+    "duration_ms": 74546,
+    "num_turns": 5,
+    "stop_reason": "end_turn",
+    "total_cost_usd": 0.4320435,
+    "modelUsage": {
+      "claude-opus-4-8": {
+        "inputTokens": 6,
+        "outputTokens": 6257,
+        "cacheReadInputTokens": 67302,
+        "cacheCreationInputTokens": 38710,
+        "webSearchRequests": 0,
+        "costUSD": 0.4320435,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 64000,
+        "thinkingTokens": 515,
+        "cacheCreationEphemeral5mInputTokens": 38710,
+        "cacheCreationEphemeral1hInputTokens": 0,
+        "canonicalModel": "claude-opus-4-8",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "stats": {
+      "models": {
+        "claude-opus-4-8": {
+          "tokens": {
+            "input": 6,
+            "output": 6257,
+            "cache_read": 67302,
+            "cache_creation": 38710
+          },
+          "cost_usd": 0.4320435
+        }
+      }
+    },
+    "text_result": "I inspected the real `diff base \u2192 merge commit` diffs for every file in `merge_context.auto_merged.files` and wrote the JSON response.\n\nSummary of what this merge pulls in:\n\n- **IFR (Incremental Feature Rollout) rework** \u2014 `rollout`-phase flags are now disabled by default; a new `--enableUnreleasedRolloutFlags` option (resmoke `ENABLE_UNRELEASED_ROLLOUT_FLAGS` + a server option calling `enableAllRolloutPhaseFlags()`) turns them on, and the old `--disableUnreleasedIFRFlags` path is deprecated. Touches `binder.py`, `idl_schema.yml`, `config.py`, `configure_resmoke.py`, `resmoke.bzl`, `server_options_helpers.cpp`.\n- **WiredTiger OTel metrics rename** `WiredTigerMetricRegistry \u2192 WiredTigerMetrics` across `wiredtiger_kv_engine.{h,cpp}`, `wiredtiger_util.{cpp,h}`, `wiredtiger_util_test.cpp`, and `BUILD.bazel`; plus `reconfigure()` now returns `StatusWith<int>` with a shutdown guard.\n- **Multiversion `last-patch` selection** plumbed through `programs.py` and `servers.js`.\n- Misc Bazel rule additions (`mongo_rust_binary`, `psame_parameters_gen`, pipelined-applier OTel metrics), three sharding jstest `awaitReplicationOnShards()` additions, and a doc note in `wiredtiger.h.in`.\n\nBoth conflict files were resolved keeping the Percona additions (`mongot_community_program` in `programs.py`; the `log_component.h` include in `wiredtiger_kv_engine.h`) while adopting the upstream changes. These conflict-resolution details, plus a note to confirm no leftover markers and that the `WiredTigerMetrics` symbol resolves, are captured in `review_notes`.",
+    "response": {
+      "summary": "Upstream merge bringing two main lines of change. (1) Incremental Feature Rollout (IFR) rework: 'rollout' phase flags are now disabled by default (only 'release' is enabled by default), a new --enableUnreleasedRolloutFlags option / ENABLE_UNRELEASED_ROLLOUT_FLAGS resmoke config and a new server option enable all 'rollout' flags at runtime, while the old --disableUnreleasedIFRFlags path is deprecated. (2) WiredTiger OTel metrics rename WiredTigerMetricRegistry -> WiredTigerMetrics and a WiredTigerKVEngineBase::reconfigure() change to return StatusWith<int> and guard against shutdown. Also includes multiversion 'last-patch' binary selection plumbing through resmoke and the shell, several Bazel build-rule additions, and small test/doc fixes.",
+      "auto_merged": {
+        ".bazelrc": "Removes the windows-cross-x86_64 per_file_copt line that added -Wno-invalid-offsetof for src/third_party/benchmark/dist/src/*.cc (the Google Benchmark non-standard-layout offsetof suppression).",
+        "BUILD.bazel": "In the top-level exports_files list, drops the two monguard entries (monguard/.evergreen/config_mongodb_master.yml and config_tasks.yml) and adds an export of \"MODULE.bazel\".",
+        "bazel/mongo_src_rules.bzl": "Adds a new mongo_rust_binary() macro (and imports rust_binary plus extract_debuginfo_rust_binary) that builds a rust_binary the first-party way with split debug info, applying MONGO_RUSTC_FIRST_PARTY_FLAGS, LIBVOIDSTAR_INPUTS compile data, and a simple-build-id link-arg/feature selection, producing <name> with debug info extracted into <name>.debug.",
+        "bazel/resmoke/resmoke.bzl": "Adds \"//bazel/resmoke:rollout_ifr_flags\" to the data dependencies of resmoke_suite_test, alongside the existing off/unreleased/all IFR flag lists.",
+        "buildscripts/idl/idl/binder.py": "_is_ifr_feature_flag_enabled_by_default now returns False for the ROLLOUT phase as well as IN_DEVELOPMENT (so only release-type flags are on by default). Adds is_rollout_phase_incremental_rollout_feature_flag() to detect IFR flags specifically in the 'rollout' phase.",
+        "buildscripts/idl/idl_schema.yml": "Updates the incremental_rollout_phase property documentation: IFR feature flags are now disabled by default in both 'in_development' and 'rollout' phases and enabled only in 'release' (previously 'rollout' and 'release' were enabled by default).",
+        "buildscripts/resmokelib/config.py": "Adds a new default config entry \"enable_unreleased_rollout_flags\": False and marks \"disable_unreleased_ifr_flags\" as deprecated (TODO SERVER-138989).",
+        "buildscripts/resmokelib/configure_resmoke.py": "Adds handling for the new --enableUnreleasedRolloutFlags option. Factors the fully-disabled feature-flag list load into _load_force_disabled_feature_flags(); when ENABLE_UNRELEASED_ROLLOUT_FLAGS is set it reads the new rollout_ifr_flags.txt (or get_all_rollout_ifr_feature_flags()), errors if any rollout flag is also fully disabled, and adds the rollout flags to the enabled set. Marks the --disableUnreleasedIFRFlags path deprecated, rejects combining the two options, and warns when the deprecated one is used.",
+        "buildscripts/resmokelib/core/programs.py": "Incoming upstream change adds _get_last_patch_binary() (returns version/binSuffix/fcv for the last-patch multiversion selection, or an error dict on LastPatchSelectionError) and wires it into mongo_shell_program: computes shell_mixed_version while preserving None, determines whether last-patch is required (from multiversionBinVersion, useRandomBinVersionsWithinReplicaSet, mongosBinVersion, or MULTIVERSION_VERSIONS env) and sets test_data[\"lastPatchBinary\"]. Conflict resolution keeps the Percona-specific mongot_community_program() function alongside these upstream additions.",
+        "jstests/sharding/safe_secondary_reads_drop_recreate.js": "Adds a st.awaitReplicationOnShards() call after the w:2 write so secondary reads observe the replicated state before the test command runs.",
+        "jstests/sharding/safe_secondary_reads_single_migration_suspend_range_deletion.js": "Adds a st.awaitReplicationOnShards() call after the w:2 write before issuing the secondary read-preference command.",
+        "jstests/sharding/safe_secondary_reads_single_migration_waitForDelete.js": "Adds a st.awaitReplicationOnShards() call after the w:2 write before running the stale-mongos command.",
+        "src/mongo/db/BUILD.bazel": "Removes the //src/mongo/db/stats:server_read_concern_write_concern_metrics dependency from one mongo_cc_library target.",
+        "src/mongo/db/query/BUILD.bazel": "Adds an idl_generator target psame_parameters_gen (src psame_parameters.idl, depending on cluster_server_parameter_gen) and includes psame_parameters_gen in the on_parameter_change_updaters library sources.",
+        "src/mongo/db/repl/BUILD.bazel": "Adds :pipelined_applier_otel_metrics as a dependency to two mongo_cc_library targets, adds :internode_validation_hash_utils to one unit-test target, and adds a new mongo_cc_unit_test target pipelined_applier_otel_metrics_test.",
+        "src/mongo/db/server_options_helpers.cpp": "In storeBaseOptions, includes incremental_feature_rollout.h and, when enableUnreleasedRolloutFlags is present and true, calls IncrementalRolloutFeatureFlag::enableAllRolloutPhaseFlags() before --setParameter values are applied (so explicit per-flag values win), logging the enabled flags.",
+        "src/mongo/db/storage/wiredtiger/BUILD.bazel": "Switches the wiredtiger_metric_registry dependency to wiredtiger_metrics, and marks wiredtiger_recovery_unit_large_txn_test with the incompatible_with_bazel_remote_test tag (updating the comment: ~13GB peak too close to the 14GB RBE test pool limit, so it runs only locally).",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine.cpp": "WiredTigerKVEngineBase::reconfigure() now takes a BlockShutdown guard and returns ShutdownInProgress if shutting down; reconfigureLogging() and the eviction threads_max/threads_min updaters are adapted to the new StatusWith<int> return. cleanShutdown() calls _conn->reconfigure directly (bypassing reconfigureLogging, which would now reject the call during shutdown).",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine.h": "Changes reconfigure(const char*) to return StatusWith<int> (ShutdownInProgress when it cannot run), and renames the OTel metrics type/accessor/member from WiredTigerMetricRegistry/getOTelMetricRegistry/_otelMetricRegistry to WiredTigerMetrics/getOTelMetrics/_otelMetrics, including the include of wiredtiger_metrics.h. Conflict resolution keeps the Percona-added include of mongo/logv2/log_component.h.",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_util.cpp": "Renames WiredTigerMetricRegistry to WiredTigerMetrics throughout (include, collectConnectionStatistics via getOTelMetrics(), exportStatsBSONAndOTel overloads, setCounter/setGauge, and visitorFor parameter types).",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_util.h": "Renames the forward declaration and all WiredTigerMetricRegistry* parameters (exportStatsBSONAndOTel overloads and visitorFor) to WiredTigerMetrics*.",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_util_test.cpp": "Updates the test to the renamed WiredTigerMetrics type (include and the _registry member).",
+        "src/mongo/shell/servers.js": "Reworks multiversion binary selection to support last-patch. Adds MongoRunner.getLastPatchBinary() reading TestData.lastPatchBinary (binSuffix/fcv/version with validation) and getVersionForBinSuffix(); the last-patch binVersionSub now resolves its suffix dynamically. convertVersionStringToArray maps a binSuffix to its fcv. Adds a binSuffix logical option and a normalizeBinVersion() helper, used by mongoOptions/mongosOptions; arrOptions appends an explicit binSuffix over the binVersion shorthand; appendSetParameterArgs splits the program name handling multi-part and .exe suffixes.",
+        "src/third_party/wiredtiger/src/include/wiredtiger.h.in": "Documentation-only: adds a note to the cursor batch-read (return multiple records) method that it is not supported on column-store btrees."
+      },
+      "review_notes": "Two files had 'both modified' conflicts. In buildscripts/resmokelib/core/programs.py the resolution keeps the Percona-specific mongot_community_program() (with --internalListAllIndexesForTesting) while taking upstream's new _get_last_patch_binary() and the mongo_shell_program last-patch wiring. In src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine.h the resolution keeps the Percona-added #include \"mongo/logv2/log_component.h\" while adopting upstream's rename of the OTel metrics include/type from wiredtiger_metric_registry.h/WiredTigerMetricRegistry to wiredtiger_metrics.h/WiredTigerMetrics. Verify both files have no remaining conflict markers. The WiredTigerMetricRegistry->WiredTigerMetrics rename spans several wiredtiger files consistently; confirm the underlying otel instrumentation target provides the WiredTigerMetrics symbol."
+    },
+    "session": {
+      "messages": [
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "I'll inspect the real diffs for each auto-merged file using the authoritative diff base and merge commit."
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "All diffs retrieved. Now I'll write the response JSON describing only the incoming (base \u2192 merge) changes."
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Write"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "I inspected the real `diff base \u2192 merge commit` diffs for every file in `merge_context.auto_merged.files` and wrote the JSON response.\n\nSummary of what this merge pulls in:\n\n- **IFR (Incremental Feature Rollout) rework** \u2014 `rollout`-phase flags are now disabled by default; a new `--enableUnreleasedRolloutFlags` option (resmoke `ENABLE_UNRELEASED_ROLLOUT_FLAGS` + a server option calling `enableAllRolloutPhaseFlags()`) turns them on, and the old `--disableUnreleasedIFRFlags` path is deprecated. Touches `binder.py`, `idl_schema.yml`, `config.py`, `configure_resmoke.py`, `resmoke.bzl`, `server_options_helpers.cpp`.\n- **WiredTiger OTel metrics rename** `WiredTigerMetricRegistry \u2192 WiredTigerMetrics` across `wiredtiger_kv_engine.{h,cpp}`, `wiredtiger_util.{cpp,h}`, `wiredtiger_util_test.cpp`, and `BUILD.bazel`; plus `reconfigure()` now returns `StatusWith<int>` with a shutdown guard.\n- **Multiversion `last-patch` selection** plumbed through `programs.py` and `servers.js`.\n- Misc Bazel rule additions (`mongo_rust_binary`, `psame_parameters_gen`, pipelined-applier OTel metrics), three sharding jstest `awaitReplicationOnShards()` additions, and a doc note in `wiredtiger.h.in`.\n\nBoth conflict files were resolved keeping the Percona additions (`mongot_community_program` in `programs.py`; the `log_component.h` include in `wiredtiger_kv_engine.h`) while adopting the upstream changes. These conflict-resolution details, plus a note to confirm no leftover markers and that the `WiredTigerMetrics` symbol resolves, are captured in `review_notes`."
+          ],
+          "tools_used": []
+        }
+      ],
+      "metadata": {
+        "lastPrompt": "Read @/home/runner/work/percona-server-mongodb/percona-server-mongodb/.cache/mergai/prompt_20261202_051221_610622.md and write your JSON response to @/home/runner/work/percona-server-mongodb/percona-s\u2026"
+      }
+    },
+    "agent_info": {
+      "agent_type": "claude_cli",
+      "version": "2.1.334 (Claude Code)"
+    }
+  },
+  "merge_pick": {
+    "type": "ai",
+    "sha": "257e7361bf6c88cb4635e38ff93ec58a687e6926",
+    "short_sha": "257e7361bf6",
+    "strategy": null,
+    "summary": "This boundary keeps a revert together with what it reverts. The feature commit d5f9263b (SERVER-137183 Extend join optimization to work with indexHints) is reverted by this very commit 257e7361 (Revert SERVER-137183), and both are inside the window. Cutting here lands both in the same batch so they cancel out cleanly, rather than importing the feature now and removing it next merge. The tempting WiredTiger vendored import boundary (b9e7dba3) sits between the original and its revert, so stopping there would leave the fork in a half-applied state with the feature imported but not yet reverted. Ending on the revert yields ~58 commits (within the ~30-65 band), is a self-contained stopping point, and still leaves the freshest handful of commits (ff1d7553, fd22b4a4, etc.) for the next batch to let any further churn settle upstream first.",
+    "run_url": "https://github.com/percona/percona-server-mongodb/actions/runs/46814964712"
+  },
+  "note_index": [
+    {
+      "sha": "47295dedd723e28d6a2b3869b210ab6868869453",
+      "fields": [
+        "conflict_context",
+        "merge_context",
+        "solutions[0]",
+        "merge_description",
+        "merge_pick",
+        "squashed_commits"
+      ]
+    }
+  ],
+  "squashed_commits": [
+    {
+      "sha": "0b476443bd63e0a87ee1de9f947a9d03993b1785",
+      "message": "Merge commit '257e7361bf6' into master"
+    },
+    {
+      "sha": "0acc65770b4a96759424d3c4db99da7e203fc4d4",
+      "message": "Resolve conflicts for merge commit '257e7361bf6' into master"
+    }
+  ]
+}
