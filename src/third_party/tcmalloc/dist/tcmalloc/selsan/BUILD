@@ -26,6 +26,7 @@ cc_library(
     features = [
         "-use_header_modules",  # to avoid flags mismatch errors (b/327555681)
         "-thin_lto",  # workaround thin lto crash (b/330654590)
+        "-internal_thin_lto",  # same workaround for the non-distributed ThinLTO path (--config=psmdb_opt sets thin_lto=True -> internal_thin_lto)
         "-cfi",  # Requires thin_lto
         "-cfi_diag",  # Requires thin_lto
         "-cfi_dbg",  # Requires thin_lto

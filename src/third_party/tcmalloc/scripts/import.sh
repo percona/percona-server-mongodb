@@ -11,6 +11,7 @@ LIB_GIT_REVISION=mongo-20240522
 LIB_GIT_REPO=git@github.com:mongodb-forks/tcmalloc.git
 
 DEST_DIR=$(git rev-parse --show-toplevel)/src/third_party/tcmalloc
+PATCH_DIR=$(git rev-parse --show-toplevel)/src/third_party/tcmalloc/patches
 if [[ -d $DEST_DIR/dist ]]; then
     echo "You must remove '$DEST_DIR/dist' before running $0" >&2
     exit 1
@@ -27,6 +28,7 @@ mkdir -p $DEST_DIR/dist
 mv $LIB_GIT_DIR/* $DEST_DIR/dist
 
 pushd $DEST_DIR/dist
+git apply $PATCH_DIR/*.patch
 find . -mindepth 1 -maxdepth 1 -name ".*" -exec rm -rf {} \;
 rm -rf ci
 rm -rf gen_build
