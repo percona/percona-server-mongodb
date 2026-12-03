@@ -70,25 +70,7 @@ PlanTreeShape getPlanTreeShape(JoinPlanTreeShapeEnum shape) {
     }
 }
 
-boost::optional<JoinMethod> getJoinMethod(ForcedJoinMethodEnum algorithm) {
-    switch (algorithm) {
-        case ForcedJoinMethodEnum::kAny:
-            return boost::none;
-        case ForcedJoinMethodEnum::kHJ:
-            return JoinMethod::HJ;
-        case ForcedJoinMethodEnum::kINLJ:
-            return JoinMethod::INLJ;
-        case ForcedJoinMethodEnum::kNLJ:
-            return JoinMethod::NLJ;
-        default:
-            MONGO_UNREACHABLE_TASSERT(12018700);
-    }
-}
-
 EnabledJoinMethods getEnabledJoinMethods(const QueryKnobConfiguration& qkc) {
-    if (auto joinMethod = getJoinMethod(qkc.getJoinMethod())) {
-        return EnabledJoinMethods::only(*joinMethod);
-    }
     EnabledJoinMethods enabledJoinMethods;
     if (!qkc.getEnableHashJoin()) {
         enabledJoinMethods.unset(JoinMethod::HJ);
@@ -122,14 +104,9 @@ PerSubsetLevelEnumerationMode getMode(size_t minLevel,
 EnumerationStrategy getEnumerationStrategy(const QueryKnobConfiguration& qkc) {
     auto minLevel = qkc.getInternalMinAllPlansEnumerationSubsetLevel();
     auto maxLevel = qkc.getInternalMaxAllPlansEnumerationSubsetLevel();
-    auto joinMethod = getJoinMethod(qkc.getJoinMethod());
-
-    auto methodHint = joinMethod
-        ? boost::optional<JoinHint>(JoinHint{boost::none, *joinMethod, boost::none})
-        : boost::none;
 
     return EnumerationStrategy::make(getPlanTreeShape(qkc.getJoinPlanTreeShape()),
-                                     getMode(minLevel, maxLevel, methodHint),
+                                     getMode(minLevel, maxLevel),
                                      getEnabledJoinMethods(qkc),
                                      qkc.getEnableJoinEnumerationHJOrderPruning());
 }
@@ -254,6 +231,37 @@ bool indexIsValidForINLJ(const std::shared_ptr<const IndexCatalogEntry>& ice) {
     auto desc = ice->descriptor();
     return desc->getIndexType() == IndexType::INDEX_BTREE && !desc->hidden() &&
         !desc->isPartial() && !desc->behavesAsSparse() && desc->collation().isEmpty();
+}
+
+/**
+ * Restricts 'idxs' to the indexes allowed by 'hintSpecs', the query settings' indexHints. A
+ * collection that 'hintSpecs' does not mention is unconstrained and keeps all its indexes. A
+ * constrained collection can end up with none, but stays in the result.
+ */
+AvailableIndexes filterIndexesByQuerySettings(const AvailableIndexes& idxs,
+                                              const MultipleCollectionAccessor& mca,
+                                              const query_settings::IndexHintSpecs& hintSpecs) {
+    AvailableIndexes filtered;
+    for (const auto& [ns, entries] : idxs) {
+        const auto allowedIndexes = getAllowedIndexesForCollection(
+            ns, hintSpecs, mca.lookupCollection(ns)->getTimeseriesOptions());
+
+        if (!allowedIndexes) {
+            // No hints restrict the collection's indexes.
+            filtered.emplace(ns, entries);
+            continue;
+        }
+
+        auto& kept = filtered[ns];
+        for (const auto& ice : entries) {
+            if (indexAllowedByQuerySettings(*allowedIndexes,
+                                            ice->descriptor()->keyPattern(),
+                                            ice->descriptor()->indexName())) {
+                kept.push_back(ice);
+            }
+        }
+    }
+    return filtered;
 }
 
 /**
@@ -701,28 +709,44 @@ StatusWith<JoinReorderedExecutorResult> getJoinReorderedExecutor(
     }
 
     const auto qkc = expCtx->getQueryKnobConfiguration();
+    const auto& querySettings = expCtx->getQuerySettings();
+    const auto& hintSpecs = querySettings.getIndexHints();
     const auto eligibleIdxs = extractINLJEligibleIndexes(model.getGraph(), graphOnlyMca);
 
     // Consult the join plan cache before running single-table access planning. Set iff the cache
     // is in use and the lookup missed.
     boost::optional<JoinPlanCacheMiss> cacheMiss;
-    if (canUseJoinPlanCache(qkc, hintedStrat.has_value(), expCtx->getExplain().has_value())) {
-        auto lookup = lookupInJoinPlanCache(
-            opCtx, graphOnlyMca, model, eligibleIdxs, expCtx->getQuerySettings());
-        if (auto* hit = std::get_if<JoinPlanCacheHit>(&lookup)) {
-            if (auto exec = buildExecutorFromCachedPlan(
-                    opCtx, *hit, mca, graphOnlyMca, model, eligibleIdxs, yieldPolicy, metrics)) {
-                recordJoinPlanCacheHit();
-                return JoinReorderedExecutorResult{.executor = std::move(exec),
-                                                   .model = std::move(model)};
-            }
-            // Replan from the hit's pre-trial tags: the trial may have yielded past index DDL.
-            cacheMiss = JoinPlanCacheMiss{.key = std::move(hit->key),
-                                          .collectionTags = std::move(hit->collectionTags)};
+    // Set iff explain finds an entry that the same query would use when run without explain.
+    boost::optional<size_t> cachedPlanHash;
+    if (canUseJoinPlanCache(qkc, hintedStrat.has_value())) {
+        if (expCtx->getExplain()) {
+            // Explain bypasses the cache and only peeks at it.
+            cachedPlanHash = peekJoinPlanCacheSolutionHash(
+                opCtx, graphOnlyMca, model, eligibleIdxs, querySettings);
         } else {
-            cacheMiss = std::get<JoinPlanCacheMiss>(std::move(lookup));
+            auto lookup =
+                lookupInJoinPlanCache(opCtx, graphOnlyMca, model, eligibleIdxs, querySettings);
+            if (auto* hit = std::get_if<JoinPlanCacheHit>(&lookup)) {
+                if (auto exec = buildExecutorFromCachedPlan(opCtx,
+                                                            *hit,
+                                                            mca,
+                                                            graphOnlyMca,
+                                                            model,
+                                                            eligibleIdxs,
+                                                            yieldPolicy,
+                                                            metrics)) {
+                    recordJoinPlanCacheHit();
+                    return JoinReorderedExecutorResult{.executor = std::move(exec),
+                                                       .model = std::move(model)};
+                }
+                // Replan from the hit's pre-trial tags: the trial may have yielded past index DDL.
+                cacheMiss = JoinPlanCacheMiss{.key = std::move(hit->key),
+                                              .collectionTags = std::move(hit->collectionTags)};
+            } else {
+                cacheMiss = std::get<JoinPlanCacheMiss>(std::move(lookup));
+            }
+            recordJoinPlanCacheMiss();
         }
-        recordJoinPlanCacheMiss();
     }
 
     // Initialize enumeration metrics if we're here- we don't want to do this on cache hits/
@@ -744,6 +768,11 @@ StatusWith<JoinReorderedExecutorResult> getJoinReorderedExecutor(
     auto singleTableAccess = std::move(swAccessPlans.getValue());
 
     const bool cacheWinningPlan = cacheMiss && canCacheAccessPlans(singleTableAccess);
+
+    const auto& enumerationIdxs = hintSpecs
+        ? filterIndexesByQuerySettings(eligibleIdxs, graphOnlyMca, *hintSpecs)
+        : eligibleIdxs;
+
     PerCollUniqueFieldInfo uniqueFieldInfo;
     if (qkc.getEnableJoinOptimizationUseIndexUniqueness()) {
         uniqueFieldInfo = buildUniqueFieldInfo(eligibleIdxs);
@@ -752,7 +781,7 @@ StatusWith<JoinReorderedExecutorResult> getJoinReorderedExecutor(
     JoinReorderingContext ctx{.joinGraph = model.getGraph(),
                               .resolvedPaths = model.getResolvedPaths(),
                               .singleTableAccess = std::move(singleTableAccess),
-                              .perCollIdxs = eligibleIdxs,
+                              .perCollIdxs = enumerationIdxs,
                               .catStats = createCatalogStats(opCtx, graphOnlyMca),
                               .uniqueFieldInfo = std::move(uniqueFieldInfo),
                               .samplingEstimators = &samplingEstimators,
@@ -809,22 +838,26 @@ StatusWith<JoinReorderedExecutorResult> getJoinReorderedExecutor(
         tassert(12016315,
                 "Expected random mode",
                 qkc.getJoinReorderMode() == JoinReorderModeEnum::kRandom);
-        // Randomly reorder joins (while still passing through bottom-up enumerator). NOTE:
-        // this currently ignores all query knobs other than the random seed & plan tree
-        // shape, but could easily be modified to take the values of other query knobs as
-        // "overrides".
-        return constructSolutionWithRandomOrder(ctx,
-                                                &cardEstimator,
-                                                &costEstimator,
-                                                qkc.getRandomJoinOrderSeed(),
-                                                getPlanTreeShape(qkc.getJoinPlanTreeShape()),
-                                                getJoinMethod(qkc.getJoinMethod()),
-                                                /*enableHJOrderPruning=*/false,
-                                                /*maxRandomHintRetries=*/3,
-                                                *metrics.planEnumerationMetrics);
+        // Randomly reorder joins (while still passing through bottom-up enumerator).
+        auto strategy = getEnumerationStrategy(qkc);
+        return constructSolutionWithRandomOrder(
+            ctx,
+            &cardEstimator,
+            &costEstimator,
+            EnumerationStrategy::make(strategy.planShape,
+                                      strategy.mode,
+                                      strategy.joinMethods,
+                                      /*enableHJOrderPruning=*/false),
+            qkc.getRandomJoinOrderSeed(),
+            /*maxRandomHintRetries=*/3,
+            *metrics.planEnumerationMetrics);
     }();
     uassertStatusOK(swReordered.getStatus());
     auto reordered = std::move(swReordered.getValue());
+
+    // Hash the join plan before the suffix pushdown below extends it, as the rejected plans carry
+    // no suffix. Explain and the join plan cache entry both identify the plan by this hash.
+    const size_t joinPlanHash = reordered.soln->hash();
 
     // Identify suffix stages that are eligible for SBE pushdown & consequently lower them to the
     // SBE executor with the join-reordered prefix.
@@ -907,6 +940,7 @@ StatusWith<JoinReorderedExecutorResult> getJoinReorderedExecutor(
                                    graphOnlyMca,
                                    expCtx->getQuerySettings());
         explainData.joinPlanCacheKeyHash = joinPlanCacheKey.hash();
+        explainData.preExtensionWinningPlanHash = joinPlanHash;
         // Sort for a deterministic explain output.
         std::ranges::sort(collectionsWithoutPageCount);
         explainData.joinCollectionsWithoutPageCount = std::move(collectionsWithoutPageCount);
@@ -930,7 +964,7 @@ StatusWith<JoinReorderedExecutorResult> getJoinReorderedExecutor(
                                                 mca.getMainCollection()->ns(),
                                                 std::move(sbeYieldPolicy),
                                                 /*isFromPlanCache=*/false,
-                                                /*cachedPlanHash=*/false,
+                                                cachedPlanHash,
                                                 /*usedJoinOpt=*/true,
                                                 std::move(rejectedPlans),
                                                 /*remoteCursors=*/nullptr,
@@ -945,7 +979,8 @@ StatusWith<JoinReorderedExecutorResult> getJoinReorderedExecutor(
             "Join plan cache key and collection tags must be set when the join plan cache is "
             "in use",
             cacheMiss.has_value());
-    // Explain disables the join plan cache, so a trialed plan never carries explain-only data.
+    // Explain only peeks at the join plan cache and never populates it, so a trialed plan never
+    // carries explain-only data.
     tassert(13673702,
             "A join plan that runs a baseline trial must not carry explain data",
             rejectedPlans.empty() && !maybeExplainData);
@@ -977,6 +1012,7 @@ StatusWith<JoinReorderedExecutorResult> getJoinReorderedExecutor(
         pipeline,
         std::move(reordered.cachedJoinPlan),
         reordered.baseNode,
+        joinPlanHash,
         baseline,
         candidate.stopCondition == MultiPlannerStopCondition::kStashSizeLimit,
         static_cast<size_t>(qkc.getJoinPlanCacheMaxReadsAndIntermediateRows()));

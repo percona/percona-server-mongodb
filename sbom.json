@@ -2,15 +2,39 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
+<<<<<<< HEAD
   "serialNumber": "urn:uuid:95a559f1-b091-4a92-b80d-e6d37c5e477c",
   "version": 6,
+||||||| 257e7361bf6
+  "serialNumber": "urn:uuid:2d7fbf85-c8b6-4f90-9966-70da88224a36",
+  "version": 21,
+=======
+  "serialNumber": "urn:uuid:2d7fbf85-c8b6-4f90-9966-70da88224a36",
+  "version": 22,
+>>>>>>> eaf6c097de3f87f0a772bb98194754d1a26b9faa
   "metadata": {
-    "timestamp": "2026-11-13T22:20:26+00:00",
+    "timestamp": "2026-11-25T17:52:53+00:00",
     "lifecycles": [
       {
         "phase": "pre-build"
       }
     ],
+<<<<<<< HEAD
+||||||| 257e7361bf6
+    "tools": [
+      {
+        "name": "Endor Labs Inc",
+        "version": "v1.7.1262"
+      }
+    ],
+=======
+    "tools": [
+      {
+        "name": "Endor Labs Inc",
+        "version": "v1.7.1285"
+      }
+    ],
+>>>>>>> eaf6c097de3f87f0a772bb98194754d1a26b9faa
     "component": {
       "type": "application",
       "bom-ref": "pkg:github/percona/percona-server-mongodb@master",
@@ -260,10 +284,10 @@
       "evidence": {
         "occurrences": [
           {
-            "location": "src/mongo/shell/linenoise.h"
+            "location": "src/mongo/shell/linenoise.cpp"
           },
           {
-            "location": "src/mongo/shell/linenoise.cpp"
+            "location": "src/mongo/shell/linenoise.h"
           }
         ],
         "licenses": [
@@ -1234,7 +1258,7 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:github/google/benchmark@v1.5.2",
+      "bom-ref": "pkg:github/google/benchmark@v1.5.3",
       "supplier": {
         "name": "Google LLC",
         "url": [
@@ -1248,7 +1272,7 @@
       ],
       "group": "google.opensource",
       "name": "benchmark",
-      "version": "1.5.2",
+      "version": "1.5.3",
       "description": "A microbenchmark support library",
       "scope": "excluded",
       "licenses": [
@@ -1260,7 +1284,7 @@
         }
       ],
       "copyright": "Copyright 2015 Google Inc. All rights reserved.",
-      "purl": "pkg:github/google/benchmark@v1.5.2",
+      "purl": "pkg:github/google/benchmark@v1.5.3",
       "externalReferences": [
         {
           "url": "https://github.com/google/benchmark.git",
@@ -3527,7 +3551,7 @@
       "ref": "pkg:github/fmtlib/fmt@11.2.0"
     },
     {
-      "ref": "pkg:github/google/benchmark@v1.5.2"
+      "ref": "pkg:github/google/benchmark@v1.5.3"
     },
     {
       "ref": "pkg:github/google/fuzztest@2025-07-28"
@@ -3611,7 +3635,7 @@
         "pkg:github/facebook/folly@v2025.04.21.00",
         "pkg:github/facebook/zstd@v1.5.5",
         "pkg:github/fmtlib/fmt@11.2.0",
-        "pkg:github/google/benchmark@v1.5.2",
+        "pkg:github/google/benchmark@v1.5.3",
         "pkg:github/google/fuzztest@2025-07-28",
         "pkg:github/google/googletest@1.17.0",
         "pkg:github/google/re2@2025-08-12",
