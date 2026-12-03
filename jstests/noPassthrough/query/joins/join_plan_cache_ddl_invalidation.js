@@ -14,7 +14,11 @@
  */
 
 import {after, before, beforeEach, describe, it} from "jstests/libs/mochalite.js";
-import {getAllPlanStages, getWinningPlanFromExplain} from "jstests/libs/query/analyze_plan.js";
+import {
+    getAllPlanStages,
+    getQueryPlanner,
+    getWinningPlanFromExplain,
+} from "jstests/libs/query/analyze_plan.js";
 import {
     assertAllJoinsUseMethod,
     joinPlanCacheStatsDelta,
@@ -132,7 +136,15 @@ describe("join plan cache DDL invalidation", function () {
     // Forces (or clears, with "any") the join method for all joins. This is a server knob, not a
     // query hint, so unlike a hint it does NOT disable the join plan cache.
     function setForcedJoinMethod(method) {
-        assert.commandWorked(db.adminCommand({setParameter: 1, internalJoinMethod: method}));
+        const onlyInlj = method === "INLJ";
+        assert.commandWorked(
+            db.adminCommand({
+                setParameter: 1,
+                internalEnableHashJoin: !onlyInlj,
+                internalEnableNestedLoopJoin: !onlyInlj,
+                internalEnableIndexedNestedLoopJoin: true,
+            }),
+        );
     }
 
     // Asserts, via a separate explain (which bypasses the plan cache), that every join in the shared
@@ -164,6 +176,9 @@ describe("join plan cache DDL invalidation", function () {
         // A new index on the join field may enable an INLJ that was unavailable when the cached
         // plan was chosen, so the entry must not be reused.
         assert.commandWorked(foreignColl.createIndex({a: 1}));
+        // Explain must not report the stale entry's plan as cached either.
+        const explain = baseColl.explain().aggregate(pipeline);
+        assert.eq(getQueryPlanner(explain).winningPlan.isCached, false, explain);
 
         assert.eq(
             runOnce(runSpec).miss,

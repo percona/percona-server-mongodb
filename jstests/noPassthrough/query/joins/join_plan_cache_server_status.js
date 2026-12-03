@@ -7,6 +7,7 @@
  * ]
  */
 
+import {getQueryPlanner} from "jstests/libs/query/analyze_plan.js";
 import {
     assertAllJoinsUseMethod,
     assertJoinPlanCacheStats,
@@ -151,6 +152,9 @@ describe("join plan cache serverStatus metrics", function () {
     }
 
     it("plan cache disabled doesn't increment hits or misses", function () {
+        // Cache a plan first, so that the disabled cache has an entry it must ignore.
+        this.baseColl.aggregate(this.pipeline).toArray();
+
         // Disable the join plan cache.
         assert.commandWorked(
             this.db.adminCommand({setParameter: 1, internalEnableJoinPlanCache: false}),
@@ -164,6 +168,8 @@ describe("join plan cache serverStatus metrics", function () {
             expectedHits: 0,
             expectedMisses: 0,
         });
+        const explain = this.baseColl.explain().aggregate(this.pipeline);
+        assert.eq(false, getQueryPlanner(explain).winningPlan.isCached, {explain});
     });
 
     it("increments invalidations when a new index the plan may use is added", function () {
@@ -195,7 +201,13 @@ describe("join plan cache serverStatus metrics", function () {
         assert.commandWorked(this.foreignColl.createIndex({a: 1}));
 
         // Force INLJ plan with {a: 1}.
-        assert.commandWorked(this.db.adminCommand({setParameter: 1, internalJoinMethod: "INLJ"}));
+        assert.commandWorked(
+            this.db.adminCommand({
+                setParameter: 1,
+                internalEnableHashJoin: false,
+                internalEnableNestedLoopJoin: false,
+            }),
+        );
 
         // Prime the cache: miss, then hit.
         assertJoinPlanCacheStats({db: this.db, fn: run, expectedHits: 0, expectedMisses: 1});
@@ -203,7 +215,13 @@ describe("join plan cache serverStatus metrics", function () {
 
         // Ensure INLJ was used.
         assertAllJoinsUseMethod(this.baseColl.explain().aggregate(this.pipeline), "INLJ");
-        assert.commandWorked(this.db.adminCommand({setParameter: 1, internalJoinMethod: "any"}));
+        assert.commandWorked(
+            this.db.adminCommand({
+                setParameter: 1,
+                internalEnableHashJoin: true,
+                internalEnableNestedLoopJoin: true,
+            }),
+        );
 
         // Drop index {a: 1} to force invalidation.
         assert.commandWorked(this.foreignColl.dropIndex({a: 1}));

@@ -58,6 +58,10 @@ GITHUB_API = "https://api.github.com"
 CODE_LOCKDOWN_CONFIG = "etc/code_lockdown.yml"
 EXCEPTIONS_CONFIG = "etc/block_on_red_exceptions.yml"
 JIRA_SERVER = "https://jira.mongodb.org"
+MASTER_PROJECT = "mongodb-mongo-master"
+PR_REQUESTER = "github_pr"
+GITHUB_ORG = "10gen"
+GITHUB_REPO = "mongo"
 
 
 class Verdict(Enum):
@@ -77,6 +81,7 @@ class Facts:
     exempt: bool = False
     linked_projects: frozenset[str] = frozenset()
     exempt_team: bool = False
+    exempt_automation: bool = False
     links: tuple[Link, ...] = ()  # every link seen, counted or not
     hot_count: int | None = None  # informational, for the audit line
     hot_limit: int | None = None
@@ -98,6 +103,12 @@ RULES: tuple[tuple[str, object, Verdict, str], ...] = (
     ("no-ticket", lambda f: not f.ticket, Verdict.UNRESOLVED, "no ticket id in commit"),
     ("no-team", lambda f: not f.team, Verdict.UNRESOLVED, "no team assigned on the ticket"),
     ("exempt-team", lambda f: f.exempt_team, Verdict.PASS, "team is exempt from the gate"),
+    (
+        "exempt-automation",
+        lambda f: f.exempt_automation,
+        Verdict.PASS,
+        "commit author matches an exempt automation",
+    ),
     ("no-quota", lambda f: f.over_quota is None, Verdict.UNRESOLVED, "quota state unavailable"),
     ("under-quota", lambda f: not f.over_quota, Verdict.PASS, "team under hot quota"),
     ("exempt", lambda f: f.exempt, Verdict.PASS, "VP-approved exception"),
@@ -126,19 +137,51 @@ def decide(facts: Facts) -> Finding:
     return BLOCKED
 
 
-def commit_message_from_git(revision: str | None = None) -> str:
-    """The commit subject at `revision` (default HEAD).
+def read_commit(revision: str | None = None) -> tuple[str, str | None]:
+    """The subject and the author email at `revision` (default HEAD), from one git call.
 
-    Only the subject is read. It is the PR title, which the commit-message check
-    already requires to carry a ticket; the body is free text that cites
+    Only the subject is decided on. It is the PR title, which the commit-message
+    check already requires to carry a ticket; the body is free text that cites
     unrelated tickets, so scanning it would block or pass the wrong merges. A
     merge group is a single squashed commit, so the tip subject is the whole
-    group.
+    group and the author is the automation behind it. A git failure leaves the
+    subject empty and the author None: there is nothing to decide on, and a
+    missing author must exempt nobody rather than fail the run.
     """
-    command = ["git", "log", "-1", "--pretty=%s"]
+    command = ["git", "log", "-1", "--pretty=%s%n%ae"]
     if revision:
         command.append(revision)
-    return subprocess.run(command, capture_output=True, text=True, check=True).stdout
+    try:
+        output = subprocess.run(command, capture_output=True, text=True, check=True).stdout
+    except Exception as exc:  # noqa: BLE001 - fail open, but never silently
+        LOGGER.warning("could not read the commit; the automation exemption is off", error=str(exc))
+        return "", None
+    subject, _, author = output.partition("\n")
+    return subject, author.strip() or None
+
+
+def squash_headline(
+    pr_number: str | int | None,
+    github_token: str | None,
+    github_org: str,
+    github_repo: str,
+) -> str | None:
+    """The headline GitHub will use when the PR squashes; None on any failure."""
+    if not pr_number or not github_token:
+        return None
+    try:
+        from buildscripts.validate_commit_message import get_non_merge_queue_squashed_commits
+
+        commits = get_non_merge_queue_squashed_commits(
+            github_org, github_repo, int(pr_number), github_token
+        )
+        return commits[0].message.splitlines()[0]
+    except Exception as exc:  # noqa: BLE001 - fail open, but never silently
+        LOGGER.warning(
+            "could not fetch the squash headline; deciding on the checked-out subject",
+            error=str(exc),
+        )
+        return None
 
 
 def pull_request_from_subject(subject: str) -> int | None:
@@ -152,11 +195,12 @@ def pull_request_from_subject(subject: str) -> int | None:
 
 
 def ticket_from_subject(subject: str) -> str | None:
-    """The ticket the change is for — the leading key in the subject.
+    """The Jira ticket in a commit subject.
 
-    Only the first is taken. A subject may name another ticket in passing
-    ("Update TODO listed in SERVER-130659"), and that one is not the change's,
-    so deciding on it would block or pass the wrong merge.
+    A subject can carry more than one ticket key, for example when a PR
+    title mentions another ticket. We take the first one. The others are
+    just mentions, and using them would look up the wrong team and block
+    or pass the wrong merge.
     """
     keys = TICKET.findall(subject)
     return keys[0] if keys else None
@@ -186,6 +230,9 @@ def exempt_teams(path: str = EXCEPTIONS_CONFIG) -> frozenset[str]:
     """
     with open(path, encoding="utf-8") as handle:
         loaded = yaml.safe_load(handle) or {}
+    if not isinstance(loaded, dict):
+        print(f"  {path} is not a mapping; ignoring it")
+        return frozenset()
 
     teams = loaded.get("teams") or []
     if not isinstance(teams, list) or not all(isinstance(team, str) for team in teams):
@@ -262,6 +309,31 @@ def fetch_break_glass(pull_request: int) -> BreakGlass:
     return break_glass_from_reviews(reviews, head_sha)
 
 
+def automation_authors(path: str = EXCEPTIONS_CONFIG) -> frozenset[str]:
+    """Authors of exempt automations, from the checked-in list.
+
+    A malformed list exempts nobody rather than everybody, and never fails the
+    run open.
+    """
+    with open(path, encoding="utf-8") as handle:
+        loaded = yaml.safe_load(handle) or {}
+    if not isinstance(loaded, dict):
+        print(f"  {path} is not a mapping; ignoring it")
+        return frozenset()
+
+    entries = loaded.get("automations") or []
+    if not isinstance(entries, list):
+        print(f"  automations: in {path} is not a list of authors; ignoring it")
+        return frozenset()
+    authors = set()
+    for entry in entries:
+        if isinstance(entry, dict) and isinstance(entry.get("author"), str):
+            authors.add(entry["author"].lower())
+        else:
+            print(f"  automations: in {path} has an entry without an author; ignoring it")
+    return frozenset(authors)
+
+
 def assignee_email(issue) -> str | None:
     """The ticket's assignee, as a corporate address.
 
@@ -329,6 +401,8 @@ def gather(
     config: CodeLockdownConfig,
     exceptions: frozenset[str],
     teams_exempt: frozenset[str] = frozenset(),
+    automation_authors: frozenset[str] = frozenset(),
+    author: str | None = None,
 ) -> Facts | None:
     """Resolve one ticket into the facts `decide()` needs. Read-only.
 
@@ -343,8 +417,23 @@ def gather(
     assignee = assignee_email(issue)
     exempt = bool(assignee) and assignee.lower() in exceptions
     team = IssueTuple.from_jira_issue(issue).assigned_team
+    if team == UNASSIGNED_LABEL:
+        # "~ Unassigned" is a truthy string; no-team must be able to fire.
+        team = None
     links = links_seen(issue)
     fix_projects = frozenset(link.key.split("-")[0] for link in links if link.counted)
+    automation_exempt = author is not None and author.lower() in automation_authors
+    if automation_exempt:
+        # Skip the quota lookup - the author alone decides, whatever the quota says.
+        return Facts(
+            ticket=ticket,
+            team=team,
+            assignee=assignee,
+            exempt=exempt,
+            linked_projects=fix_projects,
+            exempt_automation=True,
+            links=links,
+        )
     if team in teams_exempt:
         # Skip the quota lookup — nothing is counted for an exempt team — but
         # keep the rest, or the log reports findings it never looked for.
@@ -357,7 +446,7 @@ def gather(
             links=links,
             exempt_team=True,
         )
-    if team == UNASSIGNED_LABEL:
+    if team is None:
         return Facts(
             ticket=ticket,
             assignee=assignee,
@@ -387,6 +476,8 @@ def evaluate(
     exceptions: frozenset[str],
     teams_exempt: frozenset[str] = frozenset(),
     break_glass_lookup: Callable[[int], BreakGlass] | None = None,
+    automation_authors: frozenset[str] = frozenset(),
+    author: str | None = None,
 ) -> tuple[Finding, Facts | None]:
     """Decide on the ticket the subject names.
 
@@ -398,7 +489,9 @@ def evaluate(
     if ticket is None:
         return Finding(Verdict.UNRESOLVED, "no-ticket", "no ticket id in commit"), None
 
-    facts = gather(ticket, jira_client, config, exceptions, teams_exempt)
+    facts = gather(
+        ticket, jira_client, config, exceptions, teams_exempt, automation_authors, author
+    )
     if facts is None:
         return Finding(Verdict.UNRESOLVED, "not-an-issue", "not a Jira issue"), None
 
@@ -435,7 +528,10 @@ def print_audit(finding: Finding, facts: Facts | None) -> None:
     # An exempt team is never counted, so there is no quota to show.
     quota = f"  hot={facts.hot_count}/{facts.hot_limit}" if facts.hot_count is not None else ""
     print(f"  team      {facts.team or '-'}{quota}")
-    print(f"  assignee  {facts.assignee or '(unassigned)'}  exempt={facts.exempt}")
+    print(
+        f"  assignee  {facts.assignee or '(unassigned)'}  exempt={facts.exempt}"
+        f"  automation={facts.exempt_automation}"
+    )
     if facts.break_glass:
         print(f"  override  break-glass approved on behalf of {facts.break_glass_by}")
     print_links(facts.links)
@@ -498,13 +594,38 @@ def main(
     revision: str | None = None,
     dry_run: bool = True,
     verdict_file: str | None = None,
+    project: str | None = None,
+    requester: str | None = None,
+    pr_number: str | None = None,
+    github_token: str | None = None,
+    github_org: str | None = None,
+    github_repo: str | None = None,
 ) -> int:
     enable_logging(verbose=False)
-    # Only the subject is ever decided on, whether it came from git or was
-    # passed in by hand.
-    commit_message = (
-        commit_message.splitlines()[0] if commit_message else commit_message_from_git(revision)
-    )
+    # The gate was announced for the master branch only. Only PR runs can be
+    # steered away from it: a project that gains a merge queue later should be
+    # protected too, and any other requester is not a merge a human asked for.
+    # A release-branch run must pass, never fail.
+    project = project or os.environ.get("PROJECT")
+    requester = requester or os.environ.get("REQUESTER")
+    pr_number = pr_number or os.environ.get("PR_NUMBER")
+    github_token = github_token or os.environ.get("GITHUB_TOKEN")
+    github_org = github_org or os.environ.get("GITHUB_ORG", GITHUB_ORG)
+    github_repo = github_repo or os.environ.get("GITHUB_REPO", GITHUB_REPO)
+    if requester == PR_REQUESTER and project and project != MASTER_PROJECT:
+        print(f"  skipping: the gate runs on {MASTER_PROJECT} only, not {project}")
+        return 0
+    # On a PR run the checkout is the PR's last commit; decide on the headline
+    # the merge queue will squash to. A failed fetch falls back to the
+    # checked-out subject.
+    if requester == PR_REQUESTER:
+        headline = squash_headline(pr_number, github_token, github_org, github_repo)
+        if headline:
+            commit_message = headline
+    # One read of the commit: the author for the automation exemption, and the
+    # subject to decide on when none was passed in by hand.
+    subject, author = read_commit(revision)
+    commit_message = commit_message.splitlines()[0] if commit_message else subject
 
     try:
         config = CodeLockdownConfig.from_yaml_config(CODE_LOCKDOWN_CONFIG)
@@ -515,6 +636,8 @@ def main(
             approved_emails(),
             exempt_teams(),
             fetch_break_glass,
+            automation_authors=automation_authors(),
+            author=author,
         )
     except Exception as exc:  # noqa: BLE001 - fail open, but never silently
         print(f"unresolved: could not evaluate the commit ({type(exc).__name__}: {exc})")

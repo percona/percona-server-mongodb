@@ -1477,6 +1477,18 @@ protected:
             std::string_view{name}, otel::metrics::DynamicMetricNameTestPasskeyMaker::make()));
     }
 
+    // Creates a table and inserts one row, so WiredTiger has real page requests to report.
+    void insertOneRow(WiredTigerSession& session) {
+        ASSERT_OK(
+            wtRCToStatus(session.create("table:test", "key_format=S,value_format=S"), session));
+        WT_CURSOR* cursor;
+        ASSERT_EQ(0, session.open_cursor("table:test", nullptr, nullptr, &cursor));
+        cursor->set_key(cursor, "abc");
+        cursor->set_value(cursor, "test");
+        ASSERT_EQ(0, cursor->insert(cursor));
+        ASSERT_EQ(0, cursor->close(cursor));
+    }
+
     // A page count WiredTiger never reports, used to show that an export left a gauge untouched.
     static constexpr int64_t kUnexportedGaugeValue = -1;
 
@@ -1506,15 +1518,16 @@ TEST_F(StatVisitorTest, GaugeVisitorReportsLatestValue) {
 }
 
 TEST_F(StatVisitorTest, ExportExcludeCategoriesSkipsOTelUpdatesForExcludedStats) {
-    const std::string gauge = "cache: pages currently held in the cache";
-    const std::string counter = "cursor: cursor insert calls";
+    const std::string excludedGauge = "cache: pages currently held in the cache";
+    const std::string keptGauge = "data-handle: connection data handles currently active";
 
     WiredTigerUtilHarnessHelper harnessHelper("statistics=(all)");
     WiredTigerSession session(harnessHelper.getConnection());
 
-    // Metrics are process-wide, so other tests may already have registered the gauge. Seed it with
-    // a value WiredTiger can never report to detect whether the export touched it.
-    _registry.updateGauge(gauge, kUnexportedGaugeValue);
+    // Metrics are process-wide, so other tests may already have registered these gauges. Seed them
+    // with a value WiredTiger can never report to detect whether the export touched them.
+    _registry.updateGauge(excludedGauge, kUnexportedGaugeValue);
+    _registry.updateGauge(keptGauge, kUnexportedGaugeValue);
 
     BSONObjBuilder bob;
     ASSERT_OK(
@@ -1526,18 +1539,23 @@ TEST_F(StatVisitorTest, ExportExcludeCategoriesSkipsOTelUpdatesForExcludedStats)
                                                {"cache"},
                                                WiredTigerUtil::FilterBehavior::kExcludeCategories));
 
-    ASSERT_GTE(readCounter(counter), 0);
-    ASSERT_EQ(readGauge(gauge), kUnexportedGaugeValue);
+    ASSERT_EQ(readGauge(excludedGauge), kUnexportedGaugeValue);
+    ASSERT_GTE(readGauge(keptGauge), 0);
 }
 
 TEST_F(StatVisitorTest, ExportIncludeStatsOnlyUpdatesOTelForIncludedStats) {
     const std::string gauge = "cache: pages currently held in the cache";
-    const std::string counter = "cursor: cursor insert calls";
+    const std::string counter = "cache: pages requested from the cache";
 
     WiredTigerUtilHarnessHelper harnessHelper("statistics=(all)");
     WiredTigerSession session(harnessHelper.getConnection());
+    insertOneRow(session);
 
     _registry.updateGauge(gauge, kUnexportedGaugeValue);
+    // Metrics are process-wide, so register the counter with a zero increment and record its value
+    // before the export, to tell what the export added from what was already there.
+    _registry.updateCounter(counter, 0);
+    const auto counterBefore = readCounter(counter);
 
     BSONObjBuilder bob;
     ASSERT_OK(
@@ -1549,22 +1567,16 @@ TEST_F(StatVisitorTest, ExportIncludeStatsOnlyUpdatesOTelForIncludedStats) {
                                                {counter},
                                                WiredTigerUtil::FilterBehavior::kIncludeStats));
 
-    ASSERT_GTE(readCounter(counter), 0);
+    ASSERT_GT(readCounter(counter), counterBefore);
     ASSERT_EQ(readGauge(gauge), kUnexportedGaugeValue);
 }
 
 TEST_F(StatVisitorTest, ExportReportsCounterIncrementsNotTotals) {
-    const std::string counter = "cursor: cursor insert calls";
+    const std::string counter = "cache: pages requested from the cache";
 
     WiredTigerUtilHarnessHelper harnessHelper("statistics=(all)");
     WiredTigerSession session(harnessHelper.getConnection());
-    ASSERT_OK(wtRCToStatus(session.create("table:test", "key_format=S,value_format=S"), session));
-    WT_CURSOR* cursor;
-    ASSERT_EQ(0, session.open_cursor("table:test", nullptr, nullptr, &cursor));
-    cursor->set_key(cursor, "abc");
-    cursor->set_value(cursor, "test");
-    ASSERT_EQ(0, cursor->insert(cursor));
-    ASSERT_EQ(0, cursor->close(cursor));
+    insertOneRow(session);
 
     auto exportCounters = [&] {
         BSONObjBuilder bob;

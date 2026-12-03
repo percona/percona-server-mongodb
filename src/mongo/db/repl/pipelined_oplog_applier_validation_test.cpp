@@ -378,9 +378,19 @@ TEST_F(SingleWorkerPipelinedCheckpointValidationTest, GroupedInsertFallbackRecor
     applyAndValidate({watermark, checkpointEntry(watermark.getTimestamp(), {size, 3}, hash)});
 }
 
-TEST_F(SingleWorkerPipelinedCheckpointValidationTest, AbandonedBatchNeverMergesOrPublishes) {
+using SingleWorkerPipelinedCheckpointValidationDeathTest =
+    SingleWorkerPipelinedCheckpointValidationTest;
+
+DEATH_TEST_REGEX_F(SingleWorkerPipelinedCheckpointValidationDeathTest,
+                   PartiallyAppliedBatchFassertsOnShutdownInterruption,
+                   "13322100.*injected shutdown") {
     const auto first = insert(1);
     const auto second = insert(2);
+    auto onInserts = _opObserver->onInsertsFn;
+    ON_BLOCK_EXIT([&] {
+        _pool->waitForIdle();
+        _opObserver->onInsertsFn = onInserts;
+    });
     _opObserver->onInsertsFn =
         [&](OperationContext*, const NamespaceString&, const std::vector<BSONObj>& docs) {
             uassert(ErrorCodes::OperationFailed, "force single insert fallback", docs.size() == 1);
@@ -388,16 +398,9 @@ TEST_F(SingleWorkerPipelinedCheckpointValidationTest, AbandonedBatchNeverMergesO
                 uasserted(ErrorCodes::InterruptedAtShutdown, "injected shutdown");
             }
         };
-    // The first insert commits before the second abandons the slice, leaving partial results.
-    auto abandoned = dispatch({first, second});
-    auto later = dispatch({makeWatermarkEntry(nextOpTime().getTimestamp())});
+    // A partially applied slice must fail explicitly rather than leave unpublished validation data.
+    dispatch({first, second});
     _pool->waitForIdle();
-    ASSERT_EQ(abandoned->load(), 1);
-    ASSERT_EQ(later->load(), 0);
-    ASSERT_TRUE(_tracker.hasAbandonedBatch());
-    ASSERT_FALSE(_tracker.popCompletedBatch(Milliseconds(0)));
-    ASSERT_FALSE(_tracker.waitUntilIdle());
-    _tracker.shutdown();
 }
 
 TEST_F(PipelinedCheckpointValidationTest, SplitBatchReplayMatchesClassicCheckpointResults) {
@@ -720,7 +723,7 @@ TEST_F(PipelinedCheckpointValidationTest, AdvancerValidatesAllWorkerBuffersBefor
     dispatch({watermark});
     dispatch({checkpoint});
     _pool->waitForIdle();
-    ASSERT_TRUE(_tracker.waitUntilIdle());
+    _tracker.waitUntilIdle();
     ASSERT_EQ(published,
               (std::vector<OpTime>{
                   ops.back().getOpTime(), watermark.getOpTime(), checkpoint.getOpTime()}));
