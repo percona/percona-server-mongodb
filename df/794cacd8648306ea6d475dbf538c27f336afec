@@ -1,0 +1,211 @@
+{
+  "merge_info": {
+    "target_branch": "master",
+    "target_branch_sha": "47295dedd723e28d6a2b3869b210ab6868869453",
+    "merge_commit": "eaf6c097de3f87f0a772bb98194754d1a26b9faa"
+  },
+  "mergai_version": "0.1.dev1+g9f8ddcccc",
+  "conflict_context": {
+    "ours_commit": "47295dedd723e28d6a2b3869b210ab6868869453",
+    "theirs_commit": "eaf6c097de3f87f0a772bb98194754d1a26b9faa",
+    "base_commit": "257e7361bf6c88cb4635e38ff93ec58a687e6926",
+    "files": [
+      "sbom.json"
+    ],
+    "conflict_types": {
+      "sbom.json": "both modified"
+    },
+    "diffs": {
+      "sbom.json": "diff --cc sbom.json\nindex e8853d7a371,8fcf0f840ff..00000000000\n--- a/sbom.json\n+++ b/sbom.json\n@@@ -5,2 -5,2 +5,10 @@@\n++<<<<<<< HEAD\n +  \"serialNumber\": \"urn:uuid:95a559f1-b091-4a92-b80d-e6d37c5e477c\",\n +  \"version\": 6,\n++||||||| 257e7361bf6\n++  \"serialNumber\": \"urn:uuid:2d7fbf85-c8b6-4f90-9966-70da88224a36\",\n++  \"version\": 21,\n++=======\n+   \"serialNumber\": \"urn:uuid:2d7fbf85-c8b6-4f90-9966-70da88224a36\",\n+   \"version\": 22,\n++>>>>>>> eaf6c097de3f87f0a772bb98194754d1a26b9faa\n@@@ -14,0 -14,6 +22,16 @@@\n++<<<<<<< HEAD\n++||||||| 257e7361bf6\n++    \"tools\": [\n++      {\n++        \"name\": \"Endor Labs Inc\",\n++        \"version\": \"v1.7.1262\"\n++      }\n++    ],\n++=======\n+     \"tools\": [\n+       {\n+         \"name\": \"Endor Labs Inc\",\n+         \"version\": \"v1.7.1285\"\n+       }\n+     ],\n++>>>>>>> eaf6c097de3f87f0a772bb98194754d1a26b9faa"
+    },
+    "their_commits": {
+      "sbom.json": [
+        "66b990de64f6d9f25641c1ead64388de9fd66ec4"
+      ]
+    }
+  },
+  "merge_context": {
+    "merge_commit": "eaf6c097de3f87f0a772bb98194754d1a26b9faa",
+    "merged_commits": [
+      "eaf6c097de3f87f0a772bb98194754d1a26b9faa",
+      "94a8efb7dda9c613e310c59ea297a2dc88cb2a95",
+      "1c38784389fc69a1c3ad40e01cb7fc81c11b580f",
+      "a7c79ad645504ef41236a77e3bc63de3dbd92379",
+      "24f87a5f90c3d437c96ccb91f2b649c0c7ad1e9f",
+      "c174257a919b01ed717317eb2ef4a7c608e2191d",
+      "f54868290d1eb6911b307288b34122f43139f777",
+      "85eea63fbf12136ee5f429a3954dd6cf9a3f2da5",
+      "cdfed4f62677525aaa4b590e89aa0f3ce6199365",
+      "1242a59177eed3adae4e092216cdeace80e50ef2",
+      "6d8f703f496ab979f93e2d3d2d6a750c3041ac3c",
+      "cd0ed2340b252dc3798561fd7f51fb7694338bd7",
+      "0b50a168f03c18058beaefa6390018ab2dc0a067",
+      "c59a28929ce7374f0d676a96f9307a5ad34b3c24",
+      "66b990de64f6d9f25641c1ead64388de9fd66ec4",
+      "c4fb83331538809204412367cb02f7324fbcb18d",
+      "10b95de90db27ca45f08d5124680d32d9bb0b682",
+      "a0957e5aca365c267b6780c2d8050baf7de2ee0d",
+      "58feadd96ea35655894f41ec01b2719eddba8981",
+      "56f78a8d1cf5fde137e4b1f0bcbb3caac5f2e9ef",
+      "fa43bf64ce679e3d2c4d7fa0394308c021920b87",
+      "5c2a5d150d678724fe09418c7ef3ac01b87e4156",
+      "5dc4fda4b2bbb9a6429705c34d7ba095cd0069b2",
+      "1e1edc7fded49bf958ca2bcdf4b5334cbdb04918",
+      "b01d9ad76cd04a9d196e1f9e08c13c1afb00ee7b",
+      "1c467bc90d3dc59551750146100a52d9660e8601",
+      "57fd3727e4989154ce46a54079e60fa72d47f546",
+      "8700572e5d92f5c68107848dcf0ad19cde61469c",
+      "73ae8708d61091c5cf6b4c2f96b15cf7b4995eb3",
+      "115fb86e458d1921605d7bc69c30845ad278d51d",
+      "87010116cdb4bfaf2fa4554464e88342bf731d14",
+      "445e817387332707589561744a27a0f8969eeb28",
+      "e351d2cfec2273ce628611a2a0b2372cfd7fea30",
+      "2e6b3a650f38b03a21e181ea2599dd2795d6b23a",
+      "563f1e47bbf4f02b391bd7953f9ae371fbcbade5",
+      "1d1c23283c463bf44f857b5493bfb456ca2d01b2",
+      "1134bee711a4e1cf85e628718e560d1dc24028d2",
+      "711c82dd09953068ae17287a7cb7f16826da6719",
+      "73e080a27b7fc2388d6682b8dc36955ec3e38ca9",
+      "ed511ad88f591a7fe655c1dc206ab6a306598441",
+      "fd22b4a4dad5eac45285bf2e55e42e966ee0dbe6",
+      "ff1d755301ab79ef4674336e823eb8a437b30cb8"
+    ],
+    "important_files_modified": [],
+    "auto_merged": {
+      "strategy": "ort",
+      "files": [
+        "README.third_party.md",
+        "sbom.json",
+        "src/mongo/db/BUILD.bazel",
+        "src/mongo/db/curop.h",
+        "src/mongo/db/query/BUILD.bazel",
+        "src/mongo/db/repl/pipelined_applier_advancer_test.cpp",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_global_options.idl",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_util_test.cpp",
+        "src/third_party/wiredtiger/src/include/wiredtiger.h.in"
+      ]
+    }
+  },
+  "merge_description": {
+    "status": "success",
+    "is_error": false,
+    "duration_ms": 58676,
+    "num_turns": 4,
+    "stop_reason": "end_turn",
+    "total_cost_usd": 0.31981275,
+    "modelUsage": {
+      "claude-opus-4-8": {
+        "inputTokens": 8,
+        "outputTokens": 4324,
+        "cacheReadInputTokens": 84733,
+        "cacheCreationInputTokens": 27089,
+        "webSearchRequests": 0,
+        "costUSD": 0.31981275,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 64000,
+        "thinkingTokens": 448,
+        "cacheCreationEphemeral5mInputTokens": 27089,
+        "cacheCreationEphemeral1hInputTokens": 0,
+        "canonicalModel": "claude-opus-4-8",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "stats": {
+      "models": {
+        "claude-opus-4-8": {
+          "tokens": {
+            "input": 8,
+            "output": 4324,
+            "cache_read": 84733,
+            "cache_creation": 27089
+          },
+          "cost_usd": 0.31981275
+        }
+      }
+    },
+    "text_result": "I've read the incoming diff (`diff base \u2192 merge commit`) for every file under `auto_merged.files` and written the JSON response.\n\nSummary of what this merge actually introduces, each backed by the diff I read:\n\n- **README.third_party.md / sbom.json** \u2014 benchmark dependency bumped 1.5.2 \u2192 1.5.3, plus routine SBOM metadata refresh (version 21\u219222, timestamp, Endor Labs tool v1.7.1262\u2192v1.7.1285, linenoise occurrence reorder).\n- **src/mongo/db/BUILD.bazel** \u2014 two added Bazel deps (`query_knobs`, `query_test_service_context`).\n- **src/mongo/db/curop.h** \u2014 new `CurOp::cpuTimeSoFar()` helper.\n- **src/mongo/db/query/BUILD.bazel** \u2014 `forced_join_method.cpp` dropped from `query_knobs` srcs.\n- **pipelined_applier_advancer_test.cpp** \u2014 tests reworked from abandonment semantics to shutdown-waits-for-workers / destructor-finishes-publication.\n- **wiredtiger_global_options.idl** \u2014 new `wiredTigerDisableSecureConfigStringHandling` server parameter.\n- **wiredtiger_util_test.cpp** \u2014 stat-export tests refactored (new `insertOneRow` helper, different stats asserted).\n- **wiredtiger.h.in** \u2014 new `pl_abandon_checkpoint_ext` interface + args struct, `bound()` doc change, one OTel-type change, and a large mechanical renumbering of `WT_STAT_CONN_*` constants from two newly inserted cursor stats.\n\nThe only reported conflict was `sbom.json` (both modified); I flagged the conflict-hint rules (remove `metadata.tools`, keep Percona supplier URL) for reviewers in `review_notes`. I did not find any Percona-specific lines removed or altered in the `diff base \u2192 merge commit` diffs.",
+    "response": {
+      "summary": "Upstream merge pulling in a range of MongoDB changes. The visible code changes are: bumping the bundled google/benchmark dependency from 1.5.2 to 1.5.3; adding a new WiredTiger server parameter 'wiredTigerDisableSecureConfigStringHandling'; adding a CurOp::cpuTimeSoFar() helper; two new WiredTiger page-log abandon-checkpoint interfaces plus a large renumbering of WT statistics constants in the generated header; rewriting the pipelined applier advancer tests around worker completion/shutdown semantics; reworking WiredTiger util stat-export tests; a couple of Bazel dependency wiring tweaks; and routine SBOM/third-party metadata refreshes.",
+      "auto_merged": {
+        "README.third_party.md": "Updates the bundled 'benchmark' third-party library version in the dependency table from 1.5.2 to 1.5.3. No other rows change.",
+        "sbom.json": "Metadata refresh and dependency bump: SBOM 'version' goes 21 -> 22, the build timestamp updates, and the Endor Labs tool version bumps from v1.7.1262 to v1.7.1285. The google/benchmark component is bumped from 1.5.2 to 1.5.3 (bom-ref, version, purl, dependency refs). The two linenoise evidence occurrence locations (linenoise.h / linenoise.cpp) are reordered. Note: this file had a 'both modified' conflict; the serialNumber/version and the metadata.tools section are the release-time / tooling fields called out in the conflict hints.",
+        "src/mongo/db/BUILD.bazel": "Adds dependency '//src/mongo/db/query:query_knobs' to one mongo_cc_library target, and adds '//src/mongo/db/query:query_test_service_context' to the deps of a mongo_cc_unit_test target.",
+        "src/mongo/db/curop.h": "Adds a new CurOp::cpuTimeSoFar() method returning boost::optional<Nanoseconds>: the thread CPU time consumed so far, or boost::none when the CPU timer is unavailable. It must be called on the thread running the operation.",
+        "src/mongo/db/query/BUILD.bazel": "Removes 'forced_join_method.cpp' from the srcs list of the 'query_knobs' mongo_cc_library target.",
+        "src/mongo/db/repl/pipelined_applier_advancer_test.cpp": "Reworks the PipelinedApplierAdvancer tests. Adds an <memory> include. Adds ON_BLOCK_EXIT guards in several tests that complete the synthetic worker on assertion failure to avoid deadlock in advancer destruction/join. Replaces the two abandonment-based tests: 'AbandonmentStopsShutdownWithoutPublishingPastTheHole' becomes 'ShutdownWaitsForWorkersAndPublishesEveryBatch' (shutdown now waits for unfinished worker slices and publishes their successors, using onWorkerCompletion instead of onWorkerAbandonment and asserting all batches are published), and 'AbandonmentDuringPublicationStillJoinsThePublisher' becomes 'DestructorFinishesPublication' (uses a unique_ptr advancer reset to trigger destructor cleanup, asserting all three batches get published). This reflects an upstream behavior change from abandonment semantics to shutdown waiting for workers and completing publication.",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_global_options.idl": "Adds a new server parameter 'wiredTigerDisableSecureConfigStringHandling' (cpp_varname gWiredTigerDisableSecureConfigStringHandling, Atomic<bool>, default false, settable at startup and runtime). When false, WiredTiger config strings in create/createIndexes, the configString startup option and wiredTigerEngineRuntimeConfig are validated against the key allowlist and supported values; when true, only the pre-existing checks apply.",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_util_test.cpp": "Refactors the StatVisitor export tests. Adds a shared insertOneRow() helper (creates table:test and inserts one row) and uses it in place of inline table-creation code. Changes the stats the tests assert on: 'ExportExcludeCategoriesSkipsOTelUpdatesForExcludedStats' now compares an excluded cache gauge against a kept data-handle gauge instead of a cursor insert counter; the include-stats and counter-increment tests switch from the 'cursor: cursor insert calls' counter to 'cache: pages requested from the cache', and record the counter value before the export to assert the export's increment.",
+        "src/third_party/wiredtiger/src/include/wiredtiger.h.in": "Adds a new WT_PAGE_LOG_ABANDON_CHECKPOINT_ARGS struct (with last_checkpoint_lsn) and a new WT_PAGE_LOG::pl_abandon_checkpoint_ext() method that abandons an incomplete checkpoint given the last completed checkpoint's LSN; the existing pl_abandon_checkpoint() is marked deprecated (FIXME-WT-19115). Documents that WT_CURSOR::bound() requires an unpositioned cursor to set bounds (EINVAL otherwise) while clearing bounds is allowed when positioned. Changes the OTel type of WT_STAT_CONN_CHECKPOINT_TIME_RECENT from otel_counter to otel_gauge. Adds two new cursor statistics constants (CURSOR_NEXT_RAW_KV_BATCH_ALLOCATIONS = 1577 and CURSOR_NEXT_RAW_KV_BATCH_REQUESTED = 1578), which renumbers the large block of following WT_STAT_CONN_* statistic id constants by +2."
+      },
+      "review_notes": "sbom.json was the only reported conflict ('both modified'). Per the project conflict hints, the metadata.tools section should be removed from Percona's manually assembled SBOM and the Percona supplier URL kept, while serialNumber/version are release-time fields that do not need reconciling; reviewers should confirm the final resolved sbom.json follows those rules. The bulk of wiredtiger.h.in is mechanical renumbering of WT_STAT_CONN_* constants caused by two newly inserted cursor stats; the functionally meaningful additions there are the new pl_abandon_checkpoint_ext interface/struct and the cursor bound() doc and checkpoint-time OTel-type change. The pipelined_applier_advancer_test.cpp change is a test-only behavioral shift from abandonment to shutdown-waits-for-workers semantics. No Percona-specific lines appear removed or altered in the diff base -> merge commit diffs for the auto-merged files."
+    },
+    "session": {
+      "messages": [
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "I'll read the diff for each auto-merged file to describe only what this merge introduces."
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "I now have all the diffs. Let me write the response."
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Write"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "I've read the incoming diff (`diff base \u2192 merge commit`) for every file under `auto_merged.files` and written the JSON response.\n\nSummary of what this merge actually introduces, each backed by the diff I read:\n\n- **README.third_party.md / sbom.json** \u2014 benchmark dependency bumped 1.5.2 \u2192 1.5.3, plus routine SBOM metadata refresh (version 21\u219222, timestamp, Endor Labs tool v1.7.1262\u2192v1.7.1285, linenoise occurrence reorder).\n- **src/mongo/db/BUILD.bazel** \u2014 two added Bazel deps (`query_knobs`, `query_test_service_context`).\n- **src/mongo/db/curop.h** \u2014 new `CurOp::cpuTimeSoFar()` helper.\n- **src/mongo/db/query/BUILD.bazel** \u2014 `forced_join_method.cpp` dropped from `query_knobs` srcs.\n- **pipelined_applier_advancer_test.cpp** \u2014 tests reworked from abandonment semantics to shutdown-waits-for-workers / destructor-finishes-publication.\n- **wiredtiger_global_options.idl** \u2014 new `wiredTigerDisableSecureConfigStringHandling` server parameter.\n- **wiredtiger_util_test.cpp** \u2014 stat-export tests refactored (new `insertOneRow` helper, different stats asserted).\n- **wiredtiger.h.in** \u2014 new `pl_abandon_checkpoint_ext` interface + args struct, `bound()` doc change, one OTel-type change, and a large mechanical renumbering of `WT_STAT_CONN_*` constants from two newly inserted cursor stats.\n\nThe only reported conflict was `sbom.json` (both modified); I flagged the conflict-hint rules (remove `metadata.tools`, keep Percona supplier URL) for reviewers in `review_notes`. I did not find any Percona-specific lines removed or altered in the `diff base \u2192 merge commit` diffs."
+          ],
+          "tools_used": []
+        }
+      ],
+      "metadata": {
+        "lastPrompt": "Read @/home/runner/work/percona-server-mongodb/percona-server-mongodb/.cache/mergai/prompt_20261203_051207_219139.md and write your JSON response to @/home/runner/work/percona-server-mongodb/percona-s\u2026"
+      }
+    },
+    "agent_info": {
+      "agent_type": "claude_cli",
+      "version": "2.1.335 (Claude Code)"
+    }
+  },
+  "merge_pick": {
+    "type": "ai",
+    "sha": "eaf6c097de3f87f0a772bb98194754d1a26b9faa",
+    "short_sha": "eaf6c097de3",
+    "strategy": "huge_commit",
+    "summary": "The window holds all 42 unmerged commits (omitted_tail=0), and the newest is a large vendored WiredTiger third-party import (89 files, +4154/-1137, huge_commit). Such regenerated/vendored imports are the ideal merge boundary: a well-isolated, atomic file set that rarely depends on later commits and is easy to validate post-merge. Although it is the newest candidate, the 'don't end on the newest' caution is explicitly waived when that commit is itself a clean boundary, which this is. All candidates are ~8 days old, so the churn has already settled upstream and the 'stop short of unsettled commits' concern does not apply. Taking the whole batch of 42 (within the ~30-65 band) also keeps the related join-method series (SERVER-138276/139747/137183) and the pipelined-oplog-applier work together, and the conflict-flagged SBOM commit (66b990de) is safely included rather than split; the existing resolve flow handles it.",
+    "run_url": "https://github.com/percona/percona-server-mongodb/actions/runs/47040457868"
+  }
+}
