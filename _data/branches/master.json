@@ -5,15 +5,15 @@
   "upstream_ref": "mongodb/master",
   "is_up_to_date": false,
   "divergence": {
-    "commits_behind": 19,
-    "days_behind": 7,
-    "unmerged_oldest_age_days": 7.628595692685185,
-    "files_affected": 101,
-    "total_additions": 5829,
-    "total_deletions": 1428,
+    "commits_behind": 42,
+    "days_behind": 8,
+    "unmerged_oldest_age_days": 8.122001854918981,
+    "files_affected": 306,
+    "total_additions": 14008,
+    "total_deletions": 3976,
     "date_range": {
       "first": "2026-11-25T03:20:45+00:00",
-      "last": "2026-11-25T17:37:04+00:00"
+      "last": "2026-11-25T23:57:22+00:00"
     }
   },
   "last_merged_commit": {
@@ -38,9 +38,239 @@
   },
   "gate": {
     "open": true,
-    "reason": "max_age (7.6d >= 2d)"
+    "reason": "force:conflict"
   },
   "unmerged_commits": [
+    {
+      "sha": "eaf6c097de3f87f0a772bb98194754d1a26b9faa",
+      "short_sha": "eaf6c097de3",
+      "date": "2026-11-25T23:57:22+00:00",
+      "author": {
+        "name": "wt-vendoring-bot[bot]",
+        "email": "169275211+wt-vendoring-bot[bot]@users.noreply.github.com"
+      },
+      "summary": "Import wiredtiger: 867f5c53a8bfc79330036d929b06cfbc5c8f9ca2 from branch mongodb-master (#67804)"
+    },
+    {
+      "sha": "94a8efb7dda9c613e310c59ea297a2dc88cb2a95",
+      "short_sha": "94a8efb7dda",
+      "date": "2026-11-25T22:52:25+00:00",
+      "author": {
+        "name": "Zixuan",
+        "email": "leozzx@users.noreply.github.com"
+      },
+      "summary": "SERVER-137208 Add CPU time and threshold-free totals to non-ticketed aggregation metrics (#66804)"
+    },
+    {
+      "sha": "1c38784389fc69a1c3ad40e01cb7fc81c11b580f",
+      "short_sha": "1c38784389f",
+      "date": "2026-11-25T22:27:05+00:00",
+      "author": {
+        "name": "Sam Goodrick",
+        "email": "sam.goodrick@mongodb.com"
+      },
+      "summary": "SERVER-139946: Fix gRPC scheduler able to run tasks on the caller's thread causing deadlock (#67525)"
+    },
+    {
+      "sha": "a7c79ad645504ef41236a77e3bc63de3dbd92379",
+      "short_sha": "a7c79ad6455",
+      "date": "2026-11-25T22:25:22+00:00",
+      "author": {
+        "name": "Gregory Wlodarek",
+        "email": "gregory.wlodarek@mongodb.com"
+      },
+      "summary": "SERVER-140301 Add wiredTigerDisableSecureConfigStringHandling to IDL (#67901)"
+    },
+    {
+      "sha": "24f87a5f90c3d437c96ccb91f2b649c0c7ad1e9f",
+      "short_sha": "24f87a5f90c",
+      "date": "2026-11-25T22:23:32+00:00",
+      "author": {
+        "name": "Ian Boros",
+        "email": "87138302+borosaurus@users.noreply.github.com"
+      },
+      "summary": "SERVER-139902 Reject ArraySet in SBE materialization (#67879)"
+    },
+    {
+      "sha": "c174257a919b01ed717317eb2ef4a7c608e2191d",
+      "short_sha": "c174257a919",
+      "date": "2026-11-25T21:55:50+00:00",
+      "author": {
+        "name": "Patrick Freed",
+        "email": "patrick.freed@mongodb.com"
+      },
+      "summary": "SERVER-139187 Change EC deprioritization heuristic unit to admissions held past the yield threshold (#67580)"
+    },
+    {
+      "sha": "f54868290d1eb6911b307288b34122f43139f777",
+      "short_sha": "f54868290d1",
+      "date": "2026-11-25T21:45:06+00:00",
+      "author": {
+        "name": "Santiago Roche",
+        "email": "69868136+sroches@users.noreply.github.com"
+      },
+      "summary": "SERVER-139695 Prevent double-free of expansion array in DPL (#67842)"
+    },
+    {
+      "sha": "85eea63fbf12136ee5f429a3954dd6cf9a3f2da5",
+      "short_sha": "85eea63fbf1",
+      "date": "2026-11-25T21:12:31+00:00",
+      "author": {
+        "name": "Parker Felix",
+        "email": "68665637+parker-felix@users.noreply.github.com"
+      },
+      "summary": "SERVER-140145 Change BatchedFetchNode to an enum on FetchNode (#67700)"
+    },
+    {
+      "sha": "cdfed4f62677525aaa4b590e89aa0f3ce6199365",
+      "short_sha": "cdfed4f6267",
+      "date": "2026-11-25T20:51:27+00:00",
+      "author": {
+        "name": "Yuhong Zhang",
+        "email": "yuhong.zhang@mongodb.com"
+      },
+      "summary": "SERVER-140027 Create PartitionedBucketId type (#67711)"
+    },
+    {
+      "sha": "1242a59177eed3adae4e092216cdeace80e50ef2",
+      "short_sha": "1242a59177e",
+      "date": "2026-11-25T20:49:17+00:00",
+      "author": {
+        "name": "rajeshpatil22",
+        "email": "rajesh.patil@mongodb.com"
+      },
+      "summary": "SERVER-140100 Remove the word TODO from our test fixture and docstring (#67878)"
+    },
+    {
+      "sha": "6d8f703f496ab979f93e2d3d2d6a750c3041ac3c",
+      "short_sha": "6d8f703f496",
+      "date": "2026-11-25T20:30:01+00:00",
+      "author": {
+        "name": "Tyler Rau",
+        "email": "tyler.rau@mongodb.com"
+      },
+      "summary": "SERVER-140159 Remove BSONElementValue from BSON Spatial Fuzz (#67716)"
+    },
+    {
+      "sha": "cd0ed2340b252dc3798561fd7f51fb7694338bd7",
+      "short_sha": "cd0ed2340b2",
+      "date": "2026-11-25T20:09:12+00:00",
+      "author": {
+        "name": "Sam Goodrick",
+        "email": "sam.goodrick@mongodb.com"
+      },
+      "summary": "SERVER-139388: Fix flakiness in mirrored reads js tests (#66889)"
+    },
+    {
+      "sha": "0b50a168f03c18058beaefa6390018ab2dc0a067",
+      "short_sha": "0b50a168f03",
+      "date": "2026-11-25T19:54:08+00:00",
+      "author": {
+        "name": "Dan Larkin-York",
+        "email": "13419935+dhly-etc@users.noreply.github.com"
+      },
+      "summary": "SERVER-140041 Move transactions smoke tests from Replication to Storage Execution (#67620)"
+    },
+    {
+      "sha": "c59a28929ce7374f0d676a96f9307a5ad34b3c24",
+      "short_sha": "c59a28929ce",
+      "date": "2026-11-25T19:26:11+00:00",
+      "author": {
+        "name": "Ali Mir",
+        "email": "ali.mir@mongodb.com"
+      },
+      "summary": "SERVER-140256 Simplify POA shutdown by removing defensive batch-abandonment handling (#67856)"
+    },
+    {
+      "sha": "66b990de64f6d9f25641c1ead64388de9fd66ec4",
+      "short_sha": "66b990de64f",
+      "date": "2026-11-25T19:20:53+00:00",
+      "author": {
+        "name": "mongo-pr-bot[bot]",
+        "email": "230616009+mongo-pr-bot[bot]@users.noreply.github.com"
+      },
+      "summary": "SERVER-129061 Auto-generated SBOM files [master] (#67066)"
+    },
+    {
+      "sha": "c4fb83331538809204412367cb02f7324fbcb18d",
+      "short_sha": "c4fb8333153",
+      "date": "2026-11-25T19:19:00+00:00",
+      "author": {
+        "name": "Ian Boros",
+        "email": "87138302+borosaurus@users.noreply.github.com"
+      },
+      "summary": "SERVER-139902 Make the array-result set expression flag startup-only (#67840)"
+    },
+    {
+      "sha": "10b95de90db27ca45f08d5124680d32d9bb0b682",
+      "short_sha": "10b95de90db",
+      "date": "2026-11-25T19:10:49+00:00",
+      "author": {
+        "name": "kmznam",
+        "email": "97981975+kmznam@users.noreply.github.com"
+      },
+      "summary": "SERVER-139757 add featureFlagTimeseriesMetaSortedBuckets (#67739)"
+    },
+    {
+      "sha": "a0957e5aca365c267b6780c2d8050baf7de2ee0d",
+      "short_sha": "a0957e5aca3",
+      "date": "2026-11-25T19:07:10+00:00",
+      "author": {
+        "name": "joseph obaraye",
+        "email": "joseph.obaraye@mongodb.com"
+      },
+      "summary": "SERVER-140066 Fix flaky SerialProcessor test (#67628)"
+    },
+    {
+      "sha": "58feadd96ea35655894f41ec01b2719eddba8981",
+      "short_sha": "58feadd96ea",
+      "date": "2026-11-25T18:36:52+00:00",
+      "author": {
+        "name": "Ali Mir",
+        "email": "ali.mir@mongodb.com"
+      },
+      "summary": "SERVER-139278 Test split prepared transactions across live worker resize (#67163)"
+    },
+    {
+      "sha": "56f78a8d1cf5fde137e4b1f0bcbb3caac5f2e9ef",
+      "short_sha": "56f78a8d1cf",
+      "date": "2026-11-25T18:34:30+00:00",
+      "author": {
+        "name": "Anna Veselova",
+        "email": "47113149+aveselova@users.noreply.github.com"
+      },
+      "summary": "SERVER-139152: Use compact accumulators in SBE streaming group (#67500)"
+    },
+    {
+      "sha": "fa43bf64ce679e3d2c4d7fa0394308c021920b87",
+      "short_sha": "fa43bf64ce6",
+      "date": "2026-11-25T18:16:02+00:00",
+      "author": {
+        "name": "Jamie Tsai",
+        "email": "49384456+JamieTsai1024@users.noreply.github.com"
+      },
+      "summary": "SERVER-137183 Extend join optimization to work with query settings indexHints (#67821)"
+    },
+    {
+      "sha": "5c2a5d150d678724fe09418c7ef3ac01b87e4156",
+      "short_sha": "5c2a5d150d6",
+      "date": "2026-11-25T17:49:30+00:00",
+      "author": {
+        "name": "Daniel Segel",
+        "email": "71151509+dhsegel@users.noreply.github.com"
+      },
+      "summary": "SERVER-131877 README Updates for Extension Commands (#67735)"
+    },
+    {
+      "sha": "5dc4fda4b2bbb9a6429705c34d7ba095cd0069b2",
+      "short_sha": "5dc4fda4b2b",
+      "date": "2026-11-25T17:47:19+00:00",
+      "author": {
+        "name": "fotiniAlvanaki",
+        "email": "78495594+fotiniAlvanaki@users.noreply.github.com"
+      },
+      "summary": "SERVER-139974 Reset isDecimal in ExpMovingAvg in SetWindowFields (#67790)"
+    },
     {
       "sha": "1e1edc7fded49bf958ca2bcdf4b5334cbdb04918",
       "short_sha": "1e1edc7fded",
@@ -235,23 +465,48 @@
   "merge_picks": [
     {
       "commit": {
-        "sha": "1e1edc7fded49bf958ca2bcdf4b5334cbdb04918",
-        "short_sha": "1e1edc7fded",
-        "date": "2026-11-25T17:37:04+00:00",
+        "sha": "66b990de64f6d9f25641c1ead64388de9fd66ec4",
+        "short_sha": "66b990de64f",
+        "date": "2026-11-25T19:20:53+00:00",
         "author": {
-          "name": "rajeshpatil22",
-          "email": "rajesh.patil@mongodb.com"
+          "name": "mongo-pr-bot[bot]",
+          "email": "230616009+mongo-pr-bot[bot]@users.noreply.github.com"
         },
-        "summary": "SERVER-138460 Run the quota gate on pull requests too (#67755)"
+        "summary": "SERVER-129061 Auto-generated SBOM files [master] (#67066)"
       },
-      "strategy_name": "most_recent",
+      "strategy_name": "conflict",
       "result": {
-        "fallback": true
+        "conflicting_files": [
+          "sbom.json"
+        ]
+      }
+    },
+    {
+      "commit": {
+        "sha": "eaf6c097de3f87f0a772bb98194754d1a26b9faa",
+        "short_sha": "eaf6c097de3",
+        "date": "2026-11-25T23:57:22+00:00",
+        "author": {
+          "name": "wt-vendoring-bot[bot]",
+          "email": "169275211+wt-vendoring-bot[bot]@users.noreply.github.com"
+        },
+        "summary": "Import wiredtiger: 867f5c53a8bfc79330036d929b06cfbc5c8f9ca2 from branch mongodb-master (#67804)"
+      },
+      "strategy_name": "huge_commit",
+      "result": {
+        "expression": "(num_of_files >= 100 or num_of_lines >= 5000 or num_of_dirs > 10)",
+        "evaluated_vars": {
+          "num_of_files": 89,
+          "num_of_lines": 5291,
+          "lines_added": 4154,
+          "lines_deleted": 1137,
+          "num_of_dirs": 24
+        }
       }
     }
   ],
   "repo_url": "https://github.com/percona/percona-server-mongodb",
-  "generated_at": "2026-12-02 18:25:45",
+  "generated_at": "2026-12-03 06:16:08",
   "branch_name": "master",
   "display_name": "master"
 }
