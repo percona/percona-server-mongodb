@@ -575,6 +575,17 @@ mongo_cc_library(
     ],
     hdrs = TCMALLOC_HEADERS,
     copts = COPTS,
+    # The `features` array below copies the one from the `selsan` library target
+    # defined in `src/third_party/tcmalloc/dist/tcmalloc/selsan/BUILD`.
+    # See the `65886de86f5` commit message for the rationale.
+    features = [
+        "-use_header_modules",  # to avoid flags mismatch errors (b/327555681)
+        "-thin_lto",  # workaround thin lto crash (b/330654590)
+        "-internal_thin_lto",  # same workaround for the non-distributed ThinLTO path (--config=psmdb_opt sets thin_lto=True -> internal_thin_lto)
+        "-cfi",  # Requires thin_lto
+        "-cfi_diag",  # Requires thin_lto
+        "-cfi_dbg",  # Requires thin_lto
+    ],
     includes = INCLUDES,
     linkstatic = True,
     local_defines = TCMALLOC_DEFINES,
