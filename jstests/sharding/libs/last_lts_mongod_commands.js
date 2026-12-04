@@ -3,7 +3,6 @@
 // to run on same- and mixed-version suites, we allow these commands to have a test defined without
 // always existing on the servers being used.
 export const commandsRemovedFromMongodSinceLastLTS = [
-    "createBackup", // Removed in 9.0 (Percona-specific hot backup command, PSMDB-2291)
     "testCommandFeatureFlaggedOnLatestFCV83", // Renamed in 9.1
     "exportCollection", // Removed in 9.1
     "importCollection", // Removed in 9.1
