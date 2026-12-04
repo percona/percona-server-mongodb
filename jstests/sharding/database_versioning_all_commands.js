@@ -996,8 +996,6 @@ const allTestCases = {
         },
         splitVector: {skip: "does not forward command to primary shard"},
         getTrafficRecordingStatus: {skip: "executes locally on targeted node"},
-        startRecordingTraffic: {skip: "Renamed to startTrafficRecording"},
-        stopRecordingTraffic: {skip: "Renamed to stopTrafficRecording"},
         startShardDraining: {skip: "not on a user database"},
         startTrafficRecording: {skip: "executes locally on mongos (not sent to any remote node)"},
         startTransitionToDedicatedConfigServer: {skip: "not on a user database"},
@@ -1417,7 +1415,6 @@ const allTestCases = {
         fsync: {skip: "TODO"},
         fsyncUnlock: {skip: "TODO"},
         getAuditConfig: {skip: "TODO", conditional: true},
-        getChangeStreamState: {skip: "TODO"}, // Removed in v8.3
         getClusterParameter: {skip: "TODO"},
         getCmdLineOpts: {skip: "TODO"},
         getDatabaseVersion: {skip: "TODO"},
@@ -1510,7 +1507,6 @@ const allTestCases = {
         saslStart: {skip: "TODO"},
         serverStatus: {skip: "TODO"},
         setAuditConfig: {skip: "TODO", conditional: true},
-        setChangeStreamState: {skip: "TODO"}, // Removed in v8.3
         setClusterParameter: {skip: "TODO"},
         setCommittedSnapshot: {skip: "TODO"},
         setDefaultRWConcern: {skip: "TODO"},
