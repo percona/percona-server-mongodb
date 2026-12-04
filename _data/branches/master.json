@@ -5,268 +5,86 @@
   "upstream_ref": "mongodb/master",
   "is_up_to_date": false,
   "divergence": {
-    "commits_behind": 18,
-    "days_behind": 8,
-    "unmerged_oldest_age_days": 8.002818714270834,
-    "files_affected": 151,
-    "total_additions": 15478,
-    "total_deletions": 1379,
+    "commits_behind": 2,
+    "days_behind": 7,
+    "unmerged_oldest_age_days": 7.270217869386574,
+    "files_affected": 8,
+    "total_additions": 32,
+    "total_deletions": 16,
     "date_range": {
-      "first": "2026-11-26T06:25:08+00:00",
-      "last": "2026-11-26T22:37:43+00:00"
+      "first": "2026-11-27T02:53:08+00:00",
+      "last": "2026-11-27T08:34:41+00:00"
     }
   },
   "last_merged_commit": {
-    "sha": "eaf6c097de3f87f0a772bb98194754d1a26b9faa",
-    "short_sha": "eaf6c097de3",
-    "date": "2026-11-25T23:57:22+00:00",
+    "sha": "aa44ae4ece2c6e0372d31e4e39034128a0603877",
+    "short_sha": "aa44ae4ece2",
+    "date": "2026-11-26T22:37:43+00:00",
     "author": {
       "name": "wt-vendoring-bot[bot]",
       "email": "169275211+wt-vendoring-bot[bot]@users.noreply.github.com"
     },
-    "summary": "Import wiredtiger: 867f5c53a8bfc79330036d929b06cfbc5c8f9ca2 from branch mongodb-master (#67804)"
+    "summary": "Import wiredtiger: bef5ba81b1903c04230773295017ab9468777cd6 from branch mongodb-master (#67939)"
   },
   "first_unmerged_commit": {
-    "sha": "dcb2a84f5b326580233405573341af887b5013a9",
-    "short_sha": "dcb2a84f5b3",
-    "date": "2026-11-26T06:25:08+00:00",
+    "sha": "5427bf2ab23c6a334685973d867369d86355c83e",
+    "short_sha": "5427bf2ab23",
+    "date": "2026-11-27T02:53:08+00:00",
     "author": {
-      "name": "Justin Seyster",
-      "email": "justin.seyster@mongodb.com"
+      "name": "Albert",
+      "email": "whoisong@gmail.com"
     },
-    "summary": "SERVER-136754 Yielding support for BatchedSimpleIndexScan and UnorderedFetch stages (#67009)"
+    "summary": "SERVER-137046 Extend complete ckpt lsn for abandon checkpoint (#67188)"
   },
   "gate": {
     "open": true,
-    "reason": "force:conflict"
+    "reason": "force:important_files"
   },
   "unmerged_commits": [
     {
-      "sha": "aa44ae4ece2c6e0372d31e4e39034128a0603877",
-      "short_sha": "aa44ae4ece2",
-      "date": "2026-11-26T22:37:43+00:00",
-      "author": {
-        "name": "wt-vendoring-bot[bot]",
-        "email": "169275211+wt-vendoring-bot[bot]@users.noreply.github.com"
-      },
-      "summary": "Import wiredtiger: bef5ba81b1903c04230773295017ab9468777cd6 from branch mongodb-master (#67939)"
-    },
-    {
-      "sha": "95c79799a82c987812e95f1036f62f967106292a",
-      "short_sha": "95c79799a82",
-      "date": "2026-11-26T21:45:32+00:00",
-      "author": {
-        "name": "Jan",
-        "email": "jsteemann@users.noreply.github.com"
-      },
-      "summary": "SERVER-140352: Add edge case tests for `endOfTransaction` event emission (#66528)"
-    },
-    {
-      "sha": "f3eaef68f5565411ad7c3313bb5fb6bbb32c7cea",
-      "short_sha": "f3eaef68f55",
-      "date": "2026-11-26T18:40:10+00:00",
-      "author": {
-        "name": "Jan",
-        "email": "jsteemann@users.noreply.github.com"
-      },
-      "summary": "SERVER-138782 Backfill change streams on demand for end-of-transaction lookback (#66515)"
-    },
-    {
-      "sha": "b5d75bbd2e51363fc6061f3bf141c595a1c325b6",
-      "short_sha": "b5d75bbd2e5",
-      "date": "2026-11-26T17:41:18+00:00",
-      "author": {
-        "name": "Carlos Alonso",
-        "email": "c.alonso@mongodb.com"
-      },
-      "summary": "SERVER-135421. Introduce fetch and persist samples task. Connect all (#67496)"
-    },
-    {
-      "sha": "e15d3323e45ea969793c3d77cf1d9e4b411bade1",
-      "short_sha": "e15d3323e45",
-      "date": "2026-11-26T16:26:32+00:00",
-      "author": {
-        "name": "Vesko Karaganev",
-        "email": "vesko.karaganev@mongodb.com"
-      },
-      "summary": "SERVER-139258 Add transformation typing (#67669)"
-    },
-    {
-      "sha": "7c27fb45b7a964ef2c80cd69fd86c4c7a529a51c",
-      "short_sha": "7c27fb45b7a",
-      "date": "2026-11-26T16:26:08+00:00",
-      "author": {
-        "name": "Teo Voinea",
-        "email": "teo.voinea@mongodb.com"
-      },
-      "summary": "SERVER-140334: Fix core analyzer indexing for read-only libraries (#67882)"
-    },
-    {
-      "sha": "f1c15aa9d5074a41e9033b1d4c9bfc16ee810bd5",
-      "short_sha": "f1c15aa9d50",
-      "date": "2026-11-26T15:43:28+00:00",
+      "sha": "696e0eb6e1491747f419a9e79fcde1f6ee2d17f8",
+      "short_sha": "696e0eb6e14",
+      "date": "2026-11-27T08:34:41+00:00",
       "author": {
         "name": "mongo-pr-bot[bot]",
         "email": "230616009+mongo-pr-bot[bot]@users.noreply.github.com"
       },
-      "summary": "SERVER-110427 Update profiling data (#67915)"
+      "summary": "SERVER-110427 Update profiling data (#67962)"
     },
     {
-      "sha": "c1053750fe81c3b8236bfb7db83ee9b298ca5375",
-      "short_sha": "c1053750fe8",
-      "date": "2026-11-26T14:04:09+00:00",
+      "sha": "5427bf2ab23c6a334685973d867369d86355c83e",
+      "short_sha": "5427bf2ab23",
+      "date": "2026-11-27T02:53:08+00:00",
       "author": {
-        "name": "Teo Voinea",
-        "email": "teo.voinea@mongodb.com"
+        "name": "Albert",
+        "email": "whoisong@gmail.com"
       },
-      "summary": "SERVER-140290: Share the Resmoke JSON spec runner (#67569)"
-    },
-    {
-      "sha": "9f9bbd8f4100d877f978a1fa6e4d761ff8e21bca",
-      "short_sha": "9f9bbd8f410",
-      "date": "2026-11-26T13:47:51+00:00",
-      "author": {
-        "name": "Militsa Sotirova",
-        "email": "militsa.sotirova@mongodb.com"
-      },
-      "summary": "SERVER-135420 Add PSAME task interfaces and queue (#66894)"
-    },
-    {
-      "sha": "10fa909026c923e79e31abc9bc188bb6d7ed62cf",
-      "short_sha": "10fa909026c",
-      "date": "2026-11-26T13:12:17+00:00",
-      "author": {
-        "name": "Henri Nikku",
-        "email": "henri.nikku@mongodb.com"
-      },
-      "summary": "SERVER-140111 Extend narrowType path filtering to agg expressions (#67832)"
-    },
-    {
-      "sha": "0c578e6d0d61fbeaa2445c0eed6155ec77206dfd",
-      "short_sha": "0c578e6d0d6",
-      "date": "2026-11-26T12:35:11+00:00",
-      "author": {
-        "name": "Philip Stoev",
-        "email": "philip.stoev@mongodb.com"
-      },
-      "summary": "SERVER-134231: Fortify join_plan_cache_invalidation_md.js and bring up to reality (#67655)"
-    },
-    {
-      "sha": "a07f708602eb8ba96c941f8f8d2e41e8a00e1b36",
-      "short_sha": "a07f708602e",
-      "date": "2026-11-26T11:36:55+00:00",
-      "author": {
-        "name": "Vesko Karaganev",
-        "email": "vesko.karaganev@mongodb.com"
-      },
-      "summary": "SERVER-139258 Add detailed ModifiedPrefixPolicy (#67668)"
-    },
-    {
-      "sha": "1e02cd4da2de1ed725830e8cbe60948644941146",
-      "short_sha": "1e02cd4da2d",
-      "date": "2026-11-26T11:15:42+00:00",
-      "author": {
-        "name": "Vesko Karaganev",
-        "email": "vesko.karaganev@mongodb.com"
-      },
-      "summary": "SERVER-140253 Handle preserveNullAndEmptyArrays: true (#67795)"
-    },
-    {
-      "sha": "8ff41896d8a3a051247feb7469b712e24e087107",
-      "short_sha": "8ff41896d8a",
-      "date": "2026-11-26T10:56:26+00:00",
-      "author": {
-        "name": "Alexander Ignatyev",
-        "email": "alexander.ignatyev@mongodb.com"
-      },
-      "summary": "SERVER-137961 Support MCV and NDV in in-memory stats cache (#67799)"
-    },
-    {
-      "sha": "fc9c88c269095949ff581b7029ab04c963c72064",
-      "short_sha": "fc9c88c2690",
-      "date": "2026-11-26T10:33:59+00:00",
-      "author": {
-        "name": "Serhii Lysenko",
-        "email": "serhii.lysenko@mongodb.com"
-      },
-      "summary": "SERVER-136700 Account for q-error histograms in query stats entry size estimate (#67692)"
-    },
-    {
-      "sha": "559eddf8624ef30cd0890115f98f980620cb3955",
-      "short_sha": "559eddf8624",
-      "date": "2026-11-26T09:23:49+00:00",
-      "author": {
-        "name": "Marco Bizzarri",
-        "email": "marco.bizzarri@mongodb.com"
-      },
-      "summary": "SERVER-137394 Update last_lts_mongos_commands.js & last_lts_mongod_commands.js after v9.1 branches out (#67581)"
-    },
-    {
-      "sha": "0b60bccbacb7ee2f94bc0a95bfd9d755509c40b9",
-      "short_sha": "0b60bccbacb",
-      "date": "2026-11-26T07:56:29+00:00",
-      "author": {
-        "name": "auto-revert-app[bot]",
-        "email": "166078896+auto-revert-app[bot]@users.noreply.github.com"
-      },
-      "summary": "Revert \"SERVER-138276 Remove internalJoinMethod query knob (#67472)\" (#67815)"
-    },
-    {
-      "sha": "dcb2a84f5b326580233405573341af887b5013a9",
-      "short_sha": "dcb2a84f5b3",
-      "date": "2026-11-26T06:25:08+00:00",
-      "author": {
-        "name": "Justin Seyster",
-        "email": "justin.seyster@mongodb.com"
-      },
-      "summary": "SERVER-136754 Yielding support for BatchedSimpleIndexScan and UnorderedFetch stages (#67009)"
+      "summary": "SERVER-137046 Extend complete ckpt lsn for abandon checkpoint (#67188)"
     }
   ],
   "merge_picks": [
     {
       "commit": {
-        "sha": "559eddf8624ef30cd0890115f98f980620cb3955",
-        "short_sha": "559eddf8624",
-        "date": "2026-11-26T09:23:49+00:00",
+        "sha": "5427bf2ab23c6a334685973d867369d86355c83e",
+        "short_sha": "5427bf2ab23",
+        "date": "2026-11-27T02:53:08+00:00",
         "author": {
-          "name": "Marco Bizzarri",
-          "email": "marco.bizzarri@mongodb.com"
+          "name": "Albert",
+          "email": "whoisong@gmail.com"
         },
-        "summary": "SERVER-137394 Update last_lts_mongos_commands.js & last_lts_mongod_commands.js after v9.1 branches out (#67581)"
+        "summary": "SERVER-137046 Extend complete ckpt lsn for abandon checkpoint (#67188)"
       },
-      "strategy_name": "conflict",
+      "strategy_name": "important_files",
       "result": {
-        "conflicting_files": [
-          "jstests/sharding/libs/last_lts_mongod_commands.js"
+        "matched_files": [
+          "src/mongo/db/storage/storage_engine.h",
+          "src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine.cpp"
         ]
-      }
-    },
-    {
-      "commit": {
-        "sha": "f3eaef68f5565411ad7c3313bb5fb6bbb32c7cea",
-        "short_sha": "f3eaef68f55",
-        "date": "2026-11-26T18:40:10+00:00",
-        "author": {
-          "name": "Jan",
-          "email": "jsteemann@users.noreply.github.com"
-        },
-        "summary": "SERVER-138782 Backfill change streams on demand for end-of-transaction lookback (#66515)"
-      },
-      "strategy_name": "huge_commit",
-      "result": {
-        "expression": "(num_of_files >= 100 or num_of_lines >= 5000 or num_of_dirs > 10)",
-        "evaluated_vars": {
-          "num_of_files": 42,
-          "num_of_lines": 9471,
-          "lines_added": 9253,
-          "lines_deleted": 218,
-          "num_of_dirs": 9
-        }
       }
     }
   ],
   "repo_url": "https://github.com/percona/percona-server-mongodb",
-  "generated_at": "2026-12-04 06:29:08",
+  "generated_at": "2026-12-04 09:22:11",
   "branch_name": "master",
   "display_name": "master"
 }
