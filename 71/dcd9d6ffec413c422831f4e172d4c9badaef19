@@ -1,0 +1,28 @@
+{
+  "merge_info": {
+    "target_branch": "master",
+    "target_branch_sha": "7ac4cdd01c6baa9e5dedf9c5d0d4eec4dc81df0a",
+    "merge_commit": "aa44ae4ece2c6e0372d31e4e39034128a0603877"
+  },
+  "mergai_version": "0.1.dev1+g9f8ddcccc",
+  "solutions": [
+    {
+      "type": "conflict_resolution",
+      "response": {
+        "summary": "Fix conflict resolution",
+        "resolved": {
+          "jstests/sharding/libs/last_lts_mongod_commands.js": "Resolved by human"
+        },
+        "unresolved": {},
+        "modified": {},
+        "review_notes": null
+      },
+      "author": {
+        "name": "Konstantin Trushin",
+        "email": "konstantin.trushin@percona.com",
+        "type": "human"
+      },
+      "commit_sha": "71dcd9d6ffec413c422831f4e172d4c9badaef19"
+    }
+  ]
+}
