@@ -1,0 +1,28 @@
+{
+  "merge_info": {
+    "target_branch": "master",
+    "target_branch_sha": "7ac4cdd01c6baa9e5dedf9c5d0d4eec4dc81df0a",
+    "merge_commit": "aa44ae4ece2c6e0372d31e4e39034128a0603877"
+  },
+  "mergai_version": "0.1.dev1+g9f8ddcccc",
+  "solutions": [
+    {
+      "type": "conflict_resolution",
+      "response": {
+        "summary": "Resolve conflicts for merge commit 'aa44ae4ece2' into master",
+        "resolved": {
+          "jstests/sharding/libs/last_lts_mongod_commands.js": "Resolved by human"
+        },
+        "unresolved": {},
+        "modified": {},
+        "review_notes": "Resolved the conflict in\njstests/sharding/libs/last_lts_mongod_commands.js. Upstream\n(SERVER-137394, 'after v9.1 branches out') shrank\ncommandsRemovedFromMongodSinceLastLTS down to only the v9.1 entries\nbecause the last-LTS baseline advanced to 9.0, purging every command\nremoved in <=9.0. I adopted upstream's reduced list and re-applied the\nsingle Percona-specific entry 'createBackup' (added by PSMDB-2291) on\ntop of it, so the Percona enhancement is preserved while the file\notherwise matches upstream.\n\nResolved:\n\tjstests/sharding/libs/last_lts_mongod_commands.js\n\nNote: commit created by mergai"
+      },
+      "author": {
+        "name": "psmdb-bot[bot]",
+        "email": "2942401+psmdb-bot[bot]@users.noreply.github.com",
+        "type": "human"
+      },
+      "commit_sha": "cc6e94edc49c36e4c6015cf4fec88912f8ac9bec"
+    }
+  ]
+}
