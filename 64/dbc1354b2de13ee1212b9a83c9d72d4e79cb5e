@@ -1,0 +1,223 @@
+{
+  "merge_info": {
+    "target_branch": "master",
+    "target_branch_sha": "7ac4cdd01c6baa9e5dedf9c5d0d4eec4dc81df0a",
+    "merge_commit": "aa44ae4ece2c6e0372d31e4e39034128a0603877"
+  },
+  "mergai_version": "0.1.dev1+g9f8ddcccc",
+  "conflict_context": {
+    "ours_commit": "7ac4cdd01c6baa9e5dedf9c5d0d4eec4dc81df0a",
+    "theirs_commit": "aa44ae4ece2c6e0372d31e4e39034128a0603877",
+    "base_commit": "eaf6c097de3f87f0a772bb98194754d1a26b9faa",
+    "files": [
+      "jstests/sharding/libs/last_lts_mongod_commands.js"
+    ],
+    "conflict_types": {
+      "jstests/sharding/libs/last_lts_mongod_commands.js": "both modified"
+    },
+    "diffs": {
+      "jstests/sharding/libs/last_lts_mongod_commands.js": "diff --cc jstests/sharding/libs/last_lts_mongod_commands.js\nindex 722130d140f,19e3387d59b..00000000000\n--- a/jstests/sharding/libs/last_lts_mongod_commands.js\n+++ b/jstests/sharding/libs/last_lts_mongod_commands.js\n@@@ -6,40 -6,1 +6,84 @@@ export const commandsRemovedFromMongodS\n++<<<<<<< HEAD\n +    \"_getAuditConfigGeneration\", // Removed in 8.1\n +    \"_configsvrRefineCollectionShardKey\",\n +    \"_shardsvrCommitToShardLocalCatalog\", // Removed in 8.2\n +    \"stageDebug\",\n +    \"_configsvrRemoveChunks\",\n +    \"_configsvrRemoveShardCommit\",\n +    \"_configsvrRepairShardedCollectionChunksHistory\", // Removed in 9.0\n +    \"_configsvrAddShardCoordinator\",\n +    \"_shardsvrChangePrimary\", // Removed in 9.0\n +    \"_shardsvrCommitIndexParticipant\",\n +    \"_shardsvrDropIndexCatalogEntryParticipant\",\n +    \"_shardsvrRegisterIndex\",\n +    \"_shardsvrUnregisterIndex\",\n +    \"_configsvrCommitIndex\",\n +    \"_configsvrDropIndexCatalogEntry\",\n +    \"startRecordingTraffic\",\n +    \"stopRecordingTraffic\",\n +    \"abortShardSplit\",\n +    \"captrunc\",\n +    \"commitShardSplit\",\n +    \"createBackup\", // Removed in 9.0\n +    \"donorAbortMigration\",\n +    \"donorForgetMigration\",\n +    \"donorStartMigration\",\n +    \"donorWaitForMigrationToCommit\",\n +    \"emptycapped\",\n +    \"forgetShardSplit\",\n +    \"recipientForgetMigration\",\n +    \"recipientSyncData\",\n +    \"recipientVoteImportedFiles\",\n +    \"configureBackgroundTask\",\n +    \"mergeChunks\",\n +    \"testCommandFeatureFlaggedOnLatestFCV\",\n +    \"testCommandFeatureFlaggedOnLatestFCV82\",\n +    \"testCommandFeatureFlaggedOnLatestFCV83\",\n +    \"getChangeStreamState\", // Removed in v8.3\n +    \"setChangeStreamState\", // Removed in v8.3\n +    \"_configsvrCleanupReshardCollection\",\n +    \"_shardsvrCleanupReshardCollection\",\n +    \"timeseriesCatalogBucketParamsChanged\", // Removed in 9.0\n++||||||| eaf6c097de3\n++    \"_getAuditConfigGeneration\", // Removed in 8.1\n++    \"_configsvrRefineCollectionShardKey\",\n++    \"_shardsvrCommitToShardLocalCatalog\", // Removed in 8.2\n++    \"stageDebug\",\n+ (... 33 more added lines...)\n++    \"_shardsvrCleanupReshardCollection\",\n++    \"timeseriesCatalogBucketParamsChanged\", // Removed in 9.0\n++=======\n+     \"testCommandFeatureFlaggedOnLatestFCV83\", // Renamed in 9.1\n++>>>>>>> aa44ae4ece2c6e0372d31e4e39034128a0603877"
+    },
+    "their_commits": {
+      "jstests/sharding/libs/last_lts_mongod_commands.js": [
+        "559eddf8624ef30cd0890115f98f980620cb3955"
+      ]
+    }
+  },
+  "merge_context": {
+    "merge_commit": "aa44ae4ece2c6e0372d31e4e39034128a0603877",
+    "merged_commits": [
+      "aa44ae4ece2c6e0372d31e4e39034128a0603877",
+      "95c79799a82c987812e95f1036f62f967106292a",
+      "f3eaef68f5565411ad7c3313bb5fb6bbb32c7cea",
+      "b5d75bbd2e51363fc6061f3bf141c595a1c325b6",
+      "e15d3323e45ea969793c3d77cf1d9e4b411bade1",
+      "7c27fb45b7a964ef2c80cd69fd86c4c7a529a51c",
+      "f1c15aa9d5074a41e9033b1d4c9bfc16ee810bd5",
+      "c1053750fe81c3b8236bfb7db83ee9b298ca5375",
+      "9f9bbd8f4100d877f978a1fa6e4d761ff8e21bca",
+      "10fa909026c923e79e31abc9bc188bb6d7ed62cf",
+      "0c578e6d0d61fbeaa2445c0eed6155ec77206dfd",
+      "a07f708602eb8ba96c941f8f8d2e41e8a00e1b36",
+      "1e02cd4da2de1ed725830e8cbe60948644941146",
+      "8ff41896d8a3a051247feb7469b712e24e087107",
+      "fc9c88c269095949ff581b7029ab04c963c72064",
+      "559eddf8624ef30cd0890115f98f980620cb3955",
+      "0b60bccbacb7ee2f94bc0a95bfd9d755509c40b9",
+      "dcb2a84f5b326580233405573341af887b5013a9"
+    ],
+    "important_files_modified": [],
+    "auto_merged": {
+      "strategy": "ort",
+      "files": [
+        "jstests/sharding/database_versioning_all_commands.js",
+        "jstests/sharding/libs/last_lts_mongod_commands.js",
+        "jstests/sharding/libs/mongos_api_params_util.js",
+        "src/mongo/db/BUILD.bazel",
+        "src/mongo/db/pipeline/BUILD.bazel",
+        "src/mongo/db/query/BUILD.bazel"
+      ]
+    }
+  },
+  "solutions": [
+    {
+      "type": "conflict_resolution",
+      "response": {
+        "summary": "Resolve conflicts for merge commit 'aa44ae4ece2' into master",
+        "resolved": {
+          "jstests/sharding/libs/last_lts_mongod_commands.js": "Resolved by human"
+        },
+        "unresolved": {},
+        "modified": {},
+        "review_notes": "Resolved the conflict in\njstests/sharding/libs/last_lts_mongod_commands.js. Upstream\n(SERVER-137394, 'after v9.1 branches out') shrank\ncommandsRemovedFromMongodSinceLastLTS down to only the v9.1 entries\nbecause the last-LTS baseline advanced to 9.0, purging every command\nremoved in <=9.0. I adopted upstream's reduced list and re-applied the\nsingle Percona-specific entry 'createBackup' (added by PSMDB-2291) on\ntop of it, so the Percona enhancement is preserved while the file\notherwise matches upstream.\n\nResolved:\n\tjstests/sharding/libs/last_lts_mongod_commands.js\n\nNote: commit created by mergai"
+      },
+      "author": {
+        "name": "psmdb-bot[bot]",
+        "email": "2942401+psmdb-bot[bot]@users.noreply.github.com",
+        "type": "human"
+      },
+      "commit_sha": "cc6e94edc49c36e4c6015cf4fec88912f8ac9bec"
+    },
+    {
+      "type": "conflict_resolution",
+      "response": {
+        "summary": "Fix conflict resolution",
+        "resolved": {
+          "jstests/sharding/libs/last_lts_mongod_commands.js": "Resolved by human"
+        },
+        "unresolved": {},
+        "modified": {},
+        "review_notes": null
+      },
+      "author": {
+        "name": "Konstantin Trushin",
+        "email": "konstantin.trushin@percona.com",
+        "type": "human"
+      },
+      "commit_sha": "71dcd9d6ffec413c422831f4e172d4c9badaef19"
+    }
+  ],
+  "merge_description": {
+    "status": "success",
+    "is_error": false,
+    "duration_ms": 28160,
+    "num_turns": 3,
+    "stop_reason": "end_turn",
+    "total_cost_usd": 0.166678,
+    "modelUsage": {
+      "claude-opus-4-8": {
+        "inputTokens": 6,
+        "outputTokens": 2023,
+        "cacheReadInputTokens": 44521,
+        "cacheCreationInputTokens": 15010,
+        "webSearchRequests": 0,
+        "costUSD": 0.166678,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 64000,
+        "thinkingTokens": 66,
+        "cacheCreationEphemeral5mInputTokens": 15010,
+        "cacheCreationEphemeral1hInputTokens": 0,
+        "canonicalModel": "claude-opus-4-8",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "stats": {
+      "models": {
+        "claude-opus-4-8": {
+          "tokens": {
+            "input": 6,
+            "output": 2023,
+            "cache_read": 44521,
+            "cache_creation": 15010
+          },
+          "cost_usd": 0.166678
+        }
+      }
+    },
+    "text_result": "I read the incoming diff (`eaf6c097de3 \u2192 aa44ae4ece2`) for each of the six auto-merged files and wrote the JSON response.\n\nSummary of what the merge introduces:\n- **Test command lists** \u2014 upstream drops `startRecordingTraffic`/`stopRecordingTraffic` (renamed to `startTrafficRecording`/`stopTrafficRecording`) and `getChangeStreamState`/`setChangeStreamState` (removed in v8.3) from `database_versioning_all_commands.js` and `mongos_api_params_util.js`, and rewrites the `commandsRemovedFromMongodSinceLastLTS` array in `last_lts_mongod_commands.js` (the one conflicted \"both modified\" file).\n- **Bazel files** \u2014 sampling CE source/dep swaps in `db/BUILD.bazel`, change-stream pipeline dep/test additions in `pipeline/BUILD.bazel`, and a `forced_join_method.cpp` source added to `query_knobs` in `query/BUILD.bazel`.\n\nNo Percona-specific lines appear in these diffs \u2014 all are upstream test-list and build-graph updates. The response has been written to the requested path.",
+    "response": {
+      "summary": "Upstream merge that updates sharding test command lists following the removal/rename of several server commands (notably startRecordingTraffic/stopRecordingTraffic renamed to startTrafficRecording/stopTrafficRecording, and getChangeStreamState/setChangeStreamState removed in v8.3), and adjusts several Bazel build files for query cost-estimation sampling, change-stream pipeline, and query_knobs targets.",
+      "auto_merged": {
+        "jstests/sharding/database_versioning_all_commands.js": "Removes four entries from the allTestCases map: the startRecordingTraffic and stopRecordingTraffic skip entries (now renamed to startTrafficRecording/stopTrafficRecording) and the getChangeStreamState and setChangeStreamState skip entries (commands removed in v8.3).",
+        "jstests/sharding/libs/last_lts_mongod_commands.js": "Rewrites the commandsRemovedFromMongodSinceLastLTS array: upstream removes the large block of previously-listed removed commands (e.g. _getAuditConfigGeneration, startRecordingTraffic, stopRecordingTraffic, getChangeStreamState, setChangeStreamState, mergeChunks, the various _configsvr/_shardsvr entries, etc.) and leaves only testCommandFeatureFlaggedOnLatestFCV83 (renamed in 9.1) plus the existing exportCollection/importCollection/voteCommitImportCollection (removed in 9.1) entries. This file was a merge conflict ('both modified'); the resolution keeps the HEAD list of removed commands merged with upstream's trailing 9.1 entries.",
+        "jstests/sharding/libs/mongos_api_params_util.js": "Removes the startRecordingTraffic and stopRecordingTraffic test-case entries (commands renamed to startTrafficRecording/stopTrafficRecording) from the MongosAPIParametersUtil command list.",
+        "src/mongo/db/BUILD.bazel": "In a mongo_cc_library, replaces the field_stats_loader.cpp source with ce/sampling:fetch_and_persist_sample_task.cpp, and adds two deps: ce/persistence:psame_queue and ce/persistence:psame_task.",
+        "src/mongo/db/pipeline/BUILD.bazel": "Adds the :change_stream_error_extra_info dep to a change-stream mongo_cc_library, and in change-stream unit tests adds the query_knob_configuration_test_util dep, the change_stream_topology_helpers_test.cpp source, and the :change_stream_topology_helpers dep.",
+        "src/mongo/db/query/BUILD.bazel": "Adds forced_join_method.cpp to the srcs of the query_knobs mongo_cc_library."
+      },
+      "review_notes": "The only conflicted file was jstests/sharding/libs/last_lts_mongod_commands.js (both modified). Upstream reduced the removed-commands list; verify the resolution preserves the HEAD-side list of removed commands together with upstream's 9.1 renames/removals. All other files auto-merged cleanly. No Percona-specific features appear in these diffs; all changes are upstream test-list and Bazel build-graph updates."
+    },
+    "session": {
+      "messages": [
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Write"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "I read the incoming diff (`eaf6c097de3 \u2192 aa44ae4ece2`) for each of the six auto-merged files and wrote the JSON response.\n\nSummary of what the merge introduces:\n- **Test command lists** \u2014 upstream drops `startRecordingTraffic`/`stopRecordingTraffic` (renamed to `startTrafficRecording`/`stopTrafficRecording`) and `getChangeStreamState`/`setChangeStreamState` (removed in v8.3) from `database_versioning_all_commands.js` and `mongos_api_params_util.js`, and rewrites the `commandsRemovedFromMongodSinceLastLTS` array in `last_lts_mongod_commands.js` (the one conflicted \"both modified\" file).\n- **Bazel files** \u2014 sampling CE source/dep swaps in `db/BUILD.bazel`, change-stream pipeline dep/test additions in `pipeline/BUILD.bazel`, and a `forced_join_method.cpp` source added to `query_knobs` in `query/BUILD.bazel`.\n\nNo Percona-specific lines appear in these diffs \u2014 all are upstream test-list and build-graph updates. The response has been written to the requested path."
+          ],
+          "tools_used": []
+        }
+      ],
+      "metadata": {
+        "lastPrompt": "Read @/home/runner/work/percona-server-mongodb/percona-server-mongodb/.cache/mergai/prompt_20261204_051113_322098.md and write your JSON response to @/home/runner/work/percona-server-mongodb/percona-s\u2026"
+      }
+    },
+    "agent_info": {
+      "agent_type": "claude_cli",
+      "version": "2.1.336 (Claude Code)"
+    }
+  },
+  "merge_pick": {
+    "type": "ai",
+    "sha": "aa44ae4ece2c6e0372d31e4e39034128a0603877",
+    "short_sha": "aa44ae4ece2",
+    "strategy": null,
+    "summary": "The WiredTiger vendoring import is an ideal merge boundary: it is a well-isolated, auto-generated third-party import that rarely depends on the commits after it and is easy to validate post-merge. Picking it takes the whole 18-commit window as one coherent batch (reasonable given the window caps below the ~50 target). This keeps the two related endOfTransaction commits together - the huge SERVER-138782 change-streams backfill (f3eaef68) and its edge-case test follow-up SERVER-140352 (95c79799), both by Jan - instead of splitting that coherent unit across merges. The lone auto-revert (0b60bccb) has no in-range original, so including it is harmless. Although it is the newest candidate, the WiredTiger import is itself a clean, self-contained boundary, so stopping here does not leave the fork mid-stream.",
+    "run_url": "https://github.com/percona/percona-server-mongodb/actions/runs/47271530586"
+  },
+  "note_index": [
+    {
+      "sha": "64dbc1354b2de13ee1212b9a83c9d72d4e79cb5e",
+      "fields": [
+        "conflict_context",
+        "merge_context",
+        "solutions[0]",
+        "solutions[1]",
+        "merge_description",
+        "merge_pick",
+        "squashed_commits"
+      ]
+    }
+  ],
+  "squashed_commits": [
+    {
+      "sha": "6bb5a055da2f2d231fab99ce0082719232b22a07",
+      "message": "Merge commit 'aa44ae4ece2' into master"
+    },
+    {
+      "sha": "cc6e94edc49c36e4c6015cf4fec88912f8ac9bec",
+      "message": "Resolve conflicts for merge commit 'aa44ae4ece2' into master"
+    },
+    {
+      "sha": "71dcd9d6ffec413c422831f4e172d4c9badaef19",
+      "message": "Fix conflict resolution"
+    }
+  ]
+}
