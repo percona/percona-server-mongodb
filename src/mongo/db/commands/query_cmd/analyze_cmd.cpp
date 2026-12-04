@@ -33,6 +33,7 @@
 #include "mongo/db/query/compiler/ce/field_stats/field_stats_builder.h"
 #include "mongo/db/query/compiler/ce/field_stats/field_stats_gen.h"
 #include "mongo/db/query/compiler/ce/persistence/persistent_stats_config_gen.h"
+#include "mongo/db/query/compiler/ce/persistence/psame_queue.h"
 #include "mongo/db/query/compiler/ce/sampling/on_the_fly_sample_loader.h"
 #include "mongo/db/query/compiler/ce/sampling/sample_manager.h"
 #include "mongo/db/query/compiler/stats/ce_histogram.h"
@@ -294,6 +295,8 @@ void persistFieldStatsDocuments(OperationContext* opCtx,
     DBDirectClient client(opCtx);
     BSONObj reply;
     client.runCommand(statsNss.dbName(), request.toBSON(), reply);
+    // Some documents may have been replaced even if the command reports an error.
+    stats::StatsCatalog::get(opCtx).invalidateFieldStats(collUuid);
     uassertStatusOK(getStatusFromWriteCommandReply(reply));
 }
 
@@ -352,7 +355,8 @@ void runSampleMode(OperationContext* opCtx, const NamespaceString& nss) {
     // TODO SERVER-127210: Investigate if this is the right yield policy to ensure we sample
     // from a consistent snapshot.
     ce::SampleManager sampleManager(PlanYieldPolicy::YieldPolicy::INTERRUPT_ONLY,
-                                    nullptr /*customerQueryExpCtx*/);
+                                    nullptr /*customerQueryExpCtx*/,
+                                    PSAMEQueue::get(opCtx->getServiceContext()));
     const auto summary = uassertStatusOK(sampleManager.refresh(opCtx, spec));
     recordPersistedSampleMetrics(summary);
 

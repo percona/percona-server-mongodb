@@ -16,6 +16,7 @@
 #include "mongo/db/query/compiler/type_system/expression_typing.h"
 #include "mongo/db/query/compiler/type_system/matcher_typing.h"
 #include "mongo/db/query/query_feature_flags_gen.h"
+#include "mongo/util/assert_util.h"
 #include "mongo/util/dynamic_bitset.h"
 #include "mongo/util/string_map.h"
 
@@ -919,10 +920,13 @@ public:
     /**
      * Returns the subpipeline graph when resolving the suffix preserves the value of the full path.
      *
-     * Unlike getSubpipelineForPath(), returns nullptr when a prefix can traverse an array or an
-     * embedding can be missing from the enclosing document.
+     * Unlike getSubpipelineForPath(), returns nullptr when a prefix can traverse an array.
+     * The output parameter 'canBeMissing' is set to true if the path can be missing like with
+     * preserveNullAndEmptyArrays.
      */
-    const DependencyGraph* getSubpipelineForValuePreservingPath(const PathMatch& match) const {
+    const DependencyGraph* getSubpipelineForValuePreservingPath(const PathMatch& match,
+                                                                bool& canBeMissing) const {
+        canBeMissing = false;
         if (match.field.type != FieldMatchType::kShadowed) {
             return nullptr;
         }
@@ -935,11 +939,25 @@ public:
         const ScopeId declaringScopeId = _fields[fieldId].declaringScope;
         const StageId declaringStageId = _scopes[declaringScopeId].stage;
         const auto* subpipeline = _stages[declaringStageId].subpipeline;
-        if (!subpipeline || subpipeline->embeddedOutputCanBeMissing) {
+        if (!subpipeline) {
             return nullptr;
         }
 
-        return getSubpipelineForPath(declaringStageId, match.parsedPath);
+        const auto* graph = getSubpipelineForPath(declaringStageId, match.parsedPath);
+        canBeMissing = graph && subpipeline->embeddedOutputCanBeMissing;
+        return graph;
+    }
+
+    /**
+     * Returns the subpipeline graph when resolving the suffix preserves the value of the full path.
+     *
+     * Unlike getSubpipelineForPath(), returns nullptr when a prefix can traverse an array or an
+     * embedding can be missing from the enclosing document.
+     */
+    const DependencyGraph* getSubpipelineForValuePreservingPath(const PathMatch& match) const {
+        bool canBeMissing = false;
+        const auto* graph = getSubpipelineForValuePreservingPath(match, canBeMissing);
+        return canBeMissing ? nullptr : graph;
     }
 
     FieldOrigin resolveFieldOrigin(const DocumentSource* ds, PathRef path) const {
@@ -1179,14 +1197,16 @@ private:
         const auto pathType = getType(match);
         const bool canBeArray = canPathBeArray(match);
         const bool typeCanBeArray = pathType.hasType(BSONType::array);
-        LOGV2_ERROR(13796302,
-                    "Checking type and arrayness consistency",
-                    "ns"_attr = _mainNss,
-                    "path"_attr = match.path,
-                    "pathType"_attr = pathType.toDebugString(),
-                    "canPathBeArray"_attr = canBeArray,
-                    "typeCanBeArray"_attr = typeCanBeArray);
-        tassert(13796303, "Type and arrayness disagree on arrays", canBeArray == typeCanBeArray);
+        if (canBeArray != typeCanBeArray) {
+            LOGV2_ERROR(13796302,
+                        "Checking type and arrayness consistency",
+                        "ns"_attr = _mainNss,
+                        "path"_attr = match.path,
+                        "pathType"_attr = pathType.toDebugString(),
+                        "canPathBeArray"_attr = canBeArray,
+                        "typeCanBeArray"_attr = typeCanBeArray);
+            tasserted(13796303, "Type and arrayness disagree on arrays");
+        }
     }
 
     bool canPathBeArray(const PathMatch& match) const {
@@ -1396,14 +1416,17 @@ private:
             case FieldMatchType::kExact:
                 fieldType = getFieldTypeFromMetadata(pathMatch.field.fieldId);
                 break;
-            case FieldMatchType::kShadowed:
+            case FieldMatchType::kShadowed: {
                 fieldType = getFieldTypeFromMetadata(pathMatch.field.fieldId);
-                if (auto* subGraph = getSubpipelineForValuePreservingPath(pathMatch)) {
-                    fieldType =
-                        intersectType(std::move(fieldType),
-                                      subGraph->_impl->getDocumentType(
-                                          subGraph->_impl->lookupPath(nullptr, pathMatch.suffix()),
-                                          arraynessOnly));
+                bool canBeMissing = false;
+                if (auto* subGraph =
+                        getSubpipelineForValuePreservingPath(pathMatch, canBeMissing)) {
+                    auto embeddedType = subGraph->_impl->getDocumentType(
+                        subGraph->_impl->lookupPath(nullptr, pathMatch.suffix()), arraynessOnly);
+                    if (canBeMissing) {
+                        embeddedType = unionType(std::move(embeddedType), Type::missing());
+                    }
+                    fieldType = intersectType(std::move(fieldType), std::move(embeddedType));
                 }
                 if (auto* alias = getCollectionAlias(pathMatch.field.fieldId)) {
                     const auto aliasPath = buildDottedPath(*alias);
@@ -1422,6 +1445,7 @@ private:
                                       unionType(std::move(aliasPathType), Type::anyArray()));
                 }
                 break;
+            }
             case FieldMatchType::kMissing:
                 fieldType = getFieldTypeFromMetadata(pathMatch.field.fieldId);
                 break;
@@ -1629,6 +1653,8 @@ private:
 
         /// The full path that is being declared or included from the root.
         ParsedPathView fullPath;
+        /// The policy for modifying the non-leaf components of the path.
+        ModifiedPrefixPolicy prefixPolicy;
         /// The scope being built.
         ScopeId scope;
         /// The number of levels descended on the full path.
@@ -1659,9 +1685,7 @@ private:
      * An array-preserving modification such as '{$project: {"a.b": "$x"}}' traverses 'a'
      * element-wise, so 'a' keeps its prior arrayness even though the new root is otherwise empty.
      */
-    FieldId declareField(DeclarationCursor cursor,
-                         ModifiedPrefixPolicy prefixPolicy,
-                         FieldMetadata metadata = {}) {
+    FieldId declareField(DeclarationCursor cursor, FieldMetadata metadata = {}) {
         const ParsedPathView path = cursor.remainingPath();
         const ScopeId scope = cursor.scope;
         // Declaring 'a' should create field 'a' and exit.
@@ -1685,8 +1709,7 @@ private:
         // an exhaustive scope (the kMissing check), we preserve the metadata of the parent scope's
         // base field. This is the case of {$project: {'a.b': 1}} where we keep 'a's arrayness but
         // not its fields.
-        bool redeclaresBaseInExhaustiveScope =
-            prefixPolicy == ModifiedPrefixPolicy::kPreserveArrays &&
+        bool redeclaresBaseInExhaustiveScope = preservesPrefixArrays(cursor.prefixPolicy) &&
             existingBaseFieldType == FieldMatchType::kMissing &&
             _scopes[scope].exhaustiveScope == scope && priorBaseField &&
             priorBaseFieldType != FieldMatchType::kShadowed;
@@ -1729,7 +1752,7 @@ private:
 
             auto [exhaustiveEmbeddedScope, parentEmbeddedScope] =
                 resolveNewBaseFieldScopes(scope,
-                                          prefixPolicy,
+                                          cursor.prefixPolicy,
                                           {existingBaseField, existingBaseFieldType},
                                           embeddedScope,
                                           cursor.pathToCursor());
@@ -1741,7 +1764,7 @@ private:
             declareScope(_scopes[scope].stage, exhaustiveEmbeddedScope, parentEmbeddedScope);
             _scopes[scope].fields[basePath.front()] = newBaseField;
             populateBaseFieldMetadata(newBaseField, cursor.pathToCursor());
-            if (prefixPolicy == ModifiedPrefixPolicy::kEnsureObjects) {
+            if (cursor.prefixPolicy == ModifiedPrefixPolicy::kEnsureObjects) {
                 // The modification modifies 'a' to a plain object, so 'a' is no longer an array.
                 _fields[newBaseField].metadata.canFieldBeArray = false;
             }
@@ -1751,10 +1774,10 @@ private:
         auto embeddedField = declareField(
             DeclarationCursor{
                 cursor.fullPath,
+                cursor.prefixPolicy,
                 _fields[newBaseField].embeddedScope,
                 cursor.depth + 1,
             },
-            prefixPolicy,
             metadata);
         _fields[newBaseField].dependencies.insert(embeddedField);
         return newBaseField;
@@ -1798,14 +1821,16 @@ private:
 
         // The prior embedded scope (sibling subfields) is only safe to inherit when the base
         // field's existing contents are guaranteed to survive the modification:
-        //   - kPreserveArrays
+        //   - array-preserving policies
         //   - kEnsureObjects + non-array base
         bool isParentEmbeddedScopePreserved = [&]() {
             if (!canInheritFieldsFromBase) {
                 return false;
             }
             switch (prefixPolicy) {
-                case ModifiedPrefixPolicy::kPreserveArrays:
+                case ModifiedPrefixPolicy::kPreserveArraysAndScalars:
+                case ModifiedPrefixPolicy::kPreserveArraysAndOmitScalars:
+                case ModifiedPrefixPolicy::kPreserveArraysAndCreateObjects:
                     return true;
                 case ModifiedPrefixPolicy::kEnsureObjects: {
                     bool prefixCanBeArray;
@@ -1901,9 +1926,7 @@ private:
                 const auto* ds = getDeclaringDocumentSource(scope);
                 metadata.canFieldBeArray = canPathBeArray(ds, buildDottedPath(cursor.fullPath));
             }
-            declareField(DeclarationCursor{cursor.fullPath, scope, cursor.depth},
-                         ModifiedPrefixPolicy::kPreserveArrays,
-                         metadata);
+            declareField(cursor, metadata);
             const FieldId leafFieldId = lastDeclaredField();
             _fields[leafFieldId].dependencies.insert(priorBaseField);
             if (constant) {
@@ -1923,23 +1946,25 @@ private:
                 tassert(
                     11936307, "Already exists", _fields[existingBaseField].declaringScope == scope);
                 // 'a' is already defined in the current scope.
-                includeField(DeclarationCursor{
-                    cursor.fullPath, _fields[existingBaseField].embeddedScope, cursor.depth + 1});
+                includeField(DeclarationCursor{cursor.fullPath,
+                                               cursor.prefixPolicy,
+                                               _fields[existingBaseField].embeddedScope,
+                                               cursor.depth + 1});
                 break;
             case FieldMatchType::kShadowed:
             case FieldMatchType::kMissing:
             case FieldMatchType::kBaseDocument:
                 // 'a' is not included in the current scope, so we need to declare it then include
                 // 'b'.
-                FieldId newBaseField =
-                    declareField(DeclarationCursor{cursor.pathToCursor(), scope, cursor.depth},
-                                 ModifiedPrefixPolicy::kPreserveArrays);
+                FieldId newBaseField = declareField(DeclarationCursor{
+                    cursor.pathToCursor(), cursor.prefixPolicy, scope, cursor.depth});
                 _fields[newBaseField].dependencies.insert(priorBaseField);
                 ScopeId newEmbeddedScope = _scopes.getNextId();
                 declareScope(_scopes[scope].stage, newEmbeddedScope, ScopeId::none());
                 _fields[newBaseField].embeddedScope = newEmbeddedScope;
                 populateBaseFieldMetadata(newBaseField, cursor.pathToCursor());
-                includeField({cursor.fullPath, newEmbeddedScope, cursor.depth + 1});
+                includeField(
+                    {cursor.fullPath, cursor.prefixPolicy, newEmbeddedScope, cursor.depth + 1});
                 break;
         }
     }
@@ -2252,7 +2277,13 @@ private:
                 [&](const PreservePath& p) {
                     tassert(11996202, "Expected operation before PreservePath", hasDeclaredScope);
                     auto parsedPath = internPath(p.getPath());
-                    includeField(DeclarationCursor{parsedPath, scopeId});
+                    auto policy = p.getPrefixPolicy();
+                    // PreservePath was originally only used by {$project: {a: 1}}, which is
+                    // kPreserveArraysAndOmitScalars. As such the code is not tested with any other
+                    // policy, so keep a debug check to remind us to test the code. Not a tassert
+                    // since it is not explicitly incorrect.
+                    dassert(policy == ModifiedPrefixPolicy::kPreserveArraysAndOmitScalars);
+                    includeField(DeclarationCursor{parsedPath, policy, scopeId});
                 },
                 [&](const ModifyPath& p) {
                     maybeDeclareInheritedScope();
@@ -2278,8 +2309,8 @@ private:
                                         "expression"_attr = redact(expr->serialize().toString()));
                         }
                     }
-                    declareField(
-                        DeclarationCursor{parsedPath, scopeId}, p.getPrefixPolicy(), metadata);
+                    declareField(DeclarationCursor{parsedPath, p.getPrefixPolicy(), scopeId},
+                                 metadata);
                     const FieldId leafFieldId = lastDeclaredField();
                     if (expr) {
                         processExpressionDependencies(
@@ -2368,17 +2399,14 @@ private:
                     // `setType()`.
                     metadata.canFieldBeArray = canPathBeArrayFromFieldMetadata(oldPathMatch);
 
-                    // Each rename modifies the new field and depends on the previous field. When
-                    // the rename traverses the new path's prefix as an array (e.g. a dotted
-                    // computed projection like '{$project: {"a.b": "$x"}}'), the prefix keeps its
-                    // prior arrayness, recovered from the parent scope. When the rename instead
-                    // *constructs* the prefix (e.g. a $group compound key '{_id: {a: "$x"}}'), it
-                    // reports no array traversals on the new path, so the prefix becomes a plain
-                    // object (kEnsureObjects) and must not inherit the previous stage's arrayness.
-                    const ModifiedPrefixPolicy prefixPolicy = p.getNewPathMaxArrayTraversals() > 0
-                        ? ModifiedPrefixPolicy::kPreserveArrays
-                        : ModifiedPrefixPolicy::kEnsureObjects;
-                    declareField(DeclarationCursor{parsedNewPath, scopeId}, prefixPolicy, metadata);
+                    auto policy = p.getPrefixPolicy();
+                    tassert(13925801,
+                            "RenamePath only makes sense to be specified with a policy which "
+                            "ensures the new path exists",
+                            policy == ModifiedPrefixPolicy::kPreserveArraysAndCreateObjects ||
+                                policy == ModifiedPrefixPolicy::kEnsureObjects);
+                    // Each rename modifies the new field and depends on the previous field.
+                    declareField(DeclarationCursor{parsedNewPath, policy, scopeId}, metadata);
                     const FieldId leafFieldId = lastDeclaredField();
                     dassert(lookupField(scopeId, parsedNewPath).fieldId == leafFieldId);
                     _fields[leafFieldId].dependencies.insert(oldPathField);

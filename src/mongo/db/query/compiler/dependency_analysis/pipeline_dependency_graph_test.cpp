@@ -3399,8 +3399,6 @@ TEST_F(PipelineDependencyGraphTest, GetConstantFromSubPipelineWithoutUnwind) {
 }
 
 TEST_F(PipelineDependencyGraphTest, GetConstantFromSubPipelineWithPreservedEmptyResult) {
-    // Type inference rejects the preserveNullAndEmptyArrays.
-    auto verifyGuard = suppressTypeAndArraynessConsistencyVerification();
     // With preserveNullAndEmptyArrays, we can have a missing field here (normally we just don't
     // produce anything past the $unwind).'docs.b_ssn' may not be 42 after the $unwind.
     setOptimizedPipeline(R"([
@@ -4396,8 +4394,6 @@ TEST_F(PipelineDependencyGraphTest, GetTypeFromSubPipelineWithOuterMatch) {
 TEST_F(PipelineDependencyGraphTest, GetTypeFromSubPipelineWithPreservedEmptyResult) {
     // With preserveNullAndEmptyArrays, we can have a missing field here (normally we just don't
     // produce anything past the $unwind). 'docs.b_ssn' may not be 'number'.
-    // Type inference rejects the preserveNullAndEmptyArrays.
-    auto verifyGuard = suppressTypeAndArraynessConsistencyVerification();
     setOptimizedPipeline(R"([
         {$lookup: {
             from: "coll_b",
@@ -4416,7 +4412,7 @@ TEST_F(PipelineDependencyGraphTest, GetTypeFromSubPipelineWithPreservedEmptyResu
         ASSERT_EQ(subGraph->getType_forTest(nullptr, "b_ssn").toDebugString(), "number");
 
         const auto type = graph->getType_forTest(nullptr, "docs.b_ssn");
-        ASSERT_EQ(type.toDebugString(), "any");
+        ASSERT_EQ(type.toDebugString(), "missing|number");
     });
 }
 
@@ -4666,6 +4662,20 @@ TEST_F(PipelineDependencyGraphTest, GetTypeSkipsPredicatesOnUnrelatedPaths) {
         ASSERT_EQ(graph->getType_forTest(nullptr, "x").toDebugString(),
                   "{y: ~missing, ...}|array(S)");
         ASSERT_EQ(graph->getType_forTest(nullptr, "x.y").toDebugString(), "~missing");
+        ASSERT_EQ(graph->getType_forTest(nullptr, "z").toDebugString(), "never");
+    });
+}
+
+TEST_F(PipelineDependencyGraphTest, GetTypeSkipsExprPredicatesOnUnrelatedPaths) {
+    setPipeline(R"([
+        {$match: {$expr: {$and: [{$eq: ['$x.y', 1]}, {$eq: ['$z', 1]}]}}},
+        {$match: {$expr: {$eq: ['$z', 'str']}}}
+    ])");
+    runTest([&] {
+        // There is a contradiction on 'z', which we shouldn't detect if we're only interested in
+        // the type of 'x'.
+        ASSERT_EQ(graph->getType_forTest(nullptr, "x").toDebugString(), "{y: number(S), ...}");
+        ASSERT_FALSE(graph->canPathBeArray(nullptr, "x"));
         ASSERT_EQ(graph->getType_forTest(nullptr, "z").toDebugString(), "never");
     });
 }
