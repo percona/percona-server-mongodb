@@ -36,12 +36,22 @@ import {
     advanceClusterTime,
     assertChangeStreamEventEq,
     collectUntilSentinel,
+    isShowEndOfTransactionChangeStreamOptionAvailable,
     itWhenEndOfTransactionIsUsable,
     startCommitSpanTransaction,
     withChangeStreamTest,
     withSession,
 } from "jstests/libs/query/change_stream_util.js";
 import {ShardingTest} from "jstests/libs/shardingtest.js";
+
+// Skip before starting the cluster in configurations that cannot run this test: implicit v1 change
+// streams (the 'showEndOfTransaction' option needs the v2 reader) and multiversion suites (the
+// option does not exist on every binary). Whether the feature flag is enabled on all nodes can
+// only be checked once the cluster is up; see the 'isEndOfTransactionUsable' check below.
+if (TestData.implicitChangeStreamV1 || !isShowEndOfTransactionChangeStreamOptionAvailable()) {
+    jsTest.log.info("Skipping test as endOfTransaction change events are not usable");
+    quit();
+}
 
 describe("endOfTransaction backfill kickback", function () {
     const dbA = jsTestName() + "_a"; // pinned to shard0
@@ -1115,18 +1125,26 @@ describe("endOfTransaction backfill kickback", function () {
                     release();
 
                     // Both rebuilds must succeed, so the stream delivers the transactions' events
-                    // instead of failing with a parse error. assert.soon bounds the wait; a getMore
-                    // that returns no events is retried.
+                    // instead of failing with a parse error. Drive the getMores through the fixture
+                    // so its resume-token checks ('updateResumeToken') run across the rebuilds;
+                    // assert.soon bounds the wait and a getMore that returns no events is retried.
+                    // Record each delivered event's resume token, so the rebuilds can be checked for
+                    // re-delivery.
+                    const deliveredTokens = [];
+                    const recordBatch = (cur) => {
+                        const batch = cur.nextBatch === undefined ? cur.firstBatch : cur.nextBatch;
+                        for (const ev of batch) {
+                            deliveredTokens.push(ev._id);
+                        }
+                    };
+                    recordBatch(cursor);
+
                     let observed = 0;
                     assert.soon(
                         () => {
-                            const res = mongos.getDB("admin").runCommand({
-                                getMore: cursor.id,
-                                collection: getMoreColl,
-                                batchSize: 1,
-                            });
-                            assert(res.ok === 1, "getMore failed during a backfill rebuild", {res});
-                            observed += res.cursor.nextBatch.length;
+                            cursor = cst.getNextBatch(cursor);
+                            recordBatch(cursor);
+                            observed += cursor.nextBatch.length;
                             return observed >= 2;
                         },
                         () => "the stream did not deliver the backfilled events",
@@ -1135,6 +1153,22 @@ describe("endOfTransaction backfill kickback", function () {
                         undefined,
                         {observed},
                     );
+
+                    // The two rebuilds keep the consumer's resume position while re-scanning from the
+                    // commit floors, so an event the consumer already received must not be delivered
+                    // again. The fixture's monotonicity check covers a regressed resume position; this
+                    // covers a re-delivered event whose resume token is unchanged, which that check
+                    // permits. Each event carries its resume token in its '_id' field.
+                    const seenTokens = new Set();
+                    for (const token of deliveredTokens) {
+                        const key = tojson(token);
+                        assert(
+                            !seenTokens.has(key),
+                            "an event was re-delivered across the rebuilds",
+                            {token, deliveredTokens},
+                        );
+                        seenTokens.add(key);
+                    }
                 },
             );
         },
