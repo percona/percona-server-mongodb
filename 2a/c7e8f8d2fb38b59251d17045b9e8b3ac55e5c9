@@ -1,0 +1,166 @@
+{
+  "merge_info": {
+    "target_branch": "master",
+    "target_branch_sha": "64dbc1354b2de13ee1212b9a83c9d72d4e79cb5e",
+    "merge_commit": "86b27d5e08f378dcc8d52883095136eaea5e7e9e"
+  },
+  "mergai_version": "0.1.dev1+g9f8ddcccc",
+  "merge_context": {
+    "merge_commit": "86b27d5e08f378dcc8d52883095136eaea5e7e9e",
+    "merged_commits": [
+      "86b27d5e08f378dcc8d52883095136eaea5e7e9e",
+      "297b0b9cdd7d9e86a765014b2b58c013cc1d3b3a",
+      "1513f963b462616096329a6725d4eac67d66e21b",
+      "a8b26d890d0b03846209570ea2b9e25bd813007e",
+      "7906997ab14faedd159cef8b8f4a9f626726e096",
+      "442c644d4df62640e733217a1151d8f45bca3638",
+      "e61320f28c511be7d698b3beb0d858ba4e844e3d",
+      "32a514c5c18c2f054388f5fdad74d79224bba14a",
+      "94cbcda3ea91387bdefdb86584307c11426c2455",
+      "696e0eb6e1491747f419a9e79fcde1f6ee2d17f8",
+      "5427bf2ab23c6a334685973d867369d86355c83e"
+    ],
+    "important_files_modified": [
+      "src/mongo/db/storage/storage_engine.h",
+      "src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine.cpp"
+    ],
+    "auto_merged": {
+      "strategy": "ort",
+      "files": [
+        "src/mongo/db/storage/kv/kv_engine.h",
+        "src/mongo/db/storage/storage_engine.h",
+        "src/mongo/db/storage/storage_engine_impl.cpp",
+        "src/mongo/db/storage/storage_engine_impl.h",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine.cpp",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine.h"
+      ]
+    }
+  },
+  "merge_description": {
+    "status": "success",
+    "is_error": false,
+    "duration_ms": 30166,
+    "num_turns": 4,
+    "stop_reason": "end_turn",
+    "total_cost_usd": 0.16234775,
+    "modelUsage": {
+      "claude-opus-4-8": {
+        "inputTokens": 8,
+        "outputTokens": 2342,
+        "cacheReadInputTokens": 54928,
+        "cacheCreationInputTokens": 12207,
+        "webSearchRequests": 0,
+        "costUSD": 0.16234775,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 64000,
+        "thinkingTokens": 113,
+        "cacheCreationEphemeral5mInputTokens": 12207,
+        "cacheCreationEphemeral1hInputTokens": 0,
+        "canonicalModel": "claude-opus-4-8",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "stats": {
+      "models": {
+        "claude-opus-4-8": {
+          "tokens": {
+            "input": 8,
+            "output": 2342,
+            "cache_read": 54928,
+            "cache_creation": 12207
+          },
+          "cost_usd": 0.16234775
+        }
+      }
+    },
+    "text_result": "I've analyzed the `diff base \u2192 merge commit` diff for all six auto-merged files and written the JSON response.\n\nThe merge is a single cohesive upstream change: adding a `uint64_t checkpointLsn` parameter to `setRecoveryCheckpointMetadata()` across the storage engine interface hierarchy (`kv_engine.h` base, `storage_engine.h` pure-virtual, `storage_engine_impl.{h,cpp}` wrapper, `wiredtiger_kv_engine.{h,cpp}` implementation). The only functional use is in the WiredTiger implementation, where the new LSN is added to the `disaggregated` reconfigure config string as `checkpoint_lsn={}`. Everything else is signature plumbing plus an expanded doc comment. No conflicts and no Percona-specific code appeared in these diffs.",
+    "response": {
+      "summary": "Upstream adds a new `uint64_t checkpointLsn` parameter to the `setRecoveryCheckpointMetadata()` method throughout the storage engine interface hierarchy. The LSN identifies the recovery checkpoint so an abandoned checkpoint can be bounded by the last completed one. In the WiredTiger implementation the new LSN is threaded into the `disaggregated` reconfigure config string. These are signature/plumbing changes with no behavioral change beyond passing the additional argument through to WiredTiger.",
+      "auto_merged": {
+        "src/mongo/db/storage/kv/kv_engine.h": "The virtual `setRecoveryCheckpointMetadata(std::string_view checkpointMetadata)` gains a second parameter `uint64_t checkpointLsn`. The default implementation body is unchanged (still returns `Status::OK()`).",
+        "src/mongo/db/storage/storage_engine.h": "The pure-virtual `setRecoveryCheckpointMetadata` gains a `uint64_t checkpointLsn` parameter. The doc comment is expanded to note the LSN identifies the checkpoint so an abandoned checkpoint can be bounded by the last completed one.",
+        "src/mongo/db/storage/storage_engine_impl.cpp": "`StorageEngineImpl::setRecoveryCheckpointMetadata` takes the new `uint64_t checkpointLsn` parameter and forwards it to `_engine->setRecoveryCheckpointMetadata(checkpointMetadata, checkpointLsn)`.",
+        "src/mongo/db/storage/storage_engine_impl.h": "The override declaration of `setRecoveryCheckpointMetadata` is updated to include the `uint64_t checkpointLsn` parameter.",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine.cpp": "`WiredTigerKVEngine::setRecoveryCheckpointMetadata` takes the new `uint64_t checkpointLsn` parameter. The reconfigure config string now includes `checkpoint_lsn={}` alongside `checkpoint_meta`, i.e. `disaggregated=(checkpoint_meta=\"{}\",checkpoint_lsn={})`, formatted with both `checkpointMetadata` and `checkpointLsn`. The existing `WTSetRecoveryCheckpointMetadataEBUSY` failpoint check and EBUSY retry logic are unchanged.",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine.h": "The `final` override declaration of `setRecoveryCheckpointMetadata` is updated to include the `uint64_t checkpointLsn` parameter."
+      },
+      "review_notes": "All six changes are the same cohesive signature change (adding `uint64_t checkpointLsn`) propagated through the interface, its impl wrapper, and the WiredTiger implementation, plus the one functional use in the WiredTiger reconfigure config string. The merge was auto-merged by the ort strategy with no conflicts; no Percona-specific code appears in these diffs. Verify any additional callers or subclasses of `setRecoveryCheckpointMetadata` outside this changeset were updated to pass the new argument."
+    },
+    "session": {
+      "messages": [
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "I'll analyze the diff for each file in the changeset using the authoritative diff base."
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "I'll read the full diff for each file."
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "The diff is clear and self-consistent across all six files. Let me write the response."
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Write"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "I've analyzed the `diff base \u2192 merge commit` diff for all six auto-merged files and written the JSON response.\n\nThe merge is a single cohesive upstream change: adding a `uint64_t checkpointLsn` parameter to `setRecoveryCheckpointMetadata()` across the storage engine interface hierarchy (`kv_engine.h` base, `storage_engine.h` pure-virtual, `storage_engine_impl.{h,cpp}` wrapper, `wiredtiger_kv_engine.{h,cpp}` implementation). The only functional use is in the WiredTiger implementation, where the new LSN is added to the `disaggregated` reconfigure config string as `checkpoint_lsn={}`. Everything else is signature plumbing plus an expanded doc comment. No conflicts and no Percona-specific code appeared in these diffs."
+          ],
+          "tools_used": []
+        }
+      ],
+      "metadata": {
+        "lastPrompt": "Read @/home/runner/work/percona-server-mongodb/percona-server-mongodb/.cache/mergai/prompt_20261205_050958_501565.md and write your JSON response to @/home/runner/work/percona-server-mongodb/percona-s\u2026"
+      }
+    },
+    "agent_info": {
+      "agent_type": "claude_cli",
+      "version": "2.1.337 (Claude Code)"
+    }
+  },
+  "merge_pick": {
+    "type": "ai",
+    "sha": "86b27d5e08f378dcc8d52883095136eaea5e7e9e",
+    "short_sha": "86b27d5e08f",
+    "strategy": null,
+    "summary": "The entire window is only 11 commits and every one is already ~8 days old (all dated 2026-11-27, today is 2026-12-05), so the 'stop short of unsettled commits' concern does not apply - any upstream reverts/fixups would have landed by now. The gate is open (force:important_files), and taking the whole window keeps total divergence (11 commits, 89 files) well within a comfortable single batch. The newest candidate, SERVER-137643 'Add PathView class', is itself an excellent merge boundary: it adds a brand-new class across 3 files with 409 additions and 0 deletions, a self-contained, isolated change that depends on nothing after it and is easy to validate post-merge. Cutting here avoids leaving a trivially small remainder and does not split any coherent unit of work.",
+    "run_url": "https://github.com/percona/percona-server-mongodb/actions/runs/47482168857"
+  }
+}
