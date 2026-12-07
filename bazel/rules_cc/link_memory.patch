@@ -9,7 +9,7 @@
          env = env,
          use_default_shell_env = True,
          execution_requirements = execution_info,
-@@ -459,10 +459,72 @@
+@@ -459,10 +459,75 @@
          return s
      return s.replace("\\", "\\\\").replace("$", "\\$")
  
@@ -41,7 +41,10 @@
 +_MONGO_DYLIB_LINK_MEMORY_PER_INPUT_MB = 0.05
 +
 +def _resource_set_for(feature_configuration, link_type):
-+    if feature_configuration.is_enabled("thin_lto"):
++    if (
++        feature_configuration.is_enabled("thin_lto")
++        or feature_configuration.is_enabled("internal_thin_lto")
++    ):
 +        return _resource_set_lto
 +    if is_dynamic_library(link_type):
 +        return _resource_set_dylib
