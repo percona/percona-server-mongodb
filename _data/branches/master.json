@@ -5,42 +5,52 @@
   "upstream_ref": "mongodb/master",
   "is_up_to_date": false,
   "divergence": {
-    "commits_behind": 12,
-    "days_behind": 10,
-    "unmerged_oldest_age_days": 10.136922082465277,
-    "files_affected": 121,
-    "total_additions": 4441,
-    "total_deletions": 1215,
+    "commits_behind": 2,
+    "days_behind": 9,
+    "unmerged_oldest_age_days": 7.423575858009259,
+    "files_affected": 33,
+    "total_additions": 1938,
+    "total_deletions": 495,
     "date_range": {
-      "first": "2026-11-27T02:53:08+00:00",
-      "last": "2026-11-29T22:23:54+00:00"
+      "first": "2026-11-29T22:23:54+00:00",
+      "last": "2026-11-30T06:40:32+00:00"
     }
   },
   "last_merged_commit": {
-    "sha": "aa44ae4ece2c6e0372d31e4e39034128a0603877",
-    "short_sha": "aa44ae4ece2",
-    "date": "2026-11-26T22:37:43+00:00",
+    "sha": "86b27d5e08f378dcc8d52883095136eaea5e7e9e",
+    "short_sha": "86b27d5e08f",
+    "date": "2026-11-27T19:01:59+00:00",
+    "author": {
+      "name": "Henri Nikku",
+      "email": "henri.nikku@mongodb.com"
+    },
+    "summary": "SERVER-137643 Add PathView class (#67981)"
+  },
+  "first_unmerged_commit": {
+    "sha": "694b45adec1040e6bc3521750fe326107c5b377a",
+    "short_sha": "694b45adec1",
+    "date": "2026-11-29T22:23:54+00:00",
     "author": {
       "name": "wt-vendoring-bot[bot]",
       "email": "169275211+wt-vendoring-bot[bot]@users.noreply.github.com"
     },
-    "summary": "Import wiredtiger: bef5ba81b1903c04230773295017ab9468777cd6 from branch mongodb-master (#67939)"
-  },
-  "first_unmerged_commit": {
-    "sha": "5427bf2ab23c6a334685973d867369d86355c83e",
-    "short_sha": "5427bf2ab23",
-    "date": "2026-11-27T02:53:08+00:00",
-    "author": {
-      "name": "Albert",
-      "email": "whoisong@gmail.com"
-    },
-    "summary": "SERVER-137046 Extend complete ckpt lsn for abandon checkpoint (#67188)"
+    "summary": "Import wiredtiger: ead8b64494a5b91fe609289bf374ac1e4ff6eb4d from branch mongodb-master (#68006)"
   },
   "gate": {
     "open": true,
-    "reason": "force:important_files"
+    "reason": "max_age (7.4d >= 2d)"
   },
   "unmerged_commits": [
+    {
+      "sha": "f4c1c1294c469aa01356a18a0a9e6d3e15b98f46",
+      "short_sha": "f4c1c1294c4",
+      "date": "2026-11-30T06:40:32+00:00",
+      "author": {
+        "name": "Philip Stoev",
+        "email": "philip.stoev@mongodb.com"
+      },
+      "summary": "SERVER-140375 Remove internalQuerySamplingCEMethodForPersistentSamples from analyze_sample_collmod_size.js (#67966)"
+    },
     {
       "sha": "694b45adec1040e6bc3521750fe326107c5b377a",
       "short_sha": "694b45adec1",
@@ -50,158 +60,9 @@
         "email": "169275211+wt-vendoring-bot[bot]@users.noreply.github.com"
       },
       "summary": "Import wiredtiger: ead8b64494a5b91fe609289bf374ac1e4ff6eb4d from branch mongodb-master (#68006)"
-    },
-    {
-      "sha": "86b27d5e08f378dcc8d52883095136eaea5e7e9e",
-      "short_sha": "86b27d5e08f",
-      "date": "2026-11-27T19:01:59+00:00",
-      "author": {
-        "name": "Henri Nikku",
-        "email": "henri.nikku@mongodb.com"
-      },
-      "summary": "SERVER-137643 Add PathView class (#67981)"
-    },
-    {
-      "sha": "297b0b9cdd7d9e86a765014b2b58c013cc1d3b3a",
-      "short_sha": "297b0b9cdd7",
-      "date": "2026-11-27T16:43:11+00:00",
-      "author": {
-        "name": "Guillaume Racicot",
-        "email": "guillaume.racicot@mongodb.com"
-      },
-      "summary": "SERVER-140196 Change iteration pattern in DocumentStorageIterator  (#67897)"
-    },
-    {
-      "sha": "1513f963b462616096329a6725d4eac67d66e21b",
-      "short_sha": "1513f963b46",
-      "date": "2026-11-27T16:32:33+00:00",
-      "author": {
-        "name": "Ernesto Rodriguez Reina",
-        "email": "erreina@users.noreply.github.com"
-      },
-      "summary": "SERVER-130149 Allow a running index build to pick up a modified maxIndexBuildMemoryUsageMegabytes value after a spill boundary (#66674)"
-    },
-    {
-      "sha": "a8b26d890d0b03846209570ea2b9e25bd813007e",
-      "short_sha": "a8b26d890d0",
-      "date": "2026-11-27T15:16:47+00:00",
-      "author": {
-        "name": "Jan",
-        "email": "jsteemann@users.noreply.github.com"
-      },
-      "summary": "SERVER-140351: Verify endOfTransaction event delivery order (#66522)"
-    },
-    {
-      "sha": "7906997ab14faedd159cef8b8f4a9f626726e096",
-      "short_sha": "7906997ab14",
-      "date": "2026-11-27T14:54:37+00:00",
-      "author": {
-        "name": "Meryama",
-        "email": "meryama.nadim@mongodb.com"
-      },
-      "summary": "SERVER-137205 Treat empty time-series bucketing options as a no-op in collMod (#67972)"
-    },
-    {
-      "sha": "442c644d4df62640e733217a1151d8f45bca3638",
-      "short_sha": "442c644d4df",
-      "date": "2026-11-27T13:42:40+00:00",
-      "author": {
-        "name": "Joan Bruguera Micó (at MongoDB)",
-        "email": "joan.bruguera-mico@mongodb.com"
-      },
-      "summary": "SERVER-137632 Limit the size of routing table that getShardVersion prints to the logs (#67796)"
-    },
-    {
-      "sha": "e61320f28c511be7d698b3beb0d858ba4e844e3d",
-      "short_sha": "e61320f28c5",
-      "date": "2026-11-27T13:12:57+00:00",
-      "author": {
-        "name": "Marco Bizzarri",
-        "email": "marco.bizzarri@mongodb.com"
-      },
-      "summary": "SERVER-139769 Document the new 5-phase protocol of setFCV (#67363)"
-    },
-    {
-      "sha": "32a514c5c18c2f054388f5fdad74d79224bba14a",
-      "short_sha": "32a514c5c18",
-      "date": "2026-11-27T13:04:51+00:00",
-      "author": {
-        "name": "Alexander Ignatyev",
-        "email": "alexander.ignatyev@mongodb.com"
-      },
-      "summary": "SERVER-140018 Migrate histograms to single field stats storage (#67933)"
-    },
-    {
-      "sha": "94cbcda3ea91387bdefdb86584307c11426c2455",
-      "short_sha": "94cbcda3ea9",
-      "date": "2026-11-27T10:48:22+00:00",
-      "author": {
-        "name": "Jan",
-        "email": "jsteemann@users.noreply.github.com"
-      },
-      "summary": "SERVER-140373: Reduce runtime for ineligible EOT tests (#67965)"
-    },
-    {
-      "sha": "696e0eb6e1491747f419a9e79fcde1f6ee2d17f8",
-      "short_sha": "696e0eb6e14",
-      "date": "2026-11-27T08:34:41+00:00",
-      "author": {
-        "name": "mongo-pr-bot[bot]",
-        "email": "230616009+mongo-pr-bot[bot]@users.noreply.github.com"
-      },
-      "summary": "SERVER-110427 Update profiling data (#67962)"
-    },
-    {
-      "sha": "5427bf2ab23c6a334685973d867369d86355c83e",
-      "short_sha": "5427bf2ab23",
-      "date": "2026-11-27T02:53:08+00:00",
-      "author": {
-        "name": "Albert",
-        "email": "whoisong@gmail.com"
-      },
-      "summary": "SERVER-137046 Extend complete ckpt lsn for abandon checkpoint (#67188)"
     }
   ],
   "merge_picks": [
-    {
-      "commit": {
-        "sha": "5427bf2ab23c6a334685973d867369d86355c83e",
-        "short_sha": "5427bf2ab23",
-        "date": "2026-11-27T02:53:08+00:00",
-        "author": {
-          "name": "Albert",
-          "email": "whoisong@gmail.com"
-        },
-        "summary": "SERVER-137046 Extend complete ckpt lsn for abandon checkpoint (#67188)"
-      },
-      "strategy_name": "important_files",
-      "result": {
-        "matched_files": [
-          "src/mongo/db/storage/storage_engine.h",
-          "src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine.cpp"
-        ]
-      }
-    },
-    {
-      "commit": {
-        "sha": "86b27d5e08f378dcc8d52883095136eaea5e7e9e",
-        "short_sha": "86b27d5e08f",
-        "date": "2026-11-27T19:01:59+00:00",
-        "author": {
-          "name": "Henri Nikku",
-          "email": "henri.nikku@mongodb.com"
-        },
-        "summary": "SERVER-137643 Add PathView class (#67981)"
-      },
-      "strategy_name": "branching_point",
-      "result": {
-        "branches": [
-          "master",
-          "mergai/master-86b27d5e08f/main",
-          "mongodb"
-        ]
-      }
-    },
     {
       "commit": {
         "sha": "694b45adec1040e6bc3521750fe326107c5b377a",
@@ -227,7 +88,7 @@
     }
   ],
   "repo_url": "https://github.com/percona/percona-server-mongodb",
-  "generated_at": "2026-12-07 06:10:08",
+  "generated_at": "2026-12-07 08:33:48",
   "branch_name": "master",
   "display_name": "master"
 }
