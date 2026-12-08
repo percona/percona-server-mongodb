@@ -5,40 +5,40 @@
   "upstream_ref": "mongodb/master",
   "is_up_to_date": false,
   "divergence": {
-    "commits_behind": 49,
-    "days_behind": 10,
-    "unmerged_oldest_age_days": 8.321879496238427,
-    "files_affected": 297,
-    "total_additions": 12956,
-    "total_deletions": 5501,
+    "commits_behind": 2,
+    "days_behind": 7,
+    "unmerged_oldest_age_days": 7.44441688505787,
+    "files_affected": 16,
+    "total_additions": 778,
+    "total_deletions": 94,
     "date_range": {
-      "first": "2026-11-29T22:23:54+00:00",
+      "first": "2026-11-30T22:53:35+00:00",
       "last": "2026-12-01T03:19:57+00:00"
     }
   },
   "last_merged_commit": {
-    "sha": "86b27d5e08f378dcc8d52883095136eaea5e7e9e",
-    "short_sha": "86b27d5e08f",
-    "date": "2026-11-27T19:01:59+00:00",
+    "sha": "2cc24d75289c72d7da69f95fed03d79be0b4fb43",
+    "short_sha": "2cc24d75289",
+    "date": "2026-11-30T22:24:18+00:00",
     "author": {
-      "name": "Henri Nikku",
-      "email": "henri.nikku@mongodb.com"
+      "name": "Evan Bergeron",
+      "email": "evanbergeron@users.noreply.github.com"
     },
-    "summary": "SERVER-137643 Add PathView class (#67981)"
+    "summary": "SERVER-140296 Assign SBE golden tests to Query Execution SBE (#67894)"
   },
   "first_unmerged_commit": {
-    "sha": "694b45adec1040e6bc3521750fe326107c5b377a",
-    "short_sha": "694b45adec1",
-    "date": "2026-11-29T22:23:54+00:00",
+    "sha": "ad658fad1be2bd68c58369f417b4a6771a0a195a",
+    "short_sha": "ad658fad1be",
+    "date": "2026-11-30T22:53:35+00:00",
     "author": {
-      "name": "wt-vendoring-bot[bot]",
-      "email": "169275211+wt-vendoring-bot[bot]@users.noreply.github.com"
+      "name": "Evan Bergeron",
+      "email": "evanbergeron@users.noreply.github.com"
     },
-    "summary": "Import wiredtiger: ead8b64494a5b91fe609289bf374ac1e4ff6eb4d from branch mongodb-master (#68006)"
+    "summary": "SERVER-139843 Rewrite field reads through MakeObj in SBE blueprints (#67431)"
   },
   "gate": {
     "open": true,
-    "reason": "max_age (8.3d >= 2d)"
+    "reason": "max_age (7.4d >= 2d)"
   },
   "unmerged_commits": [
     {
@@ -60,571 +60,28 @@
         "email": "evanbergeron@users.noreply.github.com"
       },
       "summary": "SERVER-139843 Rewrite field reads through MakeObj in SBE blueprints (#67431)"
-    },
-    {
-      "sha": "2cc24d75289c72d7da69f95fed03d79be0b4fb43",
-      "short_sha": "2cc24d75289",
-      "date": "2026-11-30T22:24:18+00:00",
-      "author": {
-        "name": "Evan Bergeron",
-        "email": "evanbergeron@users.noreply.github.com"
-      },
-      "summary": "SERVER-140296 Assign SBE golden tests to Query Execution SBE (#67894)"
-    },
-    {
-      "sha": "7c5ebbacf6cd6c95d7b449a6af7cee8bbdc719f6",
-      "short_sha": "7c5ebbacf6c",
-      "date": "2026-11-30T22:17:08+00:00",
-      "author": {
-        "name": "Daniel Segel",
-        "email": "71151509+dhsegel@users.noreply.github.com"
-      },
-      "summary": "SERVER-131876 Enable featureFlagExtensionCommands (#68033)"
-    },
-    {
-      "sha": "8aeab03e36a0cd238a9856b07403c98148344aa2",
-      "short_sha": "8aeab03e36a",
-      "date": "2026-11-30T21:25:11+00:00",
-      "author": {
-        "name": "Shin Yee Tan",
-        "email": "shinyee.tan@mongodb.com"
-      },
-      "summary": "SERVER-140132 Skip live PDIBs when aborting unresumable builds on stepUp (#67708)"
-    },
-    {
-      "sha": "822ae678617b9e101f6fc65b6a063bf85b59f632",
-      "short_sha": "822ae678617",
-      "date": "2026-11-30T21:22:04+00:00",
-      "author": {
-        "name": "Vedant Sharda",
-        "email": "214675261+vedantsharda373@users.noreply.github.com"
-      },
-      "summary": "SERVER-139775 Add $dateTrunc tests around unusual clock changes (#67408)"
-    },
-    {
-      "sha": "7b71fd90894c792b78aedb02b0723b5b34df1175",
-      "short_sha": "7b71fd90894",
-      "date": "2026-11-30T21:19:38+00:00",
-      "author": {
-        "name": "Andrew Bradshaw",
-        "email": "andrew.bradshaw@mongodb.com"
-      },
-      "summary": "SERVER-136307 Remove version_expansions_gen (#63950)"
-    },
-    {
-      "sha": "3ca4ec4009dd2da90e581bd5aaec76fc1f2b8964",
-      "short_sha": "3ca4ec4009d",
-      "date": "2026-11-30T21:05:26+00:00",
-      "author": {
-        "name": "Daniel Segel",
-        "email": "71151509+dhsegel@users.noreply.github.com"
-      },
-      "summary": "SERVER-139948 Extend search index management test extension (#67632)"
-    },
-    {
-      "sha": "dd568606243f359fd3f184330383f413d57f7dd8",
-      "short_sha": "dd568606243",
-      "date": "2026-11-30T20:41:07+00:00",
-      "author": {
-        "name": "mivanova3",
-        "email": "milena.ivanova@mongodb.com"
-      },
-      "summary": "SERVER-138174 Implement MCV + NDV cardinality estimator (#66131)"
-    },
-    {
-      "sha": "48ac21d9d4a7bf8ce615556de9c065f9252a0944",
-      "short_sha": "48ac21d9d4a",
-      "date": "2026-11-30T20:23:48+00:00",
-      "author": {
-        "name": "Will Buerger",
-        "email": "59492746+wbuerger46@users.noreply.github.com"
-      },
-      "summary": "SERVER-140162: Remove remaining search-in-SBE dead code (#67713)"
-    },
-    {
-      "sha": "d24480b886be2b3665c4c72aff84dfd33143e6a7",
-      "short_sha": "d24480b886b",
-      "date": "2026-11-30T20:23:03+00:00",
-      "author": {
-        "name": "Asher Kornfeld",
-        "email": "asher.kornfeld@mongodb.com"
-      },
-      "summary": "SERVER-133906: make parsePersistentSample() reserve the number of docs instead of the requested sample size (#68086)"
-    },
-    {
-      "sha": "c24017f19e22f36324771cc72445a496f73e598b",
-      "short_sha": "c24017f19e2",
-      "date": "2026-11-30T20:19:17+00:00",
-      "author": {
-        "name": "joseph obaraye",
-        "email": "joseph.obaraye@mongodb.com"
-      },
-      "summary": "SERVER-135142 Implement `opsDrained` and `lastAppliedAdvancements` metrics (#66891)"
-    },
-    {
-      "sha": "c2c736794103219c6f2ed98b6134fad3418d493e",
-      "short_sha": "c2c73679410",
-      "date": "2026-11-30T20:16:13+00:00",
-      "author": {
-        "name": "CALVIN NGUYEN",
-        "email": "calvin.nguyen@mongodb.com"
-      },
-      "summary": "SERVER-137201 Bump the auto_header version salt for the span_names.h remap (#68083)"
-    },
-    {
-      "sha": "6773b54c1854e4b477b6bb126e6f315dd2c8db78",
-      "short_sha": "6773b54c185",
-      "date": "2026-11-30T20:07:49+00:00",
-      "author": {
-        "name": "Yuhong Zhang",
-        "email": "yuhong.zhang@mongodb.com"
-      },
-      "summary": "SERVER-140299 Clamp replicated size and count values read from in-memory counters to be non-negative (#68038)"
-    },
-    {
-      "sha": "55936c9fd4716b9c9241c6af7bab86382e9c47df",
-      "short_sha": "55936c9fd47",
-      "date": "2026-11-30T20:03:00+00:00",
-      "author": {
-        "name": "Ernesto Rodriguez Reina",
-        "email": "erreina@users.noreply.github.com"
-      },
-      "summary": "SERVER-140243 Enable overrideRecordIdsReplicatedFalse at startup in apply_ops_mode.js to re-enable the test on the disagg no_passthrough suite (#67874)"
-    },
-    {
-      "sha": "b7c0cfe96c8156da9fa361dcd0f91eef56c7ab97",
-      "short_sha": "b7c0cfe96c8",
-      "date": "2026-11-30T19:32:01+00:00",
-      "author": {
-        "name": "Ken Martin",
-        "email": "ken.martin@mongodb.com"
-      },
-      "summary": "SERVER-140472: Fix a tempdir landlock test failure (#68060)"
-    },
-    {
-      "sha": "4470277840d5a1336b8021b3e485f61f83e844a7",
-      "short_sha": "4470277840d",
-      "date": "2026-11-30T19:11:51+00:00",
-      "author": {
-        "name": "Brett Nawrocki",
-        "email": "90278537+brettnawrocki@users.noreply.github.com"
-      },
-      "summary": "SERVER-140065 Move getOrCreateReshardingCoordinator to service (#67690)"
-    },
-    {
-      "sha": "15cb63662af970f50f8e2b8593aae18dca4218ec",
-      "short_sha": "15cb63662af",
-      "date": "2026-11-30T19:07:31+00:00",
-      "author": {
-        "name": "Jan",
-        "email": "jsteemann@users.noreply.github.com"
-      },
-      "summary": "SERVER-140427: Port change_stream_transaction_sharded.js test to new feature flag (#68003)"
-    },
-    {
-      "sha": "c03f0a23ac14bf46c06617da6d06bf329c23dd28",
-      "short_sha": "c03f0a23ac1",
-      "date": "2026-11-30T18:47:53+00:00",
-      "author": {
-        "name": "Yuhong Zhang",
-        "email": "yuhong.zhang@mongodb.com"
-      },
-      "summary": "SERVER-140198 Create PartitionedBucketId allocator stub class (#67805)"
-    },
-    {
-      "sha": "4ed96fb123ecadeb895ec1f33fb53441c46a8d65",
-      "short_sha": "4ed96fb123e",
-      "date": "2026-11-30T18:34:09+00:00",
-      "author": {
-        "name": "Benjamin Pearce",
-        "email": "benjamin.pearce@mongodb.com"
-      },
-      "summary": "SERVER-140023 refactor batched WT reads into common class (#67636)"
-    },
-    {
-      "sha": "fec22093f5c5d9050f728e36511bdba728c7b6f0",
-      "short_sha": "fec22093f5c",
-      "date": "2026-11-30T18:33:22+00:00",
-      "author": {
-        "name": "Abdul Qadeer",
-        "email": "abdul.qadeer@mongodb.com"
-      },
-      "summary": "SERVER-140076 Fix race between abort and donor post-transition validation in unit test (#67680)"
-    },
-    {
-      "sha": "413ad13ac713f152686c362ca1fc7d14a9dc7c66",
-      "short_sha": "413ad13ac71",
-      "date": "2026-11-30T18:18:03+00:00",
-      "author": {
-        "name": "Ernesto Rodriguez Reina",
-        "email": "erreina@users.noreply.github.com"
-      },
-      "summary": "SERVER-138108 Expose RecordIds groupId membership in hello and replSetGetStatus (#67514)"
-    },
-    {
-      "sha": "e5143003def485dbd153c47bf44d906a97416883",
-      "short_sha": "e5143003def",
-      "date": "2026-11-30T18:04:22+00:00",
-      "author": {
-        "name": "CALVIN NGUYEN",
-        "email": "calvin.nguyen@mongodb.com"
-      },
-      "summary": "SERVER-137201 Use OTEL Weaver for Span registry (#67041)"
-    },
-    {
-      "sha": "498c580f3ef5744a49cc5571ae9500f46924af5b",
-      "short_sha": "498c580f3ef",
-      "date": "2026-11-30T18:02:35+00:00",
-      "author": {
-        "name": "Teo Voinea",
-        "email": "teo.voinea@mongodb.com"
-      },
-      "summary": "SERVER-140461: Remove legacy Evergreen timeout generation (#68030)"
-    },
-    {
-      "sha": "e6c435bb0ce648cca407c6186f09356478941ae2",
-      "short_sha": "e6c435bb0ce",
-      "date": "2026-11-30T17:58:43+00:00",
-      "author": {
-        "name": "Thomas Goyne",
-        "email": "thomas.goyne@mongodb.com"
-      },
-      "summary": "SERVER-140300: Remove WiredTigerRecordStore::CursorKey (#67848)"
-    },
-    {
-      "sha": "b6523c72b81ee29df7439156ada8b9ecfc4ae317",
-      "short_sha": "b6523c72b81",
-      "date": "2026-11-30T17:21:53+00:00",
-      "author": {
-        "name": "Moustafa Maher",
-        "email": "m.maher@mongodb.com"
-      },
-      "summary": "SERVER-136012 Add featureFlagAsyncSessionTablePersistence (#67478)"
-    },
-    {
-      "sha": "f58c60e3f3221e1ed564c86dddaa1a134ccfaccc",
-      "short_sha": "f58c60e3f32",
-      "date": "2026-11-30T17:11:51+00:00",
-      "author": {
-        "name": "Wei Hu",
-        "email": "wei.hu@mongodb.com"
-      },
-      "summary": "SERVER-140322 Wait for resumed index build on new primary before waiting for it to stop (#67919)"
-    },
-    {
-      "sha": "06827e6d85b8ba95fd2d4d1104514ff49fceb56d",
-      "short_sha": "06827e6d85b",
-      "date": "2026-11-30T16:32:58+00:00",
-      "author": {
-        "name": "Daniel Segel",
-        "email": "71151509+dhsegel@users.noreply.github.com"
-      },
-      "summary": "SERVER-140293 Fix malformed #define[[MONGO_MOD_PUBLIC]] in extension headers (#68031)"
-    },
-    {
-      "sha": "e0a2b22e97f733c0748703db59b7de4fed17ad5a",
-      "short_sha": "e0a2b22e97f",
-      "date": "2026-11-30T16:14:54+00:00",
-      "author": {
-        "name": "Stephanie",
-        "email": "53684987+seristof@users.noreply.github.com"
-      },
-      "summary": "SERVER-135748 Remove featureFlagContinuousInternodeValidationPerDocumentDurability (#67720)"
-    },
-    {
-      "sha": "5ed6d18158ab541356776766d8c72e4e30f35197",
-      "short_sha": "5ed6d18158a",
-      "date": "2026-11-30T16:13:16+00:00",
-      "author": {
-        "name": "Alberto Massari",
-        "email": "alberto.massari@mongodb.com"
-      },
-      "summary": "SERVER-137347 Advertise whether spilling is supported by Sorter (#67663)"
-    },
-    {
-      "sha": "d793aa8583c0a14760071af2ecfa19acec805cf0",
-      "short_sha": "d793aa8583c",
-      "date": "2026-11-30T16:05:58+00:00",
-      "author": {
-        "name": "Vadim Piven",
-        "email": "vadim@piven.tech"
-      },
-      "summary": "SERVER-137961 Add collator support to NDV sketch builder (#68032)"
-    },
-    {
-      "sha": "5a41f49d4bf3d637de1c1bbe157d7d25b6637c86",
-      "short_sha": "5a41f49d4bf",
-      "date": "2026-11-30T16:00:33+00:00",
-      "author": {
-        "name": "Vesko Karaganev",
-        "email": "vesko.karaganev@mongodb.com"
-      },
-      "summary": "SERVER-139258 Distinguish prefix transformations (#67670)"
-    },
-    {
-      "sha": "9ac4ea4cd457dfaa19bca61f453d579822a36da5",
-      "short_sha": "9ac4ea4cd45",
-      "date": "2026-11-30T15:49:30+00:00",
-      "author": {
-        "name": "Jordan Glassley",
-        "email": "jordan.glassley@mongodb.com"
-      },
-      "summary": "SERVER-121710 Enable resharding failover tests in the no_passthrough_disagg_override suite (#67142)"
-    },
-    {
-      "sha": "d13dbdfda5590d5c230476b0a053cc7234c1be39",
-      "short_sha": "d13dbdfda55",
-      "date": "2026-11-30T15:46:38+00:00",
-      "author": {
-        "name": "Jan",
-        "email": "jsteemann@users.noreply.github.com"
-      },
-      "summary": "SERVER-140426: Port change_stream_transaction.js test to new feature flag (#68002)"
-    },
-    {
-      "sha": "5a0fc11ec5f16745a07452142ac7c6e0a870aa14",
-      "short_sha": "5a0fc11ec5f",
-      "date": "2026-11-30T15:18:32+00:00",
-      "author": {
-        "name": "Ali Mir",
-        "email": "ali.mir@mongodb.com"
-      },
-      "summary": "SERVER-140305 Synchronize session state inspection in pipelined oplog applier tests (#67906)"
-    },
-    {
-      "sha": "a4e4567083846dba6f157634e3598655a63a714f",
-      "short_sha": "a4e45670838",
-      "date": "2026-11-30T14:30:04+00:00",
-      "author": {
-        "name": "mivanova3",
-        "email": "milena.ivanova@mongodb.com"
-      },
-      "summary": "SERVER-139587 Keep only heavy hitters in the MCV list (#67487)"
-    },
-    {
-      "sha": "69ccdfe657e108af0dc0e78e3618eb0606b49dff",
-      "short_sha": "69ccdfe657e",
-      "date": "2026-11-30T14:09:10+00:00",
-      "author": {
-        "name": "Henri Nikku",
-        "email": "henri.nikku@mongodb.com"
-      },
-      "summary": "SERVER-137643 Move PathView under dependency analysis (#67990)"
-    },
-    {
-      "sha": "06b9cc3663b50df32f28155f8d2431ac5250c913",
-      "short_sha": "06b9cc3663b",
-      "date": "2026-11-30T12:50:19+00:00",
-      "author": {
-        "name": "Henri Nikku",
-        "email": "henri.nikku@mongodb.com"
-      },
-      "summary": "SERVER-137643 Change more usages of string_view to use PathView in the dependency graph (#67989)"
-    },
-    {
-      "sha": "6e400b4bea4a40718893a42a0f252f80d4257f5e",
-      "short_sha": "6e400b4bea4",
-      "date": "2026-11-30T12:23:38+00:00",
-      "author": {
-        "name": "Jan",
-        "email": "jsteemann@users.noreply.github.com"
-      },
-      "summary": "SERVER-140428: Port change_stream_sharded_crud_commit_timestamp.js test to new feature flag (#68001)"
-    },
-    {
-      "sha": "7f3f85e87d6f63b4e5ca995abea84d59b3a4ff75",
-      "short_sha": "7f3f85e87d6",
-      "date": "2026-11-30T12:02:01+00:00",
-      "author": {
-        "name": "Henri Nikku",
-        "email": "henri.nikku@mongodb.com"
-      },
-      "summary": "SERVER-137643 Use PathView in type inference and dependency graph (#67986)"
-    },
-    {
-      "sha": "afb2952c1525ef72d788d8407e12d4b96d4e65c1",
-      "short_sha": "afb2952c152",
-      "date": "2026-11-30T11:51:52+00:00",
-      "author": {
-        "name": "Jan",
-        "email": "jsteemann@users.noreply.github.com"
-      },
-      "summary": "SERVER-140425: Port change_stream_end_of_multi_shard_transaction.js test to new feature flag (#68000)"
-    },
-    {
-      "sha": "82ce3934cf60eb62de07394f0465a90861a772a7",
-      "short_sha": "82ce3934cf6",
-      "date": "2026-11-30T10:07:45+00:00",
-      "author": {
-        "name": "Lyublena Antova",
-        "email": "lyublena.antova@mongodb.com"
-      },
-      "summary": "SERVER-139635 Evict overdue end-of-transaction entries in the router synthesis stage (#67924)"
-    },
-    {
-      "sha": "46aac9430919a6f79a914e7429a4534fdc7c349e",
-      "short_sha": "46aac943091",
-      "date": "2026-11-30T10:05:58+00:00",
-      "author": {
-        "name": "mongo-pr-bot[bot]",
-        "email": "230616009+mongo-pr-bot[bot]@users.noreply.github.com"
-      },
-      "summary": "SERVER-110427 Update profiling data (#67998)"
-    },
-    {
-      "sha": "a316f29b2058eea4db5c7b5a7243fba8e6bbb562",
-      "short_sha": "a316f29b205",
-      "date": "2026-11-30T09:25:35+00:00",
-      "author": {
-        "name": "karlbozdogan",
-        "email": "karl.bozdogan@mongodb.com"
-      },
-      "summary": "SERVER-139934 Improve chunked sampling arithmetic (#67945)"
-    },
-    {
-      "sha": "d653d861ccec0c33fd664df8dd56cc22dec2615a",
-      "short_sha": "d653d861cce",
-      "date": "2026-11-30T08:43:29+00:00",
-      "author": {
-        "name": "Jan",
-        "email": "jsteemann@users.noreply.github.com"
-      },
-      "summary": "SERVER-140400: Port end_of_transaction_ddl.js test to new feature flag (#67970)"
-    },
-    {
-      "sha": "e4a4cb3a8688c42deefb01bc53e8a0871bc42062",
-      "short_sha": "e4a4cb3a868",
-      "date": "2026-11-30T08:43:20+00:00",
-      "author": {
-        "name": "Jan",
-        "email": "jsteemann@users.noreply.github.com"
-      },
-      "summary": "SERVER-140424: Port resume_from_end_of_transaction.js test to new feature flag (#67999)"
-    },
-    {
-      "sha": "50c7304d99f6e4faa566c16c47ec334235f4fe90",
-      "short_sha": "50c7304d99f",
-      "date": "2026-11-30T08:43:09+00:00",
-      "author": {
-        "name": "Jan",
-        "email": "jsteemann@users.noreply.github.com"
-      },
-      "summary": "SERVER-140398: Port end_of_transaction.js test to new feature flag (#67973)"
-    },
-    {
-      "sha": "f4c1c1294c469aa01356a18a0a9e6d3e15b98f46",
-      "short_sha": "f4c1c1294c4",
-      "date": "2026-11-30T06:40:32+00:00",
-      "author": {
-        "name": "Philip Stoev",
-        "email": "philip.stoev@mongodb.com"
-      },
-      "summary": "SERVER-140375 Remove internalQuerySamplingCEMethodForPersistentSamples from analyze_sample_collmod_size.js (#67966)"
-    },
-    {
-      "sha": "694b45adec1040e6bc3521750fe326107c5b377a",
-      "short_sha": "694b45adec1",
-      "date": "2026-11-29T22:23:54+00:00",
-      "author": {
-        "name": "wt-vendoring-bot[bot]",
-        "email": "169275211+wt-vendoring-bot[bot]@users.noreply.github.com"
-      },
-      "summary": "Import wiredtiger: ead8b64494a5b91fe609289bf374ac1e4ff6eb4d from branch mongodb-master (#68006)"
     }
   ],
   "merge_picks": [
     {
       "commit": {
-        "sha": "694b45adec1040e6bc3521750fe326107c5b377a",
-        "short_sha": "694b45adec1",
-        "date": "2026-11-29T22:23:54+00:00",
+        "sha": "ad277ff89f8f3e3b10d33101effc4e9daf6d4e80",
+        "short_sha": "ad277ff89f8",
+        "date": "2026-12-01T03:19:57+00:00",
         "author": {
-          "name": "wt-vendoring-bot[bot]",
-          "email": "169275211+wt-vendoring-bot[bot]@users.noreply.github.com"
+          "name": "Nic",
+          "email": "nic.hollingum@mongodb.com"
         },
-        "summary": "Import wiredtiger: ead8b64494a5b91fe609289bf374ac1e4ff6eb4d from branch mongodb-master (#68006)"
+        "summary": "SERVER-140519: Fix oplog test race by ensuring lock is held (#68123)"
       },
-      "strategy_name": "huge_commit",
+      "strategy_name": "most_recent",
       "result": {
-        "expression": "(num_of_files >= 100 or num_of_lines >= 5000 or num_of_dirs > 10)",
-        "evaluated_vars": {
-          "num_of_files": 32,
-          "num_of_lines": 2432,
-          "lines_added": 1938,
-          "lines_deleted": 494,
-          "num_of_dirs": 15
-        }
-      }
-    },
-    {
-      "commit": {
-        "sha": "48ac21d9d4a7bf8ce615556de9c065f9252a0944",
-        "short_sha": "48ac21d9d4a",
-        "date": "2026-11-30T20:23:48+00:00",
-        "author": {
-          "name": "Will Buerger",
-          "email": "59492746+wbuerger46@users.noreply.github.com"
-        },
-        "summary": "SERVER-140162: Remove remaining search-in-SBE dead code (#67713)"
-      },
-      "strategy_name": "huge_commit",
-      "result": {
-        "expression": "(num_of_files >= 100 or num_of_lines >= 5000 or num_of_dirs > 10)",
-        "evaluated_vars": {
-          "num_of_files": 49,
-          "num_of_lines": 2069,
-          "lines_added": 50,
-          "lines_deleted": 2019,
-          "num_of_dirs": 13
-        }
-      }
-    },
-    {
-      "commit": {
-        "sha": "dd568606243f359fd3f184330383f413d57f7dd8",
-        "short_sha": "dd568606243",
-        "date": "2026-11-30T20:41:07+00:00",
-        "author": {
-          "name": "mivanova3",
-          "email": "milena.ivanova@mongodb.com"
-        },
-        "summary": "SERVER-138174 Implement MCV + NDV cardinality estimator (#66131)"
-      },
-      "strategy_name": "huge_commit",
-      "result": {
-        "expression": "(num_of_files >= 100 or num_of_lines >= 5000 or num_of_dirs > 10)",
-        "evaluated_vars": {
-          "num_of_files": 34,
-          "num_of_lines": 1272,
-          "lines_added": 1224,
-          "lines_deleted": 48,
-          "num_of_dirs": 13
-        }
-      }
-    },
-    {
-      "commit": {
-        "sha": "2cc24d75289c72d7da69f95fed03d79be0b4fb43",
-        "short_sha": "2cc24d75289",
-        "date": "2026-11-30T22:24:18+00:00",
-        "author": {
-          "name": "Evan Bergeron",
-          "email": "evanbergeron@users.noreply.github.com"
-        },
-        "summary": "SERVER-140296 Assign SBE golden tests to Query Execution SBE (#67894)"
-      },
-      "strategy_name": "branching_point",
-      "result": {
-        "branches": [
-          "master",
-          "mergai/master-2cc24d75289/main",
-          "mongodb"
-        ]
+        "fallback": true
       }
     }
   ],
   "repo_url": "https://github.com/percona/percona-server-mongodb",
-  "generated_at": "2026-12-08 06:06:59",
+  "generated_at": "2026-12-08 09:33:29",
   "branch_name": "master",
   "display_name": "master"
 }
