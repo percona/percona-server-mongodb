@@ -1836,7 +1836,7 @@ protected:
         waitForPublication(prepare);
         std::vector<InternalSessionPool::Session> originalSessions;
         {
-            const auto splits = manager->getSplitSessions(*session.getSessionId(), 1);
+            const auto splits = manager->getSplitSessions_forTest(*session.getSessionId(), 1);
             ASSERT_TRUE(splits);
             ASSERT_EQ(splits->size(), 2U);
             ASSERT_EQ((*splits)[0].requesterId, 0U);
@@ -1867,7 +1867,7 @@ protected:
             serializedDrain.wait();
             // The resolving batch is dispatched, but no later document writes are dispatched.
             ASSERT_EQ(writesTo(kNss).size(), 2U);
-            const auto splits = manager->getSplitSessions(*session.getSessionId(), 1);
+            const auto splits = manager->getSplitSessions_forTest(*session.getSessionId(), 1);
             ASSERT_TRUE(splits);
             ASSERT_EQ(splits->size(), originalSessions.size());
             for (size_t i = 0; i < splits->size(); ++i) {
@@ -3991,7 +3991,7 @@ TEST_F(PipelinedOplogApplierRunTest,
         {
             const auto splits = ReplicationCoordinator::get(serviceContext)
                                     ->getSplitPrepareSessionManager()
-                                    ->getSplitSessions(*session.getSessionId(), 1);
+                                    ->getSplitSessions_forTest(*session.getSessionId(), 1);
             ASSERT_TRUE(splits);
             ASSERT_EQ(splits->front().requesterId, 3U);
         }
@@ -4253,7 +4253,7 @@ TEST_F(PipelinedOplogApplierRunTest, SplitPreparePipelinesWhileAWorkerIsHeld) {
     ASSERT_NE(writes[0].workerIdx, writes[2].workerIdx);
     ASSERT_NE(writes[1].workerIdx, writes[2].workerIdx);
     {
-        auto splits = replCoord->getSplitPrepareSessionManager()->getSplitSessions(
+        auto splits = replCoord->getSplitPrepareSessionManager()->getSplitSessions_forTest(
             *sessionInfo.getSessionId(), *sessionInfo.getTxnNumber());
         ASSERT_TRUE(splits);
         ASSERT_EQ(splits->size(), 2U);
@@ -5060,6 +5060,31 @@ TEST_F(PipelinedOplogApplierRunTest, OpsDispatchedCounterIgnoresEmptyPackedConta
     const int64_t after =
         capturer.readInt64Counter(otel::metrics::MetricNames::kPipelinedApplyOpsDispatched);
     ASSERT_EQ(after - before, 0);
+}
+
+TEST_F(PipelinedOplogApplierRunTest, LastAppliedAdvancementsCounterCountsPublishedBatches) {
+    if (!otel::metrics::OtelMetricsCapturer::canReadMetrics()) {
+        return;
+    }
+    otel::metrics::OtelMetricsCapturer capturer;
+    const int64_t before = capturer.readInt64Counter(
+        otel::metrics::MetricNames::kPipelinedApplyLastAppliedAdvancements);
+
+    createCollectionWithUuid(_opCtx.get(), kNss);
+    // 25 single-op entries with a batch limit of 8 are published as four batches: 8, 8, 8, 1.
+    setServerParameter("replBatchLimitOperations", 8);
+
+    constexpr int kNumOps = 25;
+    std::vector<OplogEntry> ops;
+    ops.reserve(kNumOps);
+    for (int i = 0; i < kNumOps; ++i) {
+        ops.push_back(insertOp(kNss, BSON("_id" << i)));
+    }
+    applyThroughBuffer(ops);
+
+    const int64_t after = capturer.readInt64Counter(
+        otel::metrics::MetricNames::kPipelinedApplyLastAppliedAdvancements);
+    ASSERT_EQ(after - before, 4);
 }
 
 TEST_F(PipelinedOplogApplierRunTest, BatchPublishMicrosHistogramRecordsEachPublishedBatch) {

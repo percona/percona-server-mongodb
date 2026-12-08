@@ -69,6 +69,18 @@ mongo_cc_unit_test(
     ],
 )
 
+mongo_cc_unit_test(
+    name = "path_view_test",
+    srcs = [
+        "path_view_test.cpp",
+    ],
+    tags = ["mongo_unittest_eighth_group"],
+    deps = [
+        "//src/mongo/db:common",
+        "//src/mongo/db/pipeline:field_path",
+    ],
+)
+
 mongo_cc_library(
     name = "pipeline_dependency_graph",
     srcs = [
@@ -107,7 +119,9 @@ mongo_cc_unit_test(
         ":pipeline_dependency_graph_test_util",
         "//src/mongo/db/exec/document_value:document_value_test_util",
         "//src/mongo/db/pipeline",
+        "//src/mongo/db/pipeline:document_source_mock",
         "//src/mongo/db/pipeline:expression_context_for_test",
+        "//src/mongo/db/query/compiler/type_system:type_system_test_util",
         "//src/mongo/unittest:server_parameter_guard",
     ],
 )

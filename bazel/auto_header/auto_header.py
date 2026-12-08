@@ -34,7 +34,7 @@ PROTO_GEN_SUFFIXES = (".grpc.pb.h", ".pb.h")  # order matters only for readabili
 
 SRC_ROOT_POSIX = SRC_ROOT.as_posix()
 AUTO_HEADER_PREFIX = f"//{SRC_ROOT_POSIX}/"
-VERSION_SALT = "autoheader-v8"  # bump to force regen
+VERSION_SALT = "autoheader-v9"  # bump to force regen
 MANIFEST_PATH = SRC_ROOT / AUTO_DIR / "last_run.json"
 
 # -------- single-pass file lister (cache) --------
@@ -45,6 +45,8 @@ _FILE_LIST_CACHE: list[str] | None = None
 # Val: absolute Bazel label of the generator target to depend on.
 GEN_HEADER_REMAP = {
     "mongo/config.h": f"//{SRC_ROOT_POSIX}/mongo:mongo_config_header",
+    # Weaver-generated span-name registry (genrule //src/mongo/otel/traces/span:typed_spans_gen)
+    "mongo/otel/traces/span/span_names.h": f"//{SRC_ROOT_POSIX}/mongo/otel/traces/span:generated_span_names",
     "mongo/scripting/mozjs/wasm/api.h": f"//{SRC_ROOT_POSIX}/mongo/scripting/mozjs/wasm:api.h",
 }
 

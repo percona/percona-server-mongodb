@@ -58,7 +58,6 @@
 #include "mongo/db/query/query_optimization_knobs_gen.h"
 #include "mongo/db/query/query_planner_common.h"
 #include "mongo/db/query/query_request_helper.h"
-#include "mongo/db/query/search/mongot_cursor.h"
 #include "mongo/db/shard_role/shard_catalog/clustered_collection_options_gen.h"
 #include "mongo/db/shard_role/shard_catalog/index_descriptor.h"
 #include "mongo/logv2/log.h"
@@ -235,43 +234,6 @@ bool canUseClusteredCollScan(QuerySolutionNode* node,
     return false;
 }
 
-/**
- * Creates a query solution node for $search plans that are being pushed down into SBE.
- */
-StatusWith<std::unique_ptr<QuerySolution>> tryToBuildSearchQuerySolution(
-    const QueryPlannerParams& params, const CanonicalQuery& query) {
-    if (query.cqPipeline().empty()) {
-        static const auto status =
-            Status{ErrorCodes::InvalidOptions,
-                   "not building $search node because the query pipeline is empty"sv};
-        return status;
-    }
-
-    if (query.isSearchQuery()) {
-        tassert(7816300,
-                "Pushing down $search into SBE but forceClassicEngine is on"sv,
-                !query.getExpCtx()->getQueryKnobConfiguration().isForceClassicEngineEnabled());
-
-        // Build a SearchNode in order to retrieve the search info.
-        auto searchNode =
-            search_helpers::getSearchNode(query.nss(), query.cqPipeline().front().get());
-
-        if (searchNode->searchQuery.getBoolField(mongot_cursor::kReturnStoredSourceArg) ||
-            searchNode->isSearchMeta) {
-            auto querySoln = std::make_unique<QuerySolution>();
-            querySoln->setRoot(std::move(searchNode));
-            return std::move(querySoln);
-        }
-        // Apply shard filter if needed.
-        return QueryPlannerAnalysis::analyzeDataAccess(query, params, std::move(searchNode));
-    }
-
-    {
-        static const auto status =
-            Status{ErrorCodes::InvalidOptions, "no search stage found at front of pipeline"sv};
-        return status;
-    }
-}
 }  // namespace
 
 using std::unique_ptr;
@@ -1237,19 +1199,6 @@ void extendCandidatePlans(const CanonicalQuery& query,
             out.push_back(std::move(soln));
         }
     }
-
-    // Create a $search QuerySolution if we are performing a $search.
-    if (out.empty()) {
-        auto statusWithSoln = tryToBuildSearchQuerySolution(params, query);
-        if (statusWithSoln.isOK()) {
-            out.emplace_back(std::move(statusWithSoln.getValue()));
-        } else {
-            LOGV2_DEBUG(7816302,
-                        4,
-                        "Not pushing down $search into SBE",
-                        "reason"_attr = statusWithSoln.getStatus());
-        }
-    }
 }
 
 StatusWith<std::vector<std::unique_ptr<QuerySolution>>> QueryPlanner::plan(
@@ -1949,7 +1898,8 @@ StatusWith<PlanRankingResult> QueryPlanner::planWithCostBasedRanking(
     std::vector<std::unique_ptr<QuerySolution>> allSoln,
     const CanonicalQuery& query,
     QueryCBRCEModeEnum ceMode,
-    bool considerZeroCESampledIXScanNonEstimable) {
+    bool considerZeroCESampledIXScanNonEstimable,
+    const ce::FieldStatsEstimator* fieldStatsEstimator) {
     using namespace cost_based_ranker;
     auto cbrMode = ceMode;
     EstimateMap estimates;
@@ -1961,7 +1911,8 @@ StatusWith<PlanRankingResult> QueryPlanner::planWithCostBasedRanking(
                                        estimates,
                                        cbrMode,
                                        *ifrContext,
-                                       considerZeroCESampledIXScanNonEstimable);
+                                       considerZeroCESampledIXScanNonEstimable,
+                                       fieldStatsEstimator);
     CostEstimator costEstimator(estimates);
 
     // TODO SERVER-136418. Consider using bitsets instead of vectors here.

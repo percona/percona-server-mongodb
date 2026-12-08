@@ -1557,6 +1557,9 @@ CursorMetrics OpDebug::getCursorMetrics(size_t opIndex) const {
     if (auto val = additiveMetrics.cardinalityEstimationMethods.getHyperLogLog(); val && *val > 0) {
         ceMethods.setHyperLogLog(*val);
     }
+    if (auto val = additiveMetrics.cardinalityEstimationMethods.getMcvNdv(); val && *val > 0) {
+        ceMethods.setMcvNdv(*val);
+    }
     metrics.setCardinalityEstimationMethods(ceMethods);
 
     metrics.setNDocsSampled(additiveMetrics.nDocsSampled.value_or(0));
@@ -1769,6 +1772,9 @@ void OpDebug::AdditiveMetrics::add(const AdditiveMetrics& otherMetrics) {
     cardinalityEstimationMethods.setHyperLogLog(
         cardinalityEstimationMethods.getHyperLogLog().value_or(0) +
         otherMetrics.cardinalityEstimationMethods.getHyperLogLog().value_or(0));
+    cardinalityEstimationMethods.setMcvNdv(
+        cardinalityEstimationMethods.getMcvNdv().value_or(0) +
+        otherMetrics.cardinalityEstimationMethods.getMcvNdv().value_or(0));
     nDocsSampled = addOptionals(nDocsSampled, otherMetrics.nDocsSampled);
     peakTrackedMemBytes = maxOptionals(peakTrackedMemBytes, otherMetrics.peakTrackedMemBytes);
     clusterPeakTrackedMemBytes =
@@ -1848,6 +1854,9 @@ void OpDebug::AdditiveMetrics::aggregateDataBearingNodeMetrics(
     cardinalityEstimationMethods.setHyperLogLog(
         cardinalityEstimationMethods.getHyperLogLog().value_or(0) +
         metrics.cardinalityEstimationMethods.getHyperLogLog().value_or(0));
+    cardinalityEstimationMethods.setMcvNdv(
+        cardinalityEstimationMethods.getMcvNdv().value_or(0) +
+        metrics.cardinalityEstimationMethods.getMcvNdv().value_or(0));
     nDocsSampled = nDocsSampled.value_or(0) + metrics.nDocsSampled;
     planShapeCounts.add(metrics.planShapeCounts);
     clusterPeakTrackedMemBytes =

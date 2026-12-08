@@ -1184,8 +1184,7 @@ public:
      * type is what is inferred from the validator only and does not encode information from other
      * sources, such as index multikey metadata (PathArrayness).
      */
-    pipeline::type_system::Type getTypeFromSchemaForNss(const FieldRef& path,
-                                                        const NamespaceString& nss) {
+    pipeline::type_system::Type getTypeFromSchemaForNss(PathView path, const NamespaceString& nss) {
         using namespace pipeline::type_system;
         auto type = getPathType(getSchemaTypeForNss(nss), path);
         if (type != Type::any()) {
@@ -1210,7 +1209,7 @@ public:
             }
         }
         auto rootType = getSchemaTypeForNss(nss);
-        if (!rootType.canPathBeArray(FieldRef(path.fullPath()))) {
+        if (!rootType.canPathBeArray(path)) {
             // Only a proven "cannot be an array" result enables a rewrite, so mark the schema
             // used (making the query schema-dependent) only in that case. A conservative "can
             // be an array" answer drives no rewrite, so it creates no dependency to invalidate.

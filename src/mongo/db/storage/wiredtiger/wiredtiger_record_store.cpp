@@ -67,14 +67,6 @@ namespace mongo {
 
 namespace {
 
-WiredTigerRecordStore::CursorKey makeCursorKey(const RecordId& rid, KeyFormat format) {
-    if (format == KeyFormat::Long) {
-        return rid.getLong();
-    } else {
-        return WiredTigerItem(rid.getStr());
-    }
-}
-
 static const int kMinimumRecordStoreVersion = 1;
 static const int kCurrentRecordStoreVersion = 1;  // New record stores use this by default.
 static const int kMaximumRecordStoreVersion = 1;
@@ -150,11 +142,11 @@ Record getRecord(WiredTigerCursor& cursor, KeyFormat keyFormat) {
     return Record{decodeRecordIdBuffer(c->session, keyFormat, key), toRecordData(value)};
 }
 
-void setKey(WT_CURSOR* cursor, const WiredTigerRecordStore::CursorKey* key) {
-    if (auto itemPtr = get_if<WiredTigerItem>(key)) {
-        cursor->set_key(cursor, itemPtr->get());
-    } else if (auto longPtr = get_if<int64_t>(key)) {
-        cursor->set_key(cursor, *longPtr);
+void setKey(WT_CURSOR* cursor, const RecordId& rid, KeyFormat format) {
+    if (format == KeyFormat::Long) {
+        cursor->set_key(cursor, rid.getLong());
+    } else {
+        cursor->set_key(cursor, WiredTigerItem(rid.getStr()).get());
     }
 }
 }  // namespace
@@ -305,8 +297,7 @@ void WiredTigerRecordStore::wtDeleteRecord(OperationContext* opCtx,
                                                             opCtx->getClient()->getPrng()));
     WiredTigerCursor cursor(std::move(cursorParams), getURI(), *wtRu.getSession());
     WT_CURSOR* c = cursor.get();
-    CursorKey key = makeCursorKey(id, keyFormat());
-    setKey(c, &key);
+    setKey(c, id, keyFormat());
     int ret = wiredTigerPrepareConflictRetry(
         *opCtx, StorageExecutionContext::get(opCtx)->getPrepareConflictTracker(), wtRu, [&] {
             return c->search(c);
@@ -346,8 +337,7 @@ Status WiredTigerRecordStore::wtInsertRecord(OperationContext* opCtx,
                                              OpStats& opStats) {
     opStats = OpStats{};
 
-    CursorKey key = makeCursorKey(record.id, keyFormat());
-    setKey(c, &key);
+    setKey(c, record.id, keyFormat());
     WiredTigerItem value(record.data.data(), record.data.size());
     c->set_value(c, value.get());
     int ret = WT_OP_CHECK(wiredTigerCursorInsert(wtRu, c));
@@ -395,8 +385,7 @@ Status WiredTigerRecordStore::wtUpdateRecord(OperationContext* opCtx,
     WiredTigerCursor curwrap(std::move(cursorParams), getURI(), *wtRu.getSession());
     WT_CURSOR* c = curwrap.get();
     invariant(c);
-    auto key = makeCursorKey(id, keyFormat());
-    setKey(c, &key);
+    setKey(c, id, keyFormat());
     int ret = wiredTigerPrepareConflictRetry(
         *opCtx, StorageExecutionContext::get(opCtx)->getPrepareConflictTracker(), wtRu, [&] {
             return c->search(c);
@@ -469,30 +458,22 @@ void WiredTigerRecordStore::wtRangeTruncate(WiredTigerRecoveryUnit& wtRu,
                                             const RecordId& maxRecordId) {
     auto cursorParams = getWiredTigerCursorParams(wtRu, tableId(), /*allowOverwrite=*/true);
 
-    WiredTigerCursor startWrap(cursorParams, getURI(), *wtRu.getSession());
-    boost::optional<CursorKey> startKey;
-    WT_CURSOR* start = [&]() -> WT_CURSOR* {
-        if (minRecordId == RecordId()) {
+    boost::optional<WiredTigerCursor> startWrap, endWrap;
+    auto getCursor = [&](boost::optional<WiredTigerCursor>& wrap,
+                         const RecordId& rid) -> WT_CURSOR* {
+        if (rid == RecordId()) {
             return nullptr;
         }
-        startKey = makeCursorKey(minRecordId, keyFormat());
-        setKey(startWrap.get(), &(*startKey));
-        return startWrap.get();
-    }();
-
-    WiredTigerCursor endWrap(std::move(cursorParams), getURI(), *wtRu.getSession());
-    boost::optional<CursorKey> endKey;
-    WT_CURSOR* finish = [&]() -> WT_CURSOR* {
-        if (maxRecordId == RecordId()) {
-            return nullptr;
-        }
-        endKey = makeCursorKey(maxRecordId, keyFormat());
-        setKey(endWrap.get(), &(*endKey));
-        return endWrap.get();
-    }();
+        wrap.emplace(cursorParams, getURI(), *wtRu.getSession());
+        setKey(wrap->get(), rid, keyFormat());
+        return wrap->get();
+    };
 
     WiredTigerSession* session = wtRu.getSession();
-    invariantWTOK(WT_OP_CHECK(session->truncate(nullptr, start, finish, nullptr)), *session);
+    invariantWTOK(
+        WT_OP_CHECK(session->truncate(
+            nullptr, getCursor(startWrap, minRecordId), getCursor(endWrap, maxRecordId), nullptr)),
+        *session);
 }
 
 StatusWith<int64_t> WiredTigerRecordStore::wtCompact(OperationContext* opCtx,
@@ -722,7 +703,7 @@ void WiredTigerRecordStore::checkSize(OperationContext* opCtx, RecoveryUnit& ru)
 
 long long WiredTigerRecordStore::approximateDataSize() const {
     if (!_sizeStorer) {
-        return _dataSize.load();
+        return dataSize();
     }
 
     auto dataSize = _sizeInfo->dataSize.load();
@@ -731,7 +712,7 @@ long long WiredTigerRecordStore::approximateDataSize() const {
 
 long long WiredTigerRecordStore::approximateNumRecords() const {
     if (!_sizeStorer) {
-        return _numRecords.load();
+        return numRecords();
     }
 
     auto numRecords = _sizeInfo->numRecords.load();
@@ -963,13 +944,12 @@ StatusWith<RecordData> WiredTigerRecordStore::_updateWithDamages(
 
     WT_CURSOR* c = nullptr;
     boost::optional<WiredTigerCursor> curwrap;
-    CursorKey key = makeCursorKey(id, keyFormat());
     if (!cursor) {
         auto cursorParams = getWiredTigerCursorParams(wtRu, tableId(), /*allowOverwrite=*/true);
         curwrap.emplace(std::move(cursorParams), getURI(), *wtRu.getSession());
         wtRu.assertInActiveTxn();
         c = curwrap->get();
-        setKey(c, &key);
+        setKey(c, id, keyFormat());
     } else {
         // Make sure the cursor is already positioned.
         const WiredTigerRecordStoreCursor* wtC =
@@ -1025,8 +1005,7 @@ void WiredTigerRecordStore::printRecordMetadata(const RecordId& recordId,
     // values for a given record.
     WT_CURSOR* cursor = session.getNewCursor(getURI(), "debug=(dump_version=(enabled=true))");
 
-    CursorKey key = makeCursorKey(recordId, keyFormat());
-    setKey(cursor, &key);
+    setKey(cursor, recordId, keyFormat());
 
     int ret = cursor->search(cursor);
     while (ret != WT_NOTFOUND) {
@@ -1404,11 +1383,11 @@ void WiredTigerRecordStore::setApproximateSize(long long numRecords, long long d
 }
 
 int64_t WiredTigerRecordStore::numRecords() const {
-    return _numRecords.load();
+    return std::max(int64_t{0}, _numRecords.load());
 }
 
 int64_t WiredTigerRecordStore::dataSize() const {
-    return _dataSize.load();
+    return std::max(int64_t{0}, _dataSize.load());
 }
 
 void WiredTigerRecordStore::setSizeCount(int64_t size, int64_t count) {
@@ -1503,8 +1482,7 @@ RecordStore::Capped::TruncateAfterResult WiredTigerRecordStore::Capped::_truncat
     WiredTigerCursor startwrap(std::move(cursorParams), getURI(), *wtRu.getSession());
 
     WT_CURSOR* start = startwrap.get();
-    auto key = makeCursorKey(firstRemovedId, keyFormat());
-    setKey(start, &key);
+    setKey(start, firstRemovedId, keyFormat());
 
     WiredTigerSession* session = WiredTigerRecoveryUnit::get(ru).getSession();
     invariantWTOK(session->truncate(nullptr, start, nullptr, nullptr), *session);
@@ -1684,8 +1662,7 @@ StatusWith<Timestamp> WiredTigerRecordStore::Oplog::_readEarliestTimestamp(Recov
 
     auto cursor = curwrap.get();
     if (!after.isNull()) {
-        auto key = makeCursorKey(after, KeyFormat::Long);
-        setKey(cursor, &key);
+        setKey(cursor, after, KeyFormat::Long);
         invariantWTOK(
             cursor->bound(cursor, lowerExclusiveBoundConfig.getConfig(wtRu->getSession())),
             cursor->session);
@@ -1800,8 +1777,7 @@ Status WiredTigerRecordStore::Oplog::_insertRecords(OperationContext* opCtx,
             LOGV2_DEBUG(4017300, 4, "Inserting oplog record with timestamp", "ts"_attr = ts);
             fassert(4017301, ru.setTimestamp(ts));
         }
-        CursorKey key = makeCursorKey(record.id, WiredTigerRecordStore::keyFormat());
-        setKey(c, &key);
+        setKey(c, record.id, WiredTigerRecordStore::keyFormat());
         WiredTigerItem value(record.data.data(), record.data.size());
         c->set_value(c, value.get());
         int ret = WT_OP_CHECK(wiredTigerCursorInsert(WiredTigerRecoveryUnit::get(ru), c));
@@ -1834,54 +1810,11 @@ void WiredTigerRecordStoreCursorBase::init() {
     _cursor.emplace(std::move(cursorParams), _uri, *wtRu.getSession());
 }
 
-void WiredTigerRecordStoreCursorBase::_clearBatch() {
-    _posInBatch = std::numeric_limits<size_t>::max();
-    _wtKeys.clear();
-    _wtValues.clear();
-}
-
-size_t WiredTigerRecordStoreCursorBase::_refreshBatch() {
-    // Check if the batch needs to be refreshed. If not, simply return the number of keys remaining
-    // in the batch.
-    if (_posInBatch < _wtKeys.size()) {
-        return _wtKeys.size() - _posInBatch;
-    }
-
-    // Refresh the batch.
-    invariant(_forward);
-    WT_CURSOR* c = _cursor->get();
-
-    _clearBatch();
-    // TODO SERVER-140011 investiage impact of allocation/initialization in resize operations.
-    _wtKeys.resize(_maxBatch);
-    _wtValues.resize(_maxBatch);
-
-    size_t returnedCount{0};
-    const int advanceRet = wiredTigerPrepareConflictRetry(
-        *_opCtx, StorageExecutionContext::get(_opCtx)->getPrepareConflictTracker(), *_ru, [&] {
-            return c->next_raw_key_value_batch(
-                c, _wtKeys.data(), _wtValues.data(), _maxBatch, &returnedCount);
-        });
-    if (advanceRet == WT_NOTFOUND) {
-        _clearBatch();
-        return 0;
-    }
-    invariantWTOK(advanceRet, c->session);
-    _posInBatch = 0;
-    _wtKeys.resize(returnedCount);
-    _wtValues.resize(returnedCount);
-    return returnedCount;
-}
-
 Record WiredTigerRecordStoreCursorBase::_getFromBatch() {
-    invariant(_posInBatch >= 0 && _getNextRecordFromBatch && _wtKeys.size() > 0 &&
-              _wtValues.size() > 0);
+    invariant(_getNextRecordFromBatch);
     WT_CURSOR* c = _cursor->get();
-    WiredTigerItem key(_wtKeys[_posInBatch].data, _wtKeys[_posInBatch].size);
-    WiredTigerItem value(_wtValues[_posInBatch].data, _wtValues[_posInBatch].size);
-    Record record{decodeRecordIdBuffer(c->session, _keyFormat, key), toRecordData(value)};
-    ++_posInBatch;
-    return record;
+    const auto [key, value] = _batch.nextFromBatch();
+    return Record{decodeRecordIdBuffer(c->session, _keyFormat, key), toRecordData(value)};
 }
 
 boost::optional<Record> WiredTigerRecordStoreCursorBase::nextCommon() {
@@ -1897,7 +1830,8 @@ boost::optional<Record> WiredTigerRecordStoreCursorBase::nextCommon() {
     WT_CURSOR* c = _cursor->get();
 
     if (_getNextRecordFromBatch && !_skipNextAdvance) {
-        const auto recordsInBatch = _refreshBatch();
+        invariant(_forward);
+        const auto recordsInBatch = _batch.fill(_opCtx, *_ru, c, _maxBatch);
         if (recordsInBatch == 0) {
             _eof = true;
             _positioned = false;
@@ -1934,10 +1868,10 @@ boost::optional<Record> WiredTigerRecordStoreCursorBase::nextCommon() {
 }
 
 boost::optional<Record> WiredTigerRecordStoreCursorBase::next(size_t maxBatch) {
-    const bool recordsBuffered = _posInBatch < _wtKeys.size();
+    const bool recordsBuffered = _batch.hasBuffered();
     if (!recordsBuffered || maxBatch == 0) {
         if (recordsBuffered) {
-            _clearBatch();
+            _batch.clear();
             if (auto found = seekCommon(_lastReturnedId, BoundInclusion::kInclude); !found) {
                 _eof = true;
             } else if ((getKey(_cursor->get(), _keyFormat) <=> _lastReturnedId) != 0) {
@@ -1995,7 +1929,7 @@ void WiredTigerRecordStoreCursorBase::trackReturn(const Record& record) {
 }
 
 void WiredTigerRecordStoreCursorBase::resetCursor() {
-    _clearBatch();
+    _batch.clear();
     if (_cursor) {
         WT_CURSOR* c = _cursor->get();
         invariantWTOK(WT_READ_CHECK(c->reset(c)), c->session);
@@ -2023,7 +1957,7 @@ bool WiredTigerRecordStoreCursorBase::seekCommon(const RecordId& start,
     // Ensure an active transaction is open.
     auto session = WiredTigerRecoveryUnit::get(*_ru).getSession();
     _skipNextAdvance = false;
-    _clearBatch();
+    _batch.clear();
 
     // If the cursor is positioned, we need to reset it so that we can set bounds. This is not the
     // common use case.
@@ -2032,8 +1966,7 @@ bool WiredTigerRecordStoreCursorBase::seekCommon(const RecordId& start,
     }
 
     WT_CURSOR* c = _cursor->get();
-    WiredTigerRecordStore::CursorKey key = makeCursorKey(start, _keyFormat);
-    setKey(c, &key);
+    setKey(c, start, _keyFormat);
 
     auto const& config = _forward
         ? (boundInclusion == BoundInclusion::kInclude ? lowerInclusiveBoundConfig
@@ -2072,7 +2005,7 @@ boost::optional<Record> WiredTigerRecordStoreCursorBase::seekExactCommon(const R
     auto session = WiredTigerRecoveryUnit::get(*_ru).getSession();
 
     _skipNextAdvance = false;
-    _clearBatch();
+    _batch.clear();
     WT_CURSOR* c = _cursor->get();
 
     // Before calling WT search, clear any saved bounds from a previous seek.
@@ -2081,8 +2014,7 @@ boost::optional<Record> WiredTigerRecordStoreCursorBase::seekExactCommon(const R
         _boundSet = false;
     }
 
-    auto key = makeCursorKey(id, _keyFormat);
-    setKey(c, &key);
+    setKey(c, id, _keyFormat);
     // Nothing after the next line can throw WCEs.
     int seekRet = wiredTigerPrepareConflictRetry(
         *_opCtx, StorageExecutionContext::get(_opCtx)->getPrepareConflictTracker(), *_ru, [&] {
@@ -2102,7 +2034,7 @@ boost::optional<Record> WiredTigerRecordStoreCursorBase::seekExactCommon(const R
 }
 
 void WiredTigerRecordStoreCursorBase::save() {
-    _clearBatch();
+    _batch.clear();
     resetCursor();
     _ru = nullptr;
     _hasRestored = false;
