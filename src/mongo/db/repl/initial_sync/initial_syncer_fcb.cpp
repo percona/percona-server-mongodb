@@ -1616,30 +1616,27 @@ Status InitialSyncerFCB::_switchStorageLocation(OperationContext* opCtx,
 
     auto previousCatalogState = catalog::closeCatalog(opCtx);
 
-    auto lastShutdownState =
-        reinitializeStorageEngine(opCtx,
-                                  StorageEngineInitFlags{},
-                                  getGlobalReplSettings().isReplSet(),
-                                  repl::ReplSettings::shouldRecoverFromOplogAsStandalone(),
-                                  repl::ReplSettings::shouldSkipOplogSampling(),
-                                  getReplSetMemberInStandaloneMode(getGlobalServiceContext()),
-                                  [&newLocation, opCtx] {
-                                      storageGlobalParams.dbpath = newLocation;
-                                      repl::clearLocalOplogPtr(opCtx->getServiceContext());
-                                  });
+    reinitializeStorageEngine(opCtx,
+                              StorageEngineInitFlags{},
+                              getGlobalReplSettings().isReplSet(),
+                              repl::ReplSettings::shouldRecoverFromOplogAsStandalone(),
+                              repl::ReplSettings::shouldSkipOplogSampling(),
+                              getReplSetMemberInStandaloneMode(getGlobalServiceContext()),
+                              [&newLocation, opCtx] {
+                                  storageGlobalParams.dbpath = newLocation;
+                                  repl::clearLocalOplogPtr(opCtx->getServiceContext());
+                              });
     auto storageEngine = opCtx->getServiceContext()->getStorageEngine();
     catalog::initializeCollectionCatalog(opCtx, storageEngine, catalog::InitMode::kStorageChange);
     storageEngine->notifyStorageStartupRecoveryComplete();
-    if (StorageEngine::LastShutdownState::kClean != lastShutdownState) {
-        return {ErrorCodes::InternalError,
-                str::stream() << "Failed to switch storage location to " << newLocation};
-    }
 
 
     if (runRecovery) {
         // We need to run startup recovery to ensure that the storage engine is in a consistent
         // state.
-        startup_recovery::runStartupRecovery(opCtx, lastShutdownState);
+        // The process lock file's shutdown state doesn't apply to a storage restart
+        // (SERVER-136961), so the recovered location is treated as cleanly shut down.
+        startup_recovery::runStartupRecovery(opCtx, StorageEngine::LastShutdownState::kClean);
     }
 
     catalog::openCatalogAfterStorageChange(opCtx);

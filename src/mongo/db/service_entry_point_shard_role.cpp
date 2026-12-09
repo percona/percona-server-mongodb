@@ -2042,11 +2042,16 @@ void ExecCommandDatabase::_commandExec() {
 
             const bool waitedForInitialized = _awaitShardingInitializedIfNeeded(ex.toStatus());
 
+            // TODO (SERVER-98118): remove once 9.0 becomes last LTS. Note that the service entry
+            // point never retries operations that are run in a DBDirectClient, hence the exclusion
+            // here. Callers that may hit this error via dbDirectClient handle their own retries.
+            const bool shouldRetryDueToFCVTransition =
+                ex.code() == ErrorCodes::DDLCoordinatorMustRetryDueToFCVTransition &&
+                !opCtx->getClient()->isInDirectClient();
+
             const bool errorMayBeRetried =
                 staleExceptionIsRetryable == shard_role_loop::CanRetry::YES ||
-                waitedForInitialized ||
-                // TODO (SERVER-98118): remove once 9.0 becomes last LTS.
-                ex.code() == ErrorCodes::DDLCoordinatorMustRetryDueToFCVTransition;
+                waitedForInitialized || shouldRetryDueToFCVTransition;
 
             if (errorMayBeRetried && canRetryCommand(ex.toStatus())) {
                 _resetLockerStateAfterShardingUpdate(opCtx);
@@ -2529,7 +2534,7 @@ Future<DbResponse> ServiceEntryPointShardRole::handleRequest(OperationContext* o
     try {
         auto response = hr.runOperation();
         auto* cmd = hr.executionContext.getCommand();
-        if (cmd && !cmd->sensitiveFieldNames().empty()) {
+        if (cmd && cmd->containsSensitiveFields(hr.executionContext.getRequest())) {
             // This request contains some sensitive fields.
             // Do not include it in a traffic recording to avoid leaking information.
             StashedRequest::get(opCtx).clear();

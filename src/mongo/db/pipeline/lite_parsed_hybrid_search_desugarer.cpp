@@ -18,41 +18,12 @@
 #include "mongo/util/assert_util.h"
 #include "mongo/util/string_map.h"
 
-#include <algorithm>
 #include <utility>
 
 namespace mongo::lite_parsed_hybrid_search_desugarer {
 using namespace std::literals::string_view_literals;
 
 namespace {
-
-// Pairs each input pipeline name with its parsed LiteParsedPipeline, sorted by name so
-// ordering-sensitive output (e.g. scoreDetails) is deterministic.
-std::vector<std::pair<std::string, const OwnedLiteParsedPipeline*>> collectSortedInputPipelines(
-    const BSONObj& pipelinesSpec, const std::vector<OwnedLiteParsedPipeline>& subPipelines) {
-    std::vector<std::pair<std::string, const OwnedLiteParsedPipeline*>> sorted;
-    sorted.reserve(subPipelines.size());
-    {
-        size_t idx = 0;
-        for (const auto& elem : pipelinesSpec) {
-            sorted.emplace_back(elem.fieldName(), &subPipelines[idx++]);
-        }
-    }
-    std::sort(sorted.begin(), sorted.end(), [](const auto& a, const auto& b) {
-        return a.first < b.first;
-    });
-    return sorted;
-}
-
-std::vector<std::string> namesOf(
-    const std::vector<std::pair<std::string, const OwnedLiteParsedPipeline*>>& sorted) {
-    std::vector<std::string> names;
-    names.reserve(sorted.size());
-    for (const auto& [name, _] : sorted) {
-        names.push_back(name);
-    }
-    return names;
-}
 
 // Splices the first input pipeline's stages directly into 'out'; wraps each subsequent one in a
 // $unionWith ending with the $_internalHybridSearch marker. The marker goes LAST: the timeseries
@@ -80,10 +51,8 @@ StageSpecs desugarRankFusion(const LiteParsedRankFusion& stage,
                              std::string_view userCollName) {
     const auto& spec = stage.getSpec();
     const auto& subPipelines = *stage.getSubPipelines();
+    const auto& pipelineNames = stage.getPipelineNames();
     const bool includeScoreDetails = spec.getScoreDetails();
-
-    auto sorted = collectSortedInputPipelines(spec.getInput().getPipelines(), subPipelines);
-    auto pipelineNames = namesOf(sorted);
 
     tassert(12559411,
             "$rankFusion: subPipelines and pipeline-name list size mismatch",
@@ -99,9 +68,9 @@ StageSpecs desugarRankFusion(const LiteParsedRankFusion& stage,
 
     StageSpecs out;
 
-    for (size_t i = 0; i < sorted.size(); ++i) {
-        const auto& pipelineName = sorted[i].first;
-        const LiteParsedPipeline& subPipeline = sorted[i].second->pipeline();
+    for (size_t i = 0; i < pipelineNames.size(); ++i) {
+        const auto& pipelineName = pipelineNames[i];
+        const auto& subPipeline = subPipelines[i].pipeline();
         double weight = hybrid_scoring_util::getPipelineWeight(weights, pipelineName);
 
         StageSpecs perPipeline = rank_fusion_utils::buildRankFusionInputPipelinePreamble(
@@ -169,7 +138,10 @@ size_t rankFusionStageExpander(LiteParsedPipeline* pipeline,
         // past it.
         return index + 1;
     }
-    const NamespaceString& nss = pipeline->getOriginalParseNss();
+    // Desugar against the namespace the user wrote the stage on, not the resolved namespace, since
+    // desugaring happens before view resolution.
+    const NamespaceString nss =
+        pipeline->getUserParseNss().value_or(pipeline->getOriginalParseNss());
     std::string_view userCollName = nss.coll();
     auto desugared = desugarRankFusion(*rankFusionStage, nss, userCollName);
     return pipeline->replaceStageWith(index, std::move(desugared));
@@ -180,10 +152,8 @@ StageSpecs desugarScoreFusion(const LiteParsedScoreFusion& stage,
                               std::string_view userCollName) {
     const auto& spec = stage.getSpec();
     const auto& subPipelines = *stage.getSubPipelines();
+    const auto& pipelineNames = stage.getPipelineNames();
     const bool includeScoreDetails = spec.getScoreDetails();
-
-    auto sorted = collectSortedInputPipelines(spec.getInput().getPipelines(), subPipelines);
-    auto pipelineNames = namesOf(sorted);
 
     tassert(12559413,
             "$scoreFusion: subPipelines and pipeline-name list size mismatch",
@@ -201,9 +171,9 @@ StageSpecs desugarScoreFusion(const LiteParsedScoreFusion& stage,
 
     StageSpecs out;
 
-    for (size_t i = 0; i < sorted.size(); ++i) {
-        const auto& pipelineName = sorted[i].first;
-        const LiteParsedPipeline& subPipeline = sorted[i].second->pipeline();
+    for (size_t i = 0; i < pipelineNames.size(); ++i) {
+        const auto& pipelineName = pipelineNames[i];
+        const auto& subPipeline = subPipelines[i].pipeline();
         double weight = hybrid_scoring_util::getPipelineWeight(weights, pipelineName);
 
         StageSpecs perPipeline = score_fusion_utils::buildScoreFusionInputPipelinePreamble(
@@ -266,7 +236,8 @@ size_t scoreFusionStageExpander(LiteParsedPipeline* pipeline,
         // past it.
         return index + 1;
     }
-    const NamespaceString& nss = pipeline->getOriginalParseNss();
+    const NamespaceString nss =
+        pipeline->getUserParseNss().value_or(pipeline->getOriginalParseNss());
     std::string_view userCollName = nss.coll();
     auto desugared = desugarScoreFusion(*scoreFusionStage, nss, userCollName);
     return pipeline->replaceStageWith(index, std::move(desugared));

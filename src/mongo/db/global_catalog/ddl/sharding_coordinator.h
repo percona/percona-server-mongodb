@@ -255,6 +255,9 @@ protected:
     virtual void _checkCoordinatorPreconditions(OperationContext* opCtx, bool afterAcquiringLocks) {
     }
 
+    virtual void _checkIndexBuildsInProgress(std::shared_ptr<executor::ScopedTaskExecutor> executor,
+                                             const CancellationToken& token) {}
+
     virtual ExecutorFuture<void> _acquireLocksAsync(
         OperationContext* opCtx,
         std::shared_ptr<executor::ScopedTaskExecutor> executor,
@@ -386,6 +389,11 @@ protected:
 
     boost::optional<OperationSessionInfo> getCurrentSession(OperationContext* opCtx) {
         return _sessionTracker.getCurrentSession(opCtx);
+    }
+
+    virtual std::function<void(OperationContext*)> _decoratePhaseHandlerGeneric(
+        CoordinatorGenericPhase newPhase, std::function<void(OperationContext*)> handlerFn) {
+        return handlerFn;
     }
 
     std::function<void()> _buildPhaseHandlerGeneric(
@@ -552,6 +560,11 @@ protected:
      * the opCtxs made under them automatically marked as non-deprioritizable.
      */
     virtual bool isInCriticalSection(Phase phase) const = 0;
+
+    virtual std::function<void(OperationContext*)> _decoratePhaseHandler(
+        Phase phase, std::function<void(OperationContext*)> handlerFn) {
+        return handlerFn;
+    }
 
     explicit NonRecoverableTypedDocMixin(const BSONObj& coorDoc)
         : _docWrapper(

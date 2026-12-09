@@ -19,9 +19,9 @@ feature_flags:
             at runtime retires open v2 cursors with a resumable RetryChangeStream error so they
             resume on the v1 path."
         cpp_varname: gFeatureFlagChangeStreamReaderV2
-        default: false
+        default: true
         fcv_gated: false
-        incremental_rollout_phase: in_development
+        incremental_rollout_phase: release
 
     featureFlagSbeAccumulators:
         description: "Feature flag to enable single-purpose SBE $group accumulators."
@@ -549,9 +549,9 @@ feature_flags:
             "Feature flag to enable optimized change stream updateLookup and pre-image lookups via
             specialized local execution (Express/SBE) with an aggregation-pipeline fallback."
         cpp_varname: gFeatureFlagChangeStreamOptimizedUpdateLookup
-        default: false
+        default: true
         fcv_gated: false
-        incremental_rollout_phase: in_development
+        incremental_rollout_phase: release
 
     featureFlagSearchOptimizedIdLookup:
         description:
@@ -559,9 +559,9 @@ feature_flags:
             $_internalSearchIdLookup local _id point lookups, falling back to the existing
             local-read aggregation path when Express declines."
         cpp_varname: gFeatureFlagSearchOptimizedIdLookup
-        default: false
+        default: true
         fcv_gated: false
-        incremental_rollout_phase: in_development
+        incremental_rollout_phase: release
 
     featureFlagIncludeMetricsObjectOption:
         description: "Use includeMetrics.queryStats field instead of deprecated includeQueryStatsMetrics when forwarding to shards."

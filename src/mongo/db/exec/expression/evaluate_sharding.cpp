@@ -79,6 +79,9 @@ Value evaluate(const ExpressionInternalOwningShard& expr,
 
     // Get the 'chunkManager' from the catalog cache.
     auto opCtx = expCtx->getOperationContext();
+    tassert(13693002,
+            "$_internalOwningShard requires an OperationContext to access the catalog cache",
+            opCtx);
     const auto catalogCache = Grid::get(opCtx)->catalogCache();
     uassert(6868602,
             "$_internalOwningShard expression only makes sense in sharded environment",
@@ -221,6 +224,7 @@ private:
                                    skipMultikey,
                                    keyStrings,
                                    &multikeyPaths,
+                                   /*maxKeyBytes=*/0,
                                    _collatorInterface.get(),
                                    recordId);
     }
@@ -266,6 +270,7 @@ private:
                            keyStrings,
                            _keyStringVersion,
                            _ordering,
+                           /*maxKeyBytes=*/0,
                            recordId);
     }
 
@@ -291,6 +296,7 @@ private:
                                  _keyStringVersion,
                                  SortedDataIndexAccessMethod::GetKeysContext::kAddingKeys,
                                  _ordering,
+                                 /*maxKeyBytes=*/0,
                                  recordId);
     }
 
@@ -308,6 +314,7 @@ private:
                                           keyStrings,
                                           _keyStringVersion,
                                           _ordering,
+                                          /*maxKeyBytes=*/0,
                                           recordId);
     }
 
@@ -325,8 +332,12 @@ private:
         const boost::optional<RecordId> recordId = boost::none;
         SharedBufferFragmentBuilder pooledBufferBuilder(BufBuilder::kDefaultInitSizeBytes);
 
-        wildcardKeyGenerator.generateKeys(
-            pooledBufferBuilder, _docObj, keyStrings, multikeyMetadataKeys, recordId);
+        wildcardKeyGenerator.generateKeys(pooledBufferBuilder,
+                                          _docObj,
+                                          keyStrings,
+                                          multikeyMetadataKeys,
+                                          /*maxKeyBytes=*/0,
+                                          recordId);
     }
 
     /**

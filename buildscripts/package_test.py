@@ -1,4 +1,5 @@
 import argparse
+import atexit
 import dataclasses
 import fnmatch
 import json
@@ -6,9 +7,11 @@ import logging
 import os
 import platform
 import re
+import shlex
 import subprocess
 import sys
 import tarfile
+import threading
 import time
 import traceback
 import uuid
@@ -17,17 +20,21 @@ from pathlib import Path
 from typing import Any, Generator, Optional
 from urllib.parse import urlparse
 
-import docker
-import docker.errors
 import requests
-from docker.client import DockerClient
-from docker.models.containers import Container
-from docker.models.images import Image
 from retry.api import retry_call
 from simple_report import Report, Result
 
 from buildscripts.package_test_archive import validate_top_level_directory
+from buildscripts.package_test_container import (
+    CONTAINER_TIMEOUT_SECONDS,
+    ContainerError,
+    ContainerRuntime,
+    ContainerTestRuntime,
+    RunningContainer,
+    create_container_runtime,
+)
 from buildscripts.package_test_provenance import (
+    CRYPT_RELEASE_BINARY_NAMES,
     RELEASE_BINARY_NAMES,
     combine_execution_log_validation_summaries,
     create_release_binary_provenance_from_archive_dist_test,
@@ -40,11 +47,15 @@ from buildscripts.package_test_provenance import (
     is_release_branch_project,
     is_server_release_project,
     release_binary_name_from_path,
+    should_require_release_binary_provenance,
     validate_compact_execution_log_file,
     validate_release_binary_provenance_against_archive,
     validate_release_binary_provenance_distro,
+    validate_release_toolchain_provenance,
+    validate_task_toolchain_provenance,
 )
 from buildscripts.resmokelib.utils import evergreen_conn
+from buildscripts.toolchain_versions import should_require_production_toolchain
 
 root = logging.getLogger()
 root.setLevel(logging.DEBUG)
@@ -57,6 +68,7 @@ root.addHandler(handler)
 
 ARCHIVE_DIST_TEST_EXECUTION_LOG_PATH = ".bazel_release_execution_log.binpb.zst"
 DEFAULT_RELEASE_BINARY_ARCHIVE_PATH = Path("mongo-binaries.tgz")
+RHEL7_OS_NAMES = frozenset(["rhel70", "rhel71", "rhel72", "rhel79"])
 
 
 def download_packages_from_build(
@@ -284,7 +296,7 @@ def should_validate_package_build_provenance() -> bool:
 
     is_patch = os.environ.get("is_patch")
     is_release = os.environ.get("is_release", "false")
-    should_validate = is_patch != "true" or is_release != "false"
+    should_validate = should_require_release_binary_provenance()
     logging.info(
         "Release package provenance validation: %s (is_patch=%s, is_release=%s)",
         should_validate,
@@ -451,6 +463,12 @@ OS_DOCKER_LOOKUP = {
         frozenset(["python3", "wget", "pkgconfig", "systemd", "procps", "file"]),
         "python3",
     ),
+    "rhel9": (
+        "almalinux:9",
+        "yum",
+        frozenset(["python3", "wget", "pkgconfig", "systemd", "procps", "file"]),
+        "python3",
+    ),
     "rhel90": (
         "almalinux:9",
         "yum",
@@ -570,6 +588,7 @@ class Test:
     python_command: str = dataclasses.field(default="", repr=False)
     packages_urls: list[str] = dataclasses.field(default_factory=list)
     package_kind: str = "server"
+    release_binary_hashes: dict[str, str] | None = dataclasses.field(default=None, repr=False)
     packages_paths: list[Path] = dataclasses.field(default_factory=list)
     attempts: int = dataclasses.field(default=0)
 
@@ -596,17 +615,19 @@ class Test:
         return self.os_name + "-" + self.edition + "-" + self.version
 
 
-def get_image(test: Test, client: DockerClient) -> Image:
+def get_image(test: Test, runtime: ContainerRuntime) -> str:
     tries = 1
     while True:
         try:
             logging.info(
                 "Pulling base image for %s: %s, try %s", test.os_name, test.base_image, tries
             )
-            base_image = client.images.pull(test.base_image)
-        except docker.errors.ImageNotFound as exc:
+            base_image = runtime.pull(test.base_image)
+        except ContainerError as exc:
             if tries >= 5:
-                logging.error("Base image %s not found after %s tries", test.base_image, tries)
+                logging.error(
+                    "Could not pull base image %s after %s tries: %s", test.base_image, tries, exc
+                )
                 raise exc
         else:
             return base_image
@@ -619,10 +640,33 @@ def join_commands(commands: list[str], sep: str = " && ") -> str:
     return sep.join(commands)
 
 
-def run_test_with_timeout(test: Test, client: DockerClient, timeout: int) -> Result:
+def build_rhel_subscription_volumes() -> list[str]:
+    """Mount repository entitlements without exposing the host's registration identity."""
+
+    return [
+        "/etc/pki/entitlement/:/run/secrets/etc-pki-entitlement:ro",
+        "/etc/rhsm:/run/secrets/rhsm:ro",
+        "/etc/yum.repos.d/redhat.repo:/run/secrets/redhat.repo:ro",
+        "/etc/yum.repos.d/redhat-rhsm.repo:/run/secrets/redhat-rhsm.repo:ro",
+    ]
+
+
+def run_test_with_timeout(test: Test, runtime: ContainerRuntime, timeout: int) -> Result:
     start_time = time.time()
-    with futures.ThreadPoolExecutor(max_workers=1) as executor:
-        future = executor.submit(run_test, test, client)
+    test_runtime = ContainerTestRuntime(runtime)
+    future: futures.Future[Result] = futures.Future()
+
+    def execute_test() -> None:
+        try:
+            future.set_result(run_test(test, test_runtime))
+        except BaseException as exc:
+            future.set_exception(exc)
+
+    # ThreadPoolExecutor joins workers at interpreter shutdown even with wait=False.
+    # A canceled test must not keep the report or the Python process from finishing.
+    threading.Thread(target=execute_test, daemon=True).start()
+    result: Result | None = None
+    try:
         try:
             result = future.result(timeout=timeout)
         except futures.TimeoutError:
@@ -636,10 +680,20 @@ def run_test_with_timeout(test: Test, client: DockerClient, timeout: int) -> Res
                 end=end_time,
                 exit_code=1,
             )
+    finally:
+        try:
+            test_runtime.close()
+        except ContainerError as exc:
+            logging.error("Failed to clean up test containers: %s", exc)
+            if result is not None:
+                result["log_raw"] += f"\nFailed to clean up test containers: {exc}\n"
+                result["status"] = "fail"
+                result["exit_code"] = 1
+    assert result is not None
     return result
 
 
-def run_test(test: Test, client: DockerClient) -> Result:
+def run_test(test: Test, runtime: ContainerRuntime) -> Result:
     result = Result(status="pass", test_file=test.name(), start=time.time(), log_raw="")
 
     log_name = f"logs/{test.name()}_{test.version}_{uuid.uuid4().hex}.log"
@@ -711,61 +765,74 @@ def run_test(test: Test, client: DockerClient) -> Result:
             docker_packages_urls.append(url)
 
     commands.append(
-        f"python3 /mnt/package_test/package_test_internal.py {log_docker_path} "
-        f"--package-kind {test.package_kind} "
-        f"{' '.join(docker_packages_urls)}"
+        shlex.join(
+            [
+                "python3",
+                "/mnt/package_test/package_test_internal.py",
+                str(log_docker_path),
+                "--package-kind",
+                test.package_kind,
+                *docker_packages_urls,
+            ]
+        )
     )
     logging.debug(
-        "Attempting to run the following docker commands:\n\t%s",
+        "Attempting to run the following container commands:\n\t%s",
         join_commands(commands, sep="\n\t"),
     )
 
-    image: Image | None = None
-    container: Container | None = None
+    container: RunningContainer | None = None
     try:
-        image = get_image(test, client)
+        image = get_image(test, runtime)
         # Mount the custom build's library prefix (e.g. a system OpenSSL 3) into the
         # container; the ld.so.conf.d command above makes the linker find it.
         # A no-op unless the variant sets the mongo_openssl_root expansion.
-        volumes = [
-            f"{test_external_root}:{test_docker_root}",
-            "/etc/pki/entitlement/:/run/secrets/etc-pki-entitlement",
-            "/etc/rhsm:/run/secrets/rhsm",
-            "/etc/yum.repos.d/redhat.repo:/run/secrets/redhat.repo",
-            "/etc/yum.repos.d/redhat-rhsm.repo:/run/secrets/redhat-rhsm.repo",
-        ]
+        volumes = [f"{test_external_root}:{test_docker_root}"]
+        if test.os_name in RHEL7_OS_NAMES:
+            volumes.extend(build_rhel_subscription_volumes())
         openssl_root = os.environ.get("mongo_openssl_root")
         if openssl_root:
             volumes.append(f"{openssl_root}:{openssl_root}:ro")
-        container = client.containers.run(
+        container = runtime.run(
             image,
-            command=f'bash -c "{join_commands(commands)}"',
-            auto_remove=True,
-            detach=True,
+            command=["bash", "-c", join_commands(commands)],
             volumes=volumes,
+            environment={"MONGO_RELEASE_BINARY_HASHES": json.dumps(test.release_binary_hashes)}
+            if test.release_binary_hashes is not None
+            else {},
         )
-        for log in container.logs(stream=True):
+        for log in container.logs():
             result["log_raw"] += log.decode("UTF-8")
             # This is pretty verbose, lets run this way for a while and we can delete this if it ends up being too much
             logging.debug(log.decode("UTF-8").strip())
-        exit_code = container.wait()
-        result["exit_code"] = exit_code["StatusCode"]
-    except docker.errors.APIError as exc:
+        result["exit_code"] = container.wait()
+    except ContainerError as exc:
         traceback.print_exception(type(exc), exc, exc.__traceback__)
-        logging.error("Failed to start test")
+        logging.error("Container operation failed: %s", exc)
+        result["log_raw"] += f"\nContainer operation failed: {exc}\n"
         result["end"] = time.time()
         result["status"] = "fail"
         result["exit_code"] = 1
         return result
+    finally:
+        if container is not None:
+            try:
+                container.remove()
+            except ContainerError as exc:
+                logging.error("Failed to remove test container: %s", exc)
+                result["log_raw"] += f"\nFailed to remove test container: {exc}\n"
+                result["status"] = "fail"
+                result["exit_code"] = 1
 
-    try:
-        with open(log_external_path, "r") as log_raw:
-            result["log_raw"] += log_raw.read()
-    except OSError as oserror:
-        logging.error("Failed to open %s with error %s", log_external_path, oserror)
+    if result["exit_code"] == 0:
+        try:
+            with open(log_external_path, "r") as log_raw:
+                result["log_raw"] += log_raw.read()
+        except OSError as oserror:
+            logging.error("Failed to open %s with error %s", log_external_path, oserror)
 
-    if exit_code["StatusCode"] != 0:
-        logging.error("Failed test %s with exit code %s", test, exit_code)
+    if result["exit_code"] != 0:
+        logging.error("Failed test %s with exit code %s", test, result["exit_code"])
         result["status"] = "fail"
     result["end"] = time.time()
     return result
@@ -919,7 +986,13 @@ for dl in iterate_over_downloads():
     versions.add(dl["version"])
 
 parser = argparse.ArgumentParser(
-    description="Test packages on various hosts. This will spin up docker containers and test the installs."
+    description="Test package installs in Docker or Podman containers on native hosts."
+)
+parser.add_argument(
+    "--container-runtime",
+    choices=("docker", "podman"),
+    default="docker",
+    help="Container runtime used to test package installs (default: docker).",
 )
 parser.add_argument(
     "--arch",
@@ -1042,7 +1115,11 @@ branch_test_parser.add_argument(
 branch_test_parser.add_argument(
     "--release-binary-name",
     type=str,
-    help="Release binary basename to validate in provenance. May be specified more than once.",
+    help=(
+        "Release binary basename to validate in provenance. Overrides the defaults: "
+        "mongod and mongos for server packages, mongo_crypt_v1.so for crypt packages. "
+        "May be specified more than once."
+    ),
     action="append",
     default=None,
 )
@@ -1096,15 +1173,30 @@ if args.command == "branch":
     download_dir = Path(__file__).parent / "downloaded_packages"
     local_packages_path: Optional[Path] = None
     release_binary_provenance: Optional[str] = None
+    release_binary_hashes: dict[str, str] | None = None
     release_execution_logs: list[tuple[str, Path]] = []
     should_validate_provenance = (
         should_validate_package_build_provenance() and not args.skip_release_binary_provenance_check
     )
-    release_binary_names = args.release_binary_name or list(RELEASE_BINARY_NAMES)
+    release_binary_names = args.release_binary_name or list(
+        CRYPT_RELEASE_BINARY_NAMES if args.package_kind == "crypt_v1" else RELEASE_BINARY_NAMES
+    )
     if args.evg_build_id:
         local_packages_path = download_packages_from_build(
             args.evg_build_id, download_dir, args.evg_package_task_name
         )
+    build_task = None
+    if args.evg_build_id and not args.skip_release_binary_provenance_check:
+        evg_api = evergreen_conn.get_evergreen_api()
+        build_task_name = args.evg_binary_provenance_task_name
+        if (
+            should_validate_provenance
+            and not args.binary_provenance_file
+            and not is_server_release_project(os.environ.get("project"))
+            and build_task_name == "package"
+        ):
+            build_task_name = "archive_dist_test"
+        build_task = find_build_task(evg_api.tasks_by_build(args.evg_build_id), build_task_name)
     if should_validate_provenance:
         release_binary_provenance = get_release_binary_provenance_for_validation(
             args.binary_provenance_file,
@@ -1119,11 +1211,16 @@ if args.command == "branch":
             args.evg_binary_provenance_archive_artifact_name,
             download_dir,
         )
-        validate_release_binary_provenance_against_archive(
+        release_binary_hashes = validate_release_binary_provenance_against_archive(
             release_binary_provenance,
             release_binary_archive,
             args.evg_build_id,
             release_binary_names,
+        )
+        validate_release_toolchain_provenance(
+            release_binary_provenance,
+            should_require_production_toolchain(os.environ),
+            build_task=build_task,
         )
         logging.info(
             "Validated release binary provenance from %s hash(es) in %s",
@@ -1150,6 +1247,26 @@ if args.command == "branch":
             )
 
         combine_execution_log_validation_summaries(execution_log_summaries)
+
+    elif not args.skip_release_binary_provenance_check:
+        # Ordinary patches do not create release binary/hash provenance. They still
+        # capture tool versions, including patches using a production release profile.
+        if args.binary_provenance_file:
+            validate_release_toolchain_provenance(
+                Path(args.binary_provenance_file).read_text(),
+                should_require_production_toolchain(os.environ),
+                build_task=build_task,
+            )
+        elif args.evg_build_id:
+            validate_task_toolchain_provenance(
+                build_task,
+                lambda: evg_api.task_by_id(build_task.task_id),
+                should_require_production_toolchain(os.environ),
+            )
+        elif should_require_production_toolchain(os.environ):
+            raise RuntimeError(
+                "Toolchain provenance validation requires --binary-provenance-file or --evg-build-id"
+            )
 
     for test_pair in args.test:
         test_os = test_pair[0]
@@ -1196,6 +1313,7 @@ if args.command == "branch":
                     version=args.server_version,
                     packages_urls=urls,
                     package_kind=args.package_kind,
+                    release_binary_hashes=release_binary_hashes,
                 )
             )
 
@@ -1365,20 +1483,20 @@ if args.command == "release":
 
 for i in range(5):
     try:
-        docker_client = docker.client.from_env()
+        container_runtime = create_container_runtime(args.container_runtime)
+        atexit.register(container_runtime.close)
         docker_username = os.environ.get("docker_username")
         docker_password = os.environ.get("docker_password")
         if all((docker_username, docker_password)):
             logging.info("Logging into docker.io")
-            response = docker_client.login(username=docker_username, password=docker_password)
-            logging.debug("Login response: %s", response)
+            container_runtime.login(username=docker_username, password=docker_password)
         else:
-            logging.warning("Skipping docker login")
+            logging.warning("Skipping container registry login")
         break
     except Exception as ex:
-        logging.warning("Caught exception when trying to create docker client: %s", ex)
+        logging.warning("Failed to initialize %s container runtime: %s", args.container_runtime, ex)
         if i == 4:
-            logging.error("Failed to create docker client after 5 tries, exiting")
+            logging.error("Failed to initialize container runtime after 5 tries, exiting")
             sys.exit(1)
         else:
             logging.warning("Retrying...")
@@ -1387,9 +1505,9 @@ for i in range(5):
 report = Report(results=[], failures=0)
 with futures.ThreadPoolExecutor(max_workers=os.cpu_count()) as tpe:
     # Set a timeout of 10mins timeout for a single test
-    SINGLE_TEST_TIMEOUT = 10 * 60
+    SINGLE_TEST_TIMEOUT = CONTAINER_TIMEOUT_SECONDS
     test_futures = {
-        tpe.submit(run_test_with_timeout, test, docker_client, SINGLE_TEST_TIMEOUT): test
+        tpe.submit(run_test_with_timeout, test, container_runtime, SINGLE_TEST_TIMEOUT): test
         for test in tests
     }
     completed_tests: int = 0
@@ -1406,9 +1524,14 @@ with futures.ThreadPoolExecutor(max_workers=os.cpu_count()) as tpe:
                 if completed_test.attempts < args.retries:
                     retried_tests += 1
                     completed_test.attempts += 1
-                    test_futures[tpe.submit(run_test, completed_test, docker_client)] = (
-                        completed_test
-                    )
+                    test_futures[
+                        tpe.submit(
+                            run_test_with_timeout,
+                            completed_test,
+                            container_runtime,
+                            SINGLE_TEST_TIMEOUT,
+                        )
+                    ] = completed_test
                     continue
                 report["failures"] += 1
 

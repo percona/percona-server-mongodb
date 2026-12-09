@@ -39,6 +39,8 @@ rollout:
   featureFlagSbeTransformStages: {}
 
 release:
+  featureFlagChangeStreamOptimizedUpdateLookup: {}
+  featureFlagChangeStreamReaderV2: {}
   featureFlagCostBasedRanker: {}
   featureFlagExtensionsInsideHybridSearch: {}
   featureFlagExtractFieldPathsSbeStage: {}
@@ -47,5 +49,6 @@ release:
   featureFlagSbeAccumulators: {}
   featureFlagSbeUpgradeBinaryTrees: {}
   featureFlagSearchExtension: {}
+  featureFlagSearchOptimizedIdLookup: {}
   featureFlagUnifiedWriteExecutor: {}
   featureFlagVectorSearchExtension: {}

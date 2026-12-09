@@ -212,7 +212,9 @@ public:
                                             const InsertDeleteOptions& options,
                                             KeyHandlerFn&& onDuplicateKey,
                                             int64_t* keysInserted,
-                                            int64_t* keysDeleted) = 0;
+                                            int64_t* keysDeleted,
+                                            int64_t* bytesInserted,
+                                            int64_t* bytesDeleted) = 0;
 
     //
     // Bulk operations support
@@ -433,6 +435,9 @@ public:
      * keys are not associated with the document itself, but instead represent multi-key path
      * information that must be stored in a reserved keyspace within the index.
      *
+     * Throws ErrorCodes::CannotBuildIndexKeys if maxKeyBytes is non-zero and the amount of memory
+     * used to generate keys for 'obj' exceeds it.
+     *
      * If any key generation errors which should be suppressed due to the provided GetKeysMode are
      * encountered, 'onSuppressedErrorFn' is called if provided. The 'onSuppressedErrorFn'
      * return value indicates whether the error should finally suppressed. If not provided, it is as
@@ -448,6 +453,7 @@ public:
                  KeyStringSet* keys,
                  KeyStringSet* multikeyMetadataKeys,
                  MultikeyPaths* multikeyPaths,
+                 size_t maxKeyBytes,
                  const boost::optional<RecordId>& id,
                  const OnSuppressedErrorFn& onSuppressedError = nullptr,
                  const ShouldRelaxConstraintsFn& shouldRelaxConstraints = nullptr) const;
@@ -683,7 +689,9 @@ public:
                                     const InsertDeleteOptions& options,
                                     KeyHandlerFn&& onDuplicateKey,
                                     int64_t* keysInserted,
-                                    int64_t* keysDeleted) final;
+                                    int64_t* keysDeleted,
+                                    int64_t* bytesInserted,
+                                    int64_t* bytesDeleted) final;
 
     std::unique_ptr<BulkBuilder> initiateBulk(
         OperationContext* opCtx,
@@ -725,6 +733,9 @@ private:
      * BSONObjSet with any multikey metadata keys generated while processing the document. These
      * keys are not associated with the document itself, but instead represent multi-key path
      * information that must be stored in a reserved keyspace within the index.
+     *
+     * Throws ErrorCodes::CannotBuildIndexKeys if maxKeyBytes is non-zero and the amount of memory
+     * used to generate keys for 'obj' exceeds it.
      */
     virtual void doGetKeys(OperationContext* opCtx,
                            const CollectionPtr& collection,
@@ -735,6 +746,7 @@ private:
                            KeyStringSet* keys,
                            KeyStringSet* multikeyMetadataKeys,
                            MultikeyPaths* multikeyPaths,
+                           size_t maxKeyBytes,
                            const boost::optional<RecordId>& id) const = 0;
 
     /**
@@ -772,5 +784,13 @@ private:
 
     const std::unique_ptr<SortedDataInterface> _newInterface;
 };
+
+/**
+ * Records updates to the metrics tracking keys and key bytes processed during an index build's side
+ * write drain process, as well as time spent, directly incrementing the counters.
+ */
+void recordIndexBuildSideWritesProcessedStats(int64_t keysProcessed,
+                                              int64_t bytesProcessed,
+                                              Microseconds durationMicros);
 
 }  // namespace mongo

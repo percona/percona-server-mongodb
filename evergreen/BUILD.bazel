@@ -3,6 +3,11 @@ load("@rules_python//python:defs.bzl", "py_binary", "py_library", "py_test")
 
 package(default_visibility = ["//visibility:public"])
 
+exports_files([
+    "generate_evergreen_bazelrc.sh",
+    "package_test_cleanup.sh",
+])
+
 py_binary(
     name = "validate_compile_commands",
     srcs = ["validate_compile_commands.py"],
@@ -77,9 +82,30 @@ sh_test(
 )
 
 sh_test(
+    name = "bazel_compile_provenance_test",
+    srcs = ["bazel_compile_provenance_test.sh"],
+    data = [
+        "bazel_compile.sh",
+        "bazel_evergreen_shutils.sh",
+    ],
+)
+
+sh_test(
     name = "prelude_workdir_test",
     srcs = ["prelude_workdir_test.sh"],
     data = ["prelude_workdir.sh"],
+)
+
+sh_test(
+    name = "external_auth_gcp_test",
+    srcs = ["external_auth_gcp_test.sh"],
+    data = [
+        "external_auth_gcp_requirements.txt",
+        "external_auth_gcp_setup.sh",
+        "external_auth_gcp_teardown.sh",
+        "external_auth_gcp_venv.sh",
+    ],
+    target_compatible_with = ["@platforms//os:linux"],
 )
 
 sh_binary(
@@ -160,11 +186,19 @@ sh_binary(
 sh_binary(
     name = "external_auth_gcp_setup",
     srcs = ["external_auth_gcp_setup.sh"],
+    data = [
+        "external_auth_gcp_requirements.txt",
+        "external_auth_gcp_venv.sh",
+    ],
 )
 
 sh_binary(
     name = "external_auth_gcp_teardown",
     srcs = ["external_auth_gcp_teardown.sh"],
+    data = [
+        "external_auth_gcp_requirements.txt",
+        "external_auth_gcp_venv.sh",
+    ],
 )
 
 sh_binary(
@@ -639,4 +673,10 @@ py_binary(
         "//buildscripts/s3_binary:download",
         "//buildscripts/util",
     ],
+)
+
+sh_test(
+    name = "package_test_cleanup_test",
+    srcs = ["package_test_cleanup_test.sh"],
+    data = [":package_test_cleanup.sh"],
 )

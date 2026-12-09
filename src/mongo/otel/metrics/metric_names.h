@@ -210,6 +210,8 @@ public:
     // Query Execution Team Metrics
     static constexpr MetricName kQueryMemoryLoadSheddingOperationsShed =
         MetricNameMaker::make("mongodb.serverStatus.queryMemory.loadShedding.operationsShed");
+    static constexpr MetricName kQueryMemoryLoadSheddingBytesShed =
+        MetricNameMaker::make("mongodb.serverStatus.queryMemory.loadShedding.bytesShed");
     static constexpr MetricName kChangeStreamCursorsTotalOpened =
         MetricNameMaker::make("mongodb.serverStatus.metrics.changeStreams.cursor.totalOpened");
     static constexpr MetricName kChangeStreamCursorsLifespan =
@@ -507,8 +509,12 @@ public:
     static constexpr MetricName kReplicatedFastCountOplogLagSecs =
         MetricNameMaker::make("mongodb.serverStatus.metrics.replicatedFastCount.oplogLagSecs");
 
-    static constexpr MetricName kIndexBuildKeysInsertedFromScan =
-        MetricNameMaker::make("mongodb.serverStatus.indexBuilds.keysInsertedFromScan");
+    static constexpr MetricName kIndexBuildKeysProcessed =
+        MetricNameMaker::make("mongodb.serverStatus.metrics.indexBuilds.keysProcessed");
+    static constexpr MetricName kIndexBuildBytesProcessed =
+        MetricNameMaker::make("mongodb.serverStatus.metrics.indexBuilds.bytesProcessed");
+    static constexpr MetricName kIndexBuildPhasesDuration =
+        MetricNameMaker::make("mongodb.serverStatus.metrics.indexBuilds.phaseDurationMicros");
     static constexpr MetricName kIndexBuildDocsScanned =
         MetricNameMaker::make("mongodb.serverStatus.indexBuilds.docsScanned");
     static constexpr MetricName kIndexBuildResumeSucceeded =

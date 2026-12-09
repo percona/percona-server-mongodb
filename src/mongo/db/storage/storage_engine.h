@@ -142,6 +142,20 @@ public:
         }
 
         /**
+         * Rejects collection storage options that users may not set.
+         */
+        virtual Status validateUserCollectionStorageOptions(const BSONObj& options) const {
+            return Status::OK();
+        }
+
+        /**
+         * Rejects index storage options that users may not set.
+         */
+        virtual Status validateUserIndexStorageOptions(const BSONObj& options) const {
+            return Status::OK();
+        }
+
+        /**
          * Validates existing metadata in the data directory against startup options.
          * Returns an error if the storage engine initialization should not proceed
          * due to any inconsistencies between the current startup options and the creation
@@ -1002,22 +1016,21 @@ public:
     virtual Status autoCompact(RecoveryUnit&, const AutoCompactOptions& options) = 0;
 
     /**
-     * Pauses (pause=true) or resumes (pause=false) background auto-compaction for a replica set
-     * write block critical section transition. Pausing saves the currently-active configuration so
-     * the storage engine can restore it on resume; a run-once compaction is never treated as
-     * active, so it is stopped but not saved/restored. Pausing aborts any in-progress compaction
-     * rather than waiting for it to finish. On resume the caller passes the current oplog ident to
-     * exclude (empty if there is none); the exclusion is recomputed rather than restored from the
-     * saved options, since those intentionally omit excludedIdents (they are non-owning views). An
-     * explicit user-initiated disable (via autoCompact) discards the saved configuration, so a
-     * write block released afterwards does not resurrect compaction the user turned off.
+     * Pauses background auto-compaction for a replica set write block critical section transition.
+     * Pausing aborts any in-progress compaction rather than waiting for it to finish.
      *
      * A no-op on storage engines that don't support compaction. Failures are logged, not thrown,
      * so a write block transition is never failed by auto-compaction reconfiguration.
      */
-    virtual void pauseOrResumeAutoCompactForWriteBlock(OperationContext* opCtx,
-                                                       bool pause,
-                                                       std::string_view oplogIdent = {}) {}
+    virtual void pauseAutoCompactForReplicaSetWritesBlock(OperationContext* opCtx) {}
+
+    /**
+     * Attempts once to pause background auto-compaction (best-effort) for a replica set write block
+     * transition. Used on secondaries to avoid delaying oplog application.
+     */
+    virtual Status tryPauseAutoCompactForReplicaSetWritesBlock(OperationContext* opCtx) {
+        return Status::OK();
+    }
 
     /**
      * Return true if the storage engine indicates that it is under cache pressure.

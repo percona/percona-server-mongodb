@@ -91,10 +91,6 @@ public:
           _metadata(std::move(metadata)),
           _returnCursor(returnCursor) {}
 
-    PrivilegeVector requiredPrivileges(bool isMongos, bool bypassDocumentValidation) const final {
-        return requiredPrivilegesBasic(isMongos, bypassDocumentValidation);
-    }
-
     bool isInitialSource() const final {
         return true;
     }
@@ -148,10 +144,14 @@ public:
                                  "source sub-pipeline, found "
                               << _pipelines.size(),
                 _pipelines.size() == 1);
-        _pipelines.front()->bindResolvedNamespaceToStages(view, resolvedNamespaces);
+        _pipelines.front()->bindResolvedNamespaceToStages(
+            view, resolvedNamespaces, 0, _pipelines.front()->getStages().size());
     }
 
 private:
+    void _addForeignNssPrivileges(PrivilegeVector&,
+                                  bool /*bypassDocumentValidation*/) const override {}
+
     boost::optional<MetadataBindSpec> _metadata;
     bool _returnCursor;
     // Set when this LiteParsed was constructed from a host-defined AST node carrying the

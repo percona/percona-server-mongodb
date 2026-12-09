@@ -79,16 +79,19 @@ export function getViewDefs(sideCollName) {
         },
         {
             label: "source extension",
-            // $readNDocuments desugars to [$produceIds, $_internalSearchIdLookup], emitting _ids
-            // [0, numDocs) and fetching those that exist. numDocs:3 therefore yields "a" and "b".
-            //
-            // Known 'lookupGap': $lookup-on-a-view prepends a foreign source that displaces
-            // $produceIds from position 0, failing with 40602 for both $lookup syntaxes on a
-            // standalone or replica set. On a sharded cluster both syntaxes resolve the view
-            // correctly. $unionWith and $graphLookup always succeed.
-            lookupFailsWithCode: 40602,
+            // $readNDocuments desugars to [$produceIds, $_internalSearchIdLookup].
             pipeline: [{$readNDocuments: {numDocs: 3}}],
             expectedNames: ["a", "b"],
+        },
+        {
+            label: "plain stage then bind-sensitive extension",
+            // $disallowViews uasserts whenever it is bound to a view. In a view definition the
+            // stage is bound with an empty namespace on every access path (direct read,
+            // $unionWith, $graphLookup, and $lookup must all agree), because only the stages the
+            // user wrote run "on" the view.
+            pipeline: [{$addFields: {dv: true}}, {$disallowViews: {}}],
+            expectedNames: ["a", "b", "c", "d"],
+            marker: "dv",
         },
         {
             label: "kDoNothing view-policy desugarer",

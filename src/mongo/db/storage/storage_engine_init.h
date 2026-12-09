@@ -65,7 +65,7 @@ void shutdownGlobalStorageEngineCleanly(ServiceContext* service, bool memLeakAll
  * no storage engine is active may be made in the changeConfigurationCallback.  At that point the
  * opCtx will have a no op recovery unit and any access to storage is not allowed.
  */
-StorageEngine::LastShutdownState reinitializeStorageEngine(
+void reinitializeStorageEngine(
     OperationContext* opCtx,
     StorageEngineInitFlags initFlags,
     bool isReplSet,
@@ -106,6 +106,14 @@ Status validateStorageOptions(
     ServiceContext* service,
     const BSONObj& storageEngineOptions,
     std::function<Status(const StorageEngine::Factory* const, const BSONObj&)> validateFunc);
+
+/**
+ * Rejects 'storageEngine' options that users may not set.
+ */
+Status validateUserCollectionStorageOptions(ServiceContext* service,
+                                            const BSONObj& storageEngineOptions);
+Status validateUserIndexStorageOptions(ServiceContext* service,
+                                       const BSONObj& storageEngineOptions);
 
 /**
  * Returns the list of all storage engines.

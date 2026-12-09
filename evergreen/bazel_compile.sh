@@ -32,7 +32,8 @@ fi
 # These files are generated only for tasks that consume a provenance invocation. Remove any
 # leftover copies before deciding whether this compile should create one.
 rm -f .bazel_provenance_build_invocation .bazel_crypt_build_invocation \
-    .bazel_provenance_build_invocation.distro_id .bazel_crypt_build_invocation.distro_id
+    .bazel_provenance_build_invocation.distro_id .bazel_crypt_build_invocation.distro_id \
+    .bazel_toolchain_provenance.json
 
 # if build_patch_id is passed, try to download binaries from specified
 # evergreen patch.
@@ -141,7 +142,13 @@ BASE_FLAGS+=" ${bazel_compile_flags:-} ${task_compile_flags:-} ${patch_compile_f
 RELEASE_EXECUTION_LOG_FLAGS=""
 RELEASE_LOCAL_SAFETY_FLAGS=""
 SHOULD_ENFORCE_RELEASE_LOCAL_BUILD=false
-if [[ "${is_patch:-}" != "true" || "${is_release:-false}" != "false" ]]; then
+# SERVER-138608: release-mode developer patches in these projects retain configured
+# remote execution/cache settings. Every non-patch build keeps release-local enforcement.
+if [[ "${is_patch:-}" != "true" ||
+    ("${is_release:-false}" != "false" &&
+    "${project:-}" != "mongodb-mongo-master-nightly" &&
+    "${project:-}" != "mongodb-mongo-v9.0" &&
+    "${project:-}" != "mongodb-mongo-v9.0-staging") ]]; then
     SHOULD_ENFORCE_RELEASE_LOCAL_BUILD=true
 fi
 echo "Release-local build enforcement: ${SHOULD_ENFORCE_RELEASE_LOCAL_BUILD} (is_patch=${is_patch:-}, is_release=${is_release:-false})"
@@ -207,6 +214,22 @@ if [[ -f "${BEP_FULL}" ]]; then
 fi
 
 set -o errexit
+
+# Match the shell expansion performed by retry_bazel_cmd for configured CI flags.
+if [[ "$RET" == "0" ]] && eval "bazel_evergreen_shutils::should_capture_toolchain_provenance ${targets} ${BASE_FLAGS}"; then
+    # Materialize provenance even when the primary build selects only aspect
+    # reports or filtered targets. Preserve compiler/linker settings and the
+    # release-local safety suffix, without rewriting the primary target scope.
+    bazel_evergreen_shutils::retry_bazel_cmd 3 "$BAZEL_BINARY" \
+        build ${BASE_FLAGS} \
+        --aspects= --output_groups=default --build_tag_filters= \
+        //bazel/config:toolchain_provenance ${RELEASE_LOCAL_SAFETY_FLAGS} || {
+        capture_status=$?
+        echo "Compiler/linker provenance capture failed with exit code ${capture_status}." >&2
+        exit "$capture_status"
+    }
+    cp bazel-bin/bazel/config/toolchain_provenance.json .bazel_toolchain_provenance.json
+fi
 
 if [[ "$RET" -eq 124 ]]; then
     echo "Bazel build timed out after ${build_timeout_seconds:-<unspecified>} seconds."

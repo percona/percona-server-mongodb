@@ -48,6 +48,7 @@ mongo_cc_library(
         "wiredtiger_begin_transaction_block.cpp",
         "wiredtiger_cache_pressure_monitor.cpp",
         "wiredtiger_compiled_configuration.cpp",
+        "wiredtiger_config_string_allowlist.cpp",
         "wiredtiger_connection.cpp",
         "wiredtiger_container.cpp",
         "wiredtiger_cursor.cpp",
@@ -87,6 +88,7 @@ mongo_cc_library(
         "//src/mongo/db:server_feature_flags",
         "//src/mongo/db:service_context",
         "//src/mongo/db/audit:audit_impl",
+        "//src/mongo/db/commands:test_commands_enabled",
         "//src/mongo/db/encryption:key_management",
         "//src/mongo/db/rss:replicated_storage_service",
         "//src/mongo/db/storage:backup_cursor_hooks",
@@ -197,6 +199,7 @@ mongo_cc_unit_test(
     srcs = [
         "spill_wiredtiger_kv_engine_test.cpp",
         "wiredtiger_c_api_test.cpp",
+        "wiredtiger_config_string_allowlist_test.cpp",
         "wiredtiger_connection_test.cpp",
         "wiredtiger_cursor_helpers_test.cpp",
         "wiredtiger_error_util_test.cpp",
@@ -228,6 +231,31 @@ mongo_cc_unit_test(
         "//src/mongo/db/storage:storage_options",
         "//src/mongo/db/storage/kv:kv_engine_test_harness",
         "//src/mongo/unittest:server_parameter_guard",
+        "//src/mongo/util:clock_source_mock",
+    ],
+)
+
+# These tests write 4GB+ per run and have a multi-GB memory peak, so they get their own target
+# with an enormous test size. Sanitizer builds multiply memory use beyond what fits, so the
+# target is excluded there entirely.
+mongo_cc_unit_test(
+    name = "wiredtiger_recovery_unit_large_txn_test",
+    size = "enormous",
+    srcs = [
+        "wiredtiger_recovery_unit_large_txn_test.cpp",
+    ],
+    tags = [
+        "mongo_unittest_third_group",
+        "server-storage-engine-integration",
+    ],
+    target_compatible_with = select({
+        "//bazel/config:any_enabled_sanitizer": ["@platforms//:incompatible"],
+        "//conditions:default": [],
+    }),
+    deps = [
+        ":storage_wiredtiger",
+        ":storage_wiredtiger_core",
+        "//src/mongo/db/rss/attached_storage:attached_persistence_provider",
         "//src/mongo/util:clock_source_mock",
     ],
 )

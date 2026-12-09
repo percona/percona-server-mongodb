@@ -1,15 +1,24 @@
+import ast
 import json
+import logging
 import os
+import shlex
+import subprocess
+import sys
 import tarfile
 import tempfile
+import threading
+import time
 import types
 import unittest
 import zipfile
+from concurrent import futures
 from pathlib import Path
 from unittest import mock
 
 from buildscripts import generate_bazel_spawn_pb2
 from buildscripts import package_test_provenance as under_test
+from buildscripts.package_test_container import ContainerError, ContainerTestRuntime
 
 
 def release_local_suffix() -> str:
@@ -67,7 +76,566 @@ def compact_log_with_spawns(*spawns: tuple[str, bool]) -> bytes:
     return b"".join(entries)
 
 
+class PackageTestContainerTimeoutTest(unittest.TestCase):
+    def _timeout_runner(self, run_test):
+        source = workspace_file_path("buildscripts/package_test.py").read_text()
+        runner = next(
+            node
+            for node in ast.parse(source).body
+            if isinstance(node, ast.FunctionDef) and node.name == "run_test_with_timeout"
+        )
+        namespace = {
+            "Test": object,
+            "ContainerRuntime": object,
+            "ContainerTestRuntime": ContainerTestRuntime,
+            "ContainerError": ContainerError,
+            "Result": dict,
+            "time": time,
+            "logging": mock.Mock(),
+            "futures": futures,
+            "threading": threading,
+            "run_test": run_test,
+        }
+        exec(
+            compile(ast.Module(body=[runner], type_ignores=[]), "package_test.py", "exec"),
+            namespace,
+        )
+        return namespace["run_test_with_timeout"]
+
+    def test_timeout_removes_container_without_joining_hung_worker(self):
+        released = threading.Event()
+        started = threading.Event()
+        returned = threading.Event()
+        results = []
+        errors = []
+        runtime = mock.Mock()
+
+        def run_test(test, test_runtime):
+            container = test_runtime.run("image", ["sleep", "1000"], [], {})
+            started.set()
+            try:
+                if not released.wait(5):
+                    raise AssertionError("Test did not release hung worker")
+            finally:
+                container.remove()
+
+        runner = self._timeout_runner(run_test)
+
+        def run_timeout():
+            try:
+                results.append(runner(types.SimpleNamespace(name=lambda: "hung"), runtime, 0.05))
+            except Exception as exc:
+                errors.append(exc)
+            finally:
+                returned.set()
+
+        worker = threading.Thread(target=run_timeout)
+        worker.start()
+        try:
+            self.assertTrue(started.wait(5))
+            self.assertTrue(returned.wait(2), "Timeout wrapper joined the hung test")
+            self.assertEqual([], errors)
+            self.assertEqual("test timed out", results[0]["log_raw"])
+            self.assertEqual("fail", results[0]["status"])
+            runtime.run.return_value.remove.assert_called_once()
+        finally:
+            released.set()
+            worker.join(5)
+
+    def test_unexpected_worker_failure_still_removes_container(self):
+        runtime = mock.Mock()
+
+        def run_test(test, test_runtime):
+            test_runtime.run("image", ["sleep", "1000"], [], {})
+            raise ValueError("unexpected error")
+
+        runner = self._timeout_runner(run_test)
+        with self.assertRaisesRegex(ValueError, "unexpected error"):
+            runner(types.SimpleNamespace(name=lambda: "failed"), runtime, 5)
+        runtime.run.return_value.remove.assert_called_once()
+
+    def test_timed_out_worker_does_not_block_interpreter_shutdown(self):
+        source = workspace_file_path("buildscripts/package_test.py").read_text()
+        runner = next(
+            node
+            for node in ast.parse(source).body
+            if isinstance(node, ast.FunctionDef) and node.name == "run_test_with_timeout"
+        )
+        child_source = (
+            """
+import logging
+import threading
+import time
+from concurrent import futures
+from types import SimpleNamespace
+from unittest.mock import Mock
+from buildscripts.package_test_container import ContainerError, ContainerTestRuntime
+Test = ContainerRuntime = object
+Result = dict
+def run_test(test, runtime):
+    threading.Event().wait()
+"""
+            + ast.unparse(runner)
+            + """
+result = run_test_with_timeout(SimpleNamespace(name=lambda: 'hung'), Mock(), 0.05)
+assert result['status'] == 'fail'
+"""
+        )
+        subprocess.run(
+            [sys.executable, "-c", child_source],
+            env={
+                **os.environ,
+                "PYTHONPATH": os.pathsep.join(sys.path),
+            },
+            check=True,
+            timeout=5,
+        )
+
+
 class PackageTestProvenanceTest(unittest.TestCase):
+    def test_release_provenance_eligibility_across_projects(self) -> None:
+        source = workspace_file_path("buildscripts/package_test.py").read_text()
+        validation_function = next(
+            node
+            for node in ast.parse(source).body
+            if isinstance(node, ast.FunctionDef)
+            and node.name == "should_validate_package_build_provenance"
+        )
+        namespace = {
+            "os": os,
+            "logging": logging,
+            "should_require_release_binary_provenance": under_test.should_require_release_binary_provenance,
+        }
+        exec(
+            compile(
+                ast.Module(body=[validation_function], type_ignores=[]), "package_test.py", "exec"
+            ),
+            namespace,
+        )
+        for project, exempt in (
+            ("mongodb-mongo-master-nightly", True),
+            ("mongodb-mongo-v9.0", True),
+            ("mongodb-mongo-v9.0-staging", True),
+            ("mongodb-mongo-v8.3", False),
+            ("mongodb-mongo-v9.0-other", False),
+            ("mongo-release", False),
+        ):
+            for is_patch, is_release in (
+                ("true", "true"),
+                ("true", "false"),
+                ("false", "false"),
+                ("false", "true"),
+            ):
+                for task in ("archive_dist_test", "package", "crypt_create_lib"):
+                    required = is_patch != "true" or (is_release != "false" and not exempt)
+                    creates = required and (task != "package" or project == "mongo-release")
+                    with (
+                        self.subTest(
+                            project=project, is_patch=is_patch, is_release=is_release, task=task
+                        ),
+                        mock.patch.dict(
+                            os.environ,
+                            {
+                                "project": project,
+                                "is_patch": is_patch,
+                                "is_release": is_release,
+                                "task_name": task,
+                            },
+                        ),
+                    ):
+                        self.assertEqual(
+                            required, namespace["should_validate_package_build_provenance"]()
+                        )
+                        self.assertEqual(
+                            creates, under_test.should_create_release_binary_provenance()
+                        )
+
+    def test_release_branch_patch_skips_local_execution_provenance(self) -> None:
+        for project in ("mongodb-mongo-v9.0", "mongodb-mongo-v9.0-staging"):
+            for task in ("archive_dist_test", "crypt_create_lib"):
+                with (
+                    self.subTest(project=project, task=task),
+                    tempfile.TemporaryDirectory() as temp_dir,
+                    mock.patch.dict(
+                        os.environ,
+                        {
+                            "project": project,
+                            "is_patch": "true",
+                            "is_release": "true",
+                            "task_name": task,
+                        },
+                    ),
+                ):
+                    root = Path(temp_dir)
+                    output_file = root / "release_binary_provenance.json"
+                    output_file.write_text("stale provenance")
+                    under_test.create_provenance_file(
+                        root / "missing-command",
+                        root / "missing-archive",
+                        output_file,
+                        root / "missing-execution-log",
+                    )
+                    self.assertFalse(output_file.exists())
+
+    def test_toolchain_provenance_checks_recorded_versions(self) -> None:
+        toolchain = {
+            "target_os": "linux",
+            "target_arch": "aarch64",
+            "toolchain_mode": "cross",
+            "production_release": True,
+            "compiler": "clang",
+            "compiler_version": "19.1.7",
+            "linker": "lld",
+            "linker_version": "19.1.7",
+        }
+        under_test.validate_release_toolchain_provenance(json.dumps({"toolchain": toolchain}), True)
+        for key in ("compiler", "compiler_version", "linker", "linker_version"):
+            with self.subTest(key=key), self.assertRaisesRegex(RuntimeError, key):
+                under_test.validate_release_toolchain_provenance(
+                    json.dumps({"toolchain": toolchain | {key: "unknown"}})
+                )
+        dev = toolchain | {"production_release": False, "compiler_version": "22.1.1"}
+        under_test.validate_release_toolchain_provenance(json.dumps({"toolchain": dev}))
+        with self.assertRaisesRegex(ValueError, "missing production"):
+            under_test.validate_release_toolchain_provenance(json.dumps({"toolchain": dev}), True)
+        for provenance in ({}, {"toolchain": None}, {"toolchain": {"production_release": "true"}}):
+            with self.assertRaises(ValueError):
+                under_test.validate_release_toolchain_provenance(json.dumps(provenance), True)
+        under_test.validate_release_toolchain_provenance(
+            json.dumps(
+                {"distro_id": "release-windows-vsCurrent-large", "task_id": "windows-build"}
+            ),
+            True,
+            build_task=types.SimpleNamespace(
+                distro_id="release-windows-vsCurrent-large", task_id="windows-build"
+            ),
+        )
+
+    def test_windows_binary_suffix_does_not_bypass_linux_toolchain_check(self) -> None:
+        provenance = {
+            "distro_id": "release-rhel93-arm64",
+            "binaries": {"mongod": {"path": "bin/mongod.exe"}},
+        }
+        with self.assertRaisesRegex(ValueError, "missing a toolchain"):
+            under_test.validate_release_toolchain_provenance(json.dumps(provenance), True)
+
+    def test_production_build_command_requires_production_capture_without_test_flags(self) -> None:
+        provenance = {
+            "build_command": "bazel build --config=public-release-local archive-dist-stripped",
+            "toolchain": {"production_release": False},
+        }
+        with self.assertRaisesRegex(ValueError, "missing production"):
+            under_test.validate_release_toolchain_provenance(json.dumps(provenance))
+
+    def test_text_artifact_fetch_retries_secondary_lag(self) -> None:
+        task = types.SimpleNamespace(task_id="compile", display_name="package", artifacts=[])
+        refreshed = types.SimpleNamespace(
+            artifacts=[
+                types.SimpleNamespace(name="Toolchain Provenance", url="https://example.com/tools")
+            ]
+        )
+        refetch = mock.Mock(return_value=refreshed)
+        response = mock.Mock(text='{"compiler_version":"19.1.7"}')
+        with (
+            mock.patch.object(under_test.time, "sleep"),
+            mock.patch.object(under_test.requests, "get", return_value=response) as get,
+        ):
+            text = under_test.fetch_task_artifact_text(task, "Toolchain Provenance", refetch)
+        self.assertEqual(response.text, text)
+        refetch.assert_called_once_with()
+        get.assert_called_once_with("https://example.com/tools", timeout=300)
+
+    def test_release_provenance_includes_capture_and_rejects_stale_versions(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            command = root / "command"
+            command.write_text(f"bazel build archive-dist-stripped {release_local_suffix()}")
+            Path(f"{command}.distro_id").write_text("release-build-host")
+            toolchain_file = root / "tools.json"
+            captured = {"production_release": False, "compiler_version": "22.1.1"}
+            toolchain_file.write_text(json.dumps(captured))
+            with mock.patch.object(
+                under_test,
+                "hash_release_binaries_in_archive",
+                return_value={"mongod": {"path": "bin/mongod"}},
+            ):
+                provenance = under_test.make_release_binary_provenance(
+                    command, Path("unused"), toolchain_provenance_file=toolchain_file
+                )
+                self.assertEqual(captured, provenance["toolchain"])
+                toolchain_file.write_text(
+                    json.dumps(
+                        captured
+                        | {
+                            "production_release": True,
+                            "target_os": "linux",
+                            "target_arch": "aarch64",
+                        }
+                    )
+                )
+                with self.assertRaises(RuntimeError):
+                    under_test.make_release_binary_provenance(
+                        command, Path("unused"), toolchain_provenance_file=toolchain_file
+                    )
+                toolchain_file.unlink()
+                with self.assertRaises(FileNotFoundError):
+                    under_test.make_release_binary_provenance(
+                        command, Path("unused"), toolchain_provenance_file=toolchain_file
+                    )
+
+    def test_branch_defaults_validate_the_package_binaries_and_preserve_overrides(self):
+        source = workspace_file_path("buildscripts/package_test.py").read_text()
+        selection = next(
+            node.value
+            for node in ast.walk(ast.parse(source))
+            if isinstance(node, ast.Assign)
+            and any(
+                isinstance(target, ast.Name) and target.id == "release_binary_names"
+                for target in node.targets
+            )
+        )
+        for package_kind, override, names in (
+            ("server", None, ("mongod", "mongos")),
+            ("crypt_v1", None, ("mongo_crypt_v1.so",)),
+            ("server", ["mongod"], ("mongod",)),
+            ("crypt_v1", ["CustomCrypt.so"], ("CustomCrypt.so",)),
+        ):
+            with (
+                self.subTest(package_kind=package_kind, override=override),
+                tempfile.TemporaryDirectory() as temp_dir,
+            ):
+                selected_names = eval(
+                    compile(ast.Expression(selection), "package_test.py", "eval"),
+                    {
+                        "args": types.SimpleNamespace(
+                            package_kind=package_kind, release_binary_name=override
+                        ),
+                        "RELEASE_BINARY_NAMES": under_test.RELEASE_BINARY_NAMES,
+                        "CRYPT_RELEASE_BINARY_NAMES": under_test.CRYPT_RELEASE_BINARY_NAMES,
+                    },
+                )
+                root = Path(temp_dir)
+                archive = root / "release.tgz"
+                binaries = {}
+                with tarfile.open(archive, "w:gz") as output:
+                    for name in names:
+                        binary = root / name
+                        binary.write_bytes((name + " release binary").encode())
+                        output.add(binary, arcname="release/" + name)
+                        binaries[name] = {"sha256": under_test.hash_file(binary)}
+                provenance = {
+                    "distro_id": "release-build-host",
+                    "build_command": f"bazel build archive-dist-stripped {release_local_suffix()}",
+                    "binaries": binaries,
+                }
+                hashes = under_test.validate_release_binary_provenance_against_archive(
+                    json.dumps(provenance), archive, binary_names=selected_names
+                )
+                self.assertEqual({name: binaries[name]["sha256"] for name in names}, hashes)
+                for name in names:
+                    with self.subTest(missing_provenance_binary=name):
+                        incomplete = {
+                            **provenance,
+                            "binaries": {
+                                key: value for key, value in binaries.items() if key != name
+                            },
+                        }
+                        with self.assertRaisesRegex(ValueError, "missing binary: " + name):
+                            under_test.validate_release_binary_provenance_against_archive(
+                                json.dumps(incomplete), archive, binary_names=selected_names
+                            )
+
+    def test_archive_validation_returns_verified_hashes_for_installed_packages(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            archive = root / "release.tgz"
+            binaries = {}
+            with tarfile.open(archive, "w:gz") as output:
+                for name in under_test.RELEASE_BINARY_NAMES:
+                    binary = root / name
+                    binary.write_bytes((name + " release binary").encode())
+                    output.add(binary, arcname="release/bin/" + name)
+                    binaries[name] = {"sha256": under_test.hash_file(binary)}
+            provenance = json.dumps(
+                {
+                    "distro_id": "release-build-host",
+                    "build_id": "build_id",
+                    "build_command": f"bazel build archive-dist-stripped {release_local_suffix()}",
+                    "binaries": binaries,
+                }
+            )
+            self.assertEqual(
+                {name: binary["sha256"] for name, binary in binaries.items()},
+                under_test.validate_release_binary_provenance_against_archive(
+                    provenance, archive, "build_id"
+                ),
+            )
+            binaries["mongos"]["sha256"] = "0" * 64
+            with self.assertRaisesRegex(ValueError, "hash mismatch for mongos"):
+                under_test.validate_release_binary_provenance_against_archive(
+                    json.dumps({**json.loads(provenance), "binaries": binaries}),
+                    archive,
+                    "build_id",
+                )
+
+    def _package_container_runner(self):
+        # Import the container runner without the script's network requests and argument parsing.
+        source = workspace_file_path("buildscripts/package_test.py").read_text()
+        tree = ast.parse(source)
+        rhel7_names = next(
+            node
+            for node in tree.body
+            if isinstance(node, ast.Assign)
+            and any(
+                isinstance(target, ast.Name) and target.id == "RHEL7_OS_NAMES"
+                for target in node.targets
+            )
+        )
+        runner = next(
+            node
+            for node in tree.body
+            if isinstance(node, ast.FunctionDef) and node.name == "run_test"
+        )
+        namespace = {
+            "__file__": str(workspace_file_path("buildscripts/package_test.py")),
+            "os": os,
+            "Path": Path,
+            "json": json,
+            "shlex": shlex,
+            "time": mock.Mock(time=mock.Mock(return_value=0)),
+            "uuid": mock.Mock(uuid4=mock.Mock(return_value=types.SimpleNamespace(hex="test"))),
+            "logging": mock.Mock(),
+            "traceback": mock.Mock(),
+            "Test": object,
+            "ContainerRuntime": object,
+            "ContainerError": RuntimeError,
+            "Result": dict,
+            "urlparse": mock.Mock(),
+            "build_os_setup_commands": mock.Mock(return_value=[]),
+            "build_rhel_subscription_volumes": mock.Mock(return_value=[]),
+            "build_python_setup_commands": mock.Mock(return_value=[]),
+            "build_package_test_internal_args": mock.Mock(return_value=[]),
+            "join_commands": mock.Mock(return_value=""),
+            "args": types.SimpleNamespace(skip_system_library_check=False),
+            "get_image": mock.Mock(return_value="image"),
+        }
+        exec(
+            compile(
+                ast.Module(body=[rhel7_names, runner], type_ignores=[]), "package_test.py", "exec"
+            ),
+            namespace,
+        )
+        return namespace["run_test"]
+
+    def test_rhel_subscription_mounts_exclude_host_registration_identity(self) -> None:
+        tree = ast.parse(workspace_file_path("buildscripts/package_test.py").read_text())
+        helper = next(
+            node
+            for node in tree.body
+            if isinstance(node, ast.FunctionDef) and node.name == "build_rhel_subscription_volumes"
+        )
+        namespace = {}
+        exec(
+            compile(ast.Module(body=[helper], type_ignores=[]), "package_test.py", "exec"),
+            namespace,
+        )
+        volumes = namespace["build_rhel_subscription_volumes"]()
+        self.assertTrue(all(volume.endswith(":ro") for volume in volumes))
+        self.assertIn("/etc/pki/entitlement/:/run/secrets/etc-pki-entitlement:ro", volumes)
+        self.assertFalse(any("consumer" in volume for volume in volumes))
+
+    def test_package_container_receives_release_hashes_only_when_provenance_was_validated(self):
+        run_test = self._package_container_runner()
+        client = mock.Mock()
+        client.run.return_value.logs.return_value = []
+        client.run.return_value.wait.return_value = 1
+        test = types.SimpleNamespace(
+            name=lambda: "provenance",
+            version="9.1",
+            os_name="ubuntu2204",
+            edition="org",
+            update_command="update",
+            install_command="install {}",
+            base_packages=[],
+            python_command="python3",
+            packages_urls=[],
+            package_kind="server",
+        )
+        for package_kind, hashes in (
+            ("server", None),
+            ("server", {"mongod": "0" * 64, "mongos": "1" * 64}),
+            ("crypt_v1", None),
+            ("crypt_v1", {"mongo_crypt_v1.so": "2" * 64}),
+        ):
+            with (
+                self.subTest(package_kind=package_kind, hashes=hashes),
+                mock.patch.dict(os.environ, {}, clear=True),
+                mock.patch("os.makedirs"),
+            ):
+                test.release_binary_hashes = hashes
+                test.package_kind = package_kind
+                run_test(test, client)
+                expected = (
+                    {} if hashes is None else {"MONGO_RELEASE_BINARY_HASHES": json.dumps(hashes)}
+                )
+                self.assertEqual(expected, client.run.call_args.kwargs["environment"])
+                client.run.return_value.remove.assert_called()
+
+    def test_package_container_is_removed_after_runtime_failures(self):
+        run_test = self._package_container_runner()
+        test = types.SimpleNamespace(
+            name=lambda: "cleanup",
+            version="9.1",
+            os_name="ubuntu2204",
+            edition="org",
+            update_command="update",
+            install_command="install {}",
+            base_packages=[],
+            python_command="python3",
+            packages_urls=[],
+            package_kind="server",
+            release_binary_hashes=None,
+        )
+        for failed_operation in ("logs", "wait", "remove"):
+            with (
+                self.subTest(operation=failed_operation),
+                mock.patch.dict(os.environ, {}, clear=True),
+                mock.patch("os.makedirs"),
+            ):
+                runtime = mock.Mock()
+                container = runtime.run.return_value
+                container.logs.return_value = []
+                container.wait.return_value = 0
+                getattr(container, failed_operation).side_effect = RuntimeError("container error")
+                result = run_test(test, runtime)
+                self.assertEqual("fail", result["status"])
+                self.assertEqual(1, result["exit_code"])
+                self.assertIn("container error", result["log_raw"])
+                container.remove.assert_called_once()
+
+    def test_branch_package_tests_keep_verified_crypt_hashes(self):
+        source = workspace_file_path("buildscripts/package_test.py").read_text()
+        construction = next(
+            node
+            for node in ast.walk(ast.parse(source))
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id == "Test"
+            and any(keyword.arg == "release_binary_hashes" for keyword in node.keywords)
+        )
+        hashes = {"mongo_crypt_v1.so": "2" * 64}
+        namespace = {
+            "Test": types.SimpleNamespace,
+            "args": types.SimpleNamespace(
+                edition="enterprise", server_version="9.1", package_kind="crypt_v1"
+            ),
+            "test_os": "ubuntu2204",
+            "urls": ["crypt.pkg"],
+            "release_binary_hashes": hashes,
+        }
+        test = eval(compile(ast.Expression(construction), "package_test.py", "eval"), namespace)
+        self.assertEqual(hashes, test.release_binary_hashes)
+
     def test_archive_fallback_checks_captured_distro_against_task(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
@@ -75,10 +643,15 @@ class PackageTestProvenanceTest(unittest.TestCase):
             command.write_text(f"bazel build archive-dist-stripped {release_local_suffix()}")
             distro = Path(f"{command}.distro_id")
             distro.write_text("release-build-host\n")
+            toolchain = root / under_test.TOOLCHAIN_PROVENANCE_PATH
+            toolchain.write_text(
+                json.dumps({"production_release": False, "compiler_version": "22.1.1"})
+            )
             artifacts_path = root / "artifacts.tgz"
             with tarfile.open(artifacts_path, "w:gz") as artifacts:
                 artifacts.add(command, f"src/{command.name}")
                 artifacts.add(distro, f"src/{distro.name}")
+                artifacts.add(toolchain, f"src/{toolchain.name}")
             task = types.SimpleNamespace(
                 display_name="archive_dist_test",
                 task_id="archive_task",
@@ -97,6 +670,7 @@ class PackageTestProvenanceTest(unittest.TestCase):
                 )
                 self.assertEqual(task.distro_id, provenance["distro_id"])
                 self.assertEqual(task.task_id, provenance["task_id"])
+                self.assertEqual("22.1.1", provenance["toolchain"]["compiler_version"])
                 task.distro_id = "release-other"
                 with self.assertRaisesRegex(ValueError, "distro_id does not match"):
                     under_test.create_release_binary_provenance_from_archive_dist_test(
@@ -805,6 +1379,58 @@ class PackageTestProvenanceTest(unittest.TestCase):
                     clear=False,
                 ):
                     self.assertTrue(under_test.should_create_release_binary_provenance())
+
+    def test_windows_exclusion_requires_independent_build_context(self) -> None:
+        provenance = {"distro_id": "release-windows-vsCurrent-large", "task_id": "build"}
+        with self.assertRaisesRegex(ValueError, "missing a toolchain"):
+            under_test.validate_release_toolchain_provenance(json.dumps(provenance), True)
+        linux_task = types.SimpleNamespace(distro_id="release-rhel93-arm64", task_id="build")
+        with self.assertRaisesRegex(ValueError, "distro_id does not match"):
+            under_test.validate_release_toolchain_provenance(
+                json.dumps(provenance), True, build_task=linux_task
+            )
+        windows_task = types.SimpleNamespace(
+            distro_id=provenance["distro_id"], task_id="other-build"
+        )
+        with self.assertRaisesRegex(ValueError, "task_id does not match"):
+            under_test.validate_release_toolchain_provenance(
+                json.dumps(provenance), True, build_task=windows_task
+            )
+
+    def test_patch_validation_uses_build_command_and_task_context(self) -> None:
+        task = types.SimpleNamespace(task_id="build", distro_id="release-rhel93-arm64")
+        artifacts = {
+            "Build Command": "bazel build --config=public-release-local archive-dist-stripped",
+            "Toolchain Provenance": json.dumps({"production_release": False}),
+        }
+        refetch = mock.Mock()
+        with mock.patch.object(
+            under_test,
+            "fetch_task_artifact_text",
+            side_effect=lambda task, name, retry: artifacts[name],
+        ) as fetch:
+            with self.assertRaisesRegex(ValueError, "missing production"):
+                under_test.validate_task_toolchain_provenance(task, refetch)
+            fetch.assert_has_calls(
+                [
+                    mock.call(task, "Build Command", refetch),
+                    mock.call(task, "Toolchain Provenance", refetch),
+                ]
+            )
+            artifacts["Build Command"] = "bazel build --config=opt archive-dist-stripped"
+            under_test.validate_task_toolchain_provenance(task, refetch)
+            with self.assertRaisesRegex(ValueError, "missing production"):
+                under_test.validate_task_toolchain_provenance(
+                    task, refetch, require_production=True
+                )
+
+    def test_windows_patch_does_not_fetch_missing_capture(self) -> None:
+        task = types.SimpleNamespace(task_id="build", distro_id="windows-vsCurrent-large")
+        with mock.patch.object(under_test, "fetch_task_artifact_text") as fetch:
+            under_test.validate_task_toolchain_provenance(
+                task, mock.Mock(), require_production=True
+            )
+            fetch.assert_not_called()
 
 
 if __name__ == "__main__":

@@ -5,6 +5,9 @@
 
 #include "mongo/bson/bsonobj.h"
 #include "mongo/bson/json.h"
+#include "mongo/db/auth/action_type.h"
+#include "mongo/db/auth/privilege.h"
+#include "mongo/db/auth/resource_pattern.h"
 #include "mongo/db/namespace_string.h"
 #include "mongo/db/pipeline/aggregation_context_fixture.h"
 #include "mongo/db/pipeline/document_source_rank_fusion.h"
@@ -324,6 +327,135 @@ TEST_F(LiteParsedRankFusionTest, ValidateSucceedsWithMultipleValidPipelines) {
     auto nss = getExpCtx()->getNamespaceString();
     auto liteParsed = LiteParsedRankFusion::parse(nss, spec.firstElement(), {});
     liteParsed->validate(getExpCtx()->getOperationContext());  // Should not throw.
+}
+
+TEST_F(LiteParsedRankFusionTest, IsSearchStageReflectsExecutedHeadNotBsonOrder) {
+    // isSearchStage() gates whether view-on-view resolution skips prepending the view (relying on
+    // $_internalSearchIdLookup instead). It must reflect the pipeline the desugarer executes as the
+    // head -- the name-sorted-first one -- not the BSON-order-first one. Here the $search decoy is
+    // written first in the BSON but sorts last ("zzz_..."); the $match head sorts first
+    // ("aaa_..."). A BSON-order answer would report "search" and cause the view filter to be
+    // skipped while the unfiltered $match head runs on the base collection.
+    auto spec = fromjson(R"({
+        $rankFusion: {
+            input: {
+                pipelines: {
+                    zzz_search_decoy: [{$search: {index: "idx", text: {query: "a", path: "b"}}}],
+                    aaa_leak_match: [{$match: {}}, {$sort: {_id: 1}}]
+                }
+            }
+        }
+    })");
+    auto nss = getExpCtx()->getNamespaceString();
+    auto liteParsed = LiteParsedRankFusion::parse(nss, spec.firstElement(), {});
+    ASSERT_FALSE(liteParsed->isSearchStage());
+}
+
+TEST_F(LiteParsedRankFusionTest, IsSearchStageTrueWhenExecutedHeadIsSearch) {
+    // Sanity check the other direction: when the name-sorted-first pipeline is the search one, the
+    // head is a mongot pipeline and isSearchStage() must be true.
+    auto spec = fromjson(R"({
+        $rankFusion: {
+            input: {
+                pipelines: {
+                    aaa_search: [{$search: {index: "idx", text: {query: "a", path: "b"}}}],
+                    zzz_match: [{$match: {}}, {$sort: {_id: 1}}]
+                }
+            }
+        }
+    })");
+    auto nss = getExpCtx()->getNamespaceString();
+    auto liteParsed = LiteParsedRankFusion::parse(nss, spec.firstElement(), {});
+    ASSERT_TRUE(liteParsed->isSearchStage());
+}
+
+TEST_F(LiteParsedRankFusionTest, RequiredPrivilegesRequireFindOnAggregationNamespace) {
+    // $rankFusion introduces its own read of the aggregation namespace (it desugars into
+    // $unionWith stages targeting it), so like $unionWith/$lookup it must require "find" on that
+    // namespace itself. Relying on the implicit "find" privilege is unsound because it is
+    // suppressed when the pipeline begins with an initial source such as $indexStats.
+    auto spec = fromjson(R"({
+        $rankFusion: {
+            input: {
+                pipelines: {
+                    byX: [{$sort: {x: 1}}],
+                    byY: [{$sort: {y: -1}}]
+                }
+            }
+        }
+    })");
+
+    auto nss = getExpCtx()->getNamespaceString();
+    auto liteParsed = LiteParsedRankFusion::parse(nss, spec.firstElement(), {});
+    auto privs = liteParsed->requiredPrivileges(/*isMongos=*/false,
+                                                /*bypassDocumentValidation=*/false);
+    ASSERT_EQ(privs.size(), 1u);
+    ASSERT_EQ(privs.front().getResourcePattern(), ResourcePattern::forExactNamespace(nss));
+    ASSERT_TRUE(privs.front().getActions().contains(ActionType::find));
+}
+
+TEST_F(LiteParsedRankFusionTest, PipelineStartingWithInitialSourceStillRequiresFind) {
+    // Regression test for the privilege escalation where a pipeline beginning with an initial
+    // source ($indexStats) suppresses the implicit "find" privilege on the namespace, leaving the
+    // hybrid search stage's read of the collection unchecked.
+    auto nss = getExpCtx()->getNamespaceString();
+    std::vector<BSONObj> pipeline = {fromjson("{$indexStats: {}}"), fromjson(R"({
+        $rankFusion: {
+            input: {
+                pipelines: {
+                    byX: [{$sort: {x: 1}}],
+                    byY: [{$sort: {y: -1}}]
+                }
+            }
+        }
+    })")};
+    LiteParsedPipeline litePipeline(nss, pipeline, /*isRunningAgainstView_ForHybridSearch=*/true);
+    auto privs = litePipeline.requiredPrivileges(/*isMongos=*/false,
+                                                 /*bypassDocumentValidation=*/false);
+    bool hasFind = false;
+    bool hasIndexStats = false;
+    for (const auto& priv : privs) {
+        if (priv.getResourcePattern() == ResourcePattern::forExactNamespace(nss)) {
+            hasFind |= priv.getActions().contains(ActionType::find);
+            hasIndexStats |= priv.getActions().contains(ActionType::indexStats);
+        }
+    }
+    ASSERT_TRUE(hasFind);
+    ASSERT_TRUE(hasIndexStats);
+}
+
+TEST_F(LiteParsedRankFusionTest, FacetBranchWithHybridAfterInitialSourceStillRequiresFind) {
+    // A $rankFusion nested in a $facet branch re-reads the aggregation namespace (its desugared
+    // $unionWith inputs target it), so the "find" requirement must roll up through $facet even
+    // when the outer pipeline begins with an initial source such as $indexStats.
+    auto nss = getExpCtx()->getNamespaceString();
+    std::vector<BSONObj> pipeline = {fromjson("{$indexStats: {}}"), fromjson(R"({
+        $facet: {
+            x: [{
+                $rankFusion: {
+                    input: {
+                        pipelines: {
+                            byX: [{$sort: {x: 1}}],
+                            byY: [{$sort: {y: -1}}]
+                        }
+                    }
+                }
+            }]
+        }
+    })")};
+    LiteParsedPipeline litePipeline(nss, pipeline);
+    auto privs = litePipeline.requiredPrivileges(/*isMongos=*/false,
+                                                 /*bypassDocumentValidation=*/false);
+    bool hasFind = false;
+    bool hasIndexStats = false;
+    for (const auto& priv : privs) {
+        if (priv.getResourcePattern() == ResourcePattern::forExactNamespace(nss)) {
+            hasFind |= priv.getActions().contains(ActionType::find);
+            hasIndexStats |= priv.getActions().contains(ActionType::indexStats);
+        }
+    }
+    ASSERT_TRUE(hasFind);
+    ASSERT_TRUE(hasIndexStats);
 }
 
 }  // namespace
