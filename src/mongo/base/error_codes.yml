@@ -1216,5 +1216,12 @@ error_codes:
 
   - {code: 513, name: InvalidBSONFromJavaScript, categories: [ValidationError]}
 
+  # Search request was canceled due to overload
+  - {
+      code: 530,
+      name: SearchRequestCanceledDueToOverload,
+      categories: [SystemOverloadedError],
+    }
+
   # ^^^^
   # Add new codes, sequentially numbered, above.

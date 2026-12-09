@@ -395,6 +395,11 @@ def mongo_cc_library(
             "//bazel/config:build_enterprise_enabled": [],
             "//conditions:default": ["@platforms//:incompatible"],
         })
+        if native.package_name().startswith("src/mongo/db/modules/enterprise/src/streams/"):
+            target_compatible_with += select({
+                "//bazel/config:streams_enabled": [],
+                "//conditions:default": ["@platforms//:incompatible"],
+            })
     elif "modules/atlas" in native.package_name():
         target_compatible_with += select({
             "//bazel/config:build_atlas_required_settings": [],
@@ -519,6 +524,7 @@ def mongo_cc_library(
         skip_archive = SKIP_ARCHIVE_ENABLED,
         visibility = visibility,
         deps = deps + cc_deps,
+        target_compatible_with = target_compatible_with,
         exec_properties = exec_properties,
         testonly = testonly,
     )
@@ -603,6 +609,11 @@ def _mongo_cc_binary_and_test(
             "//bazel/config:build_enterprise_enabled": [],
             "//conditions:default": ["@platforms//:incompatible"],
         })
+        if native.package_name().startswith("src/mongo/db/modules/enterprise/src/streams/"):
+            target_compatible_with += select({
+                "//bazel/config:streams_enabled": [],
+                "//conditions:default": ["@platforms//:incompatible"],
+            })
 
         if "modules/enterprise/src/fle" not in native.package_name():
             target_compatible_with += select({
@@ -702,6 +713,7 @@ def _mongo_cc_binary_and_test(
             "//conditions:default": {},
         }) | select({
             "//bazel/config:remote_link_arm_linux_linkstatic": {"cpp_link.Pool": "arm_linker"},
+            "//bazel/config:remote_link_s390x_cross_linkstatic": {"cpp_link.Pool": "arm_linker"},
             "//conditions:default": {},
         }),
         "env": env | SANITIZER_ENV,
@@ -729,6 +741,7 @@ def _mongo_cc_binary_and_test(
             enable_pdb = PDB_GENERATION_ENABLED,
             deps = all_deps,
             visibility = visibility,
+            target_compatible_with = target_compatible_with,
             exec_properties = exec_properties,
         )
     else:
@@ -742,6 +755,7 @@ def _mongo_cc_binary_and_test(
             enable_pdb = PDB_GENERATION_ENABLED,
             deps = all_deps,
             visibility = visibility,
+            target_compatible_with = target_compatible_with,
             exec_properties = exec_properties,
         )
 

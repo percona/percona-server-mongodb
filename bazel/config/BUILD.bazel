@@ -811,6 +811,15 @@ selects.config_setting_group(
     ],
 )
 
+selects.config_setting_group(
+    name = "remote_link_s390x_cross_linkstatic",
+    match_all = [
+        ":remote_link_enabled",
+        ":linkstatic_enabled",
+        "//bazel/platforms:use_mongo_s390x_cross_toolchain",
+    ],
+)
+
 # ==========
 # remote test
 # ==========
@@ -2023,7 +2032,8 @@ selects.config_setting_group(
 
 disable_streams(
     name = "disable_streams",
-    build_setting_default = False,
+    # Streams is disabled throughout v8.3, including general unit-test builds.
+    build_setting_default = True,
 )
 
 config_setting(

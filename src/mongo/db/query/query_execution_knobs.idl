@@ -198,6 +198,16 @@ server_parameters:
         default: false
         redact: false
 
+    internalQueryReuseCursorForExpressPathUpdates:
+        description: >-
+            Enables express updates to reuse the cursor from the find portion of the query for
+            the update portion.
+        set_at: [startup, runtime]
+        cpp_varname: "internalQueryReuseCursorForExpressPathUpdates"
+        cpp_vartype: AtomicWord<bool>
+        default: false
+        redact: false
+
     internalQueryMaxJsEmitBytes:
         description: >-
             Limits the vector of values emitted from a single document's call to JsEmit to the
@@ -1050,6 +1060,27 @@ server_parameters:
         cpp_varname: internalQueryEnableWriteConflictBackoffWithoutTicket
         cpp_vartype: AtomicWord<bool>
         default: false
+        redact: false
+
+    internalOperationResponseMaxMS:
+        description: >-
+            Limits the time that individual aggregate or getMore command requests are allowed to spend inside
+            the plan executor.
+            Limiting the operation time allows a query to return periodic updates during lengthy operations
+            that do not produce any intermediate results or do not fill an entire result batch.
+            A value of 0 means that the operation time is not limited. Using a value greater than 0 will make
+            the query interrupt the execution without failing it, so it can return whatever intermediate
+            results it has already produced (including an empty result).
+            Execution is only interrupted when the query yields, so the time limit configured here is only
+            approximate.
+            Important: honoring the time limit is currently only implemented for change stream queries during
+            oplog scanning. Setting the knob value will not have any effect for other, non-change stream
+            queries.
+        set_at: [startup, runtime]
+        cpp_varname: "internalOperationResponseMaxMS"
+        cpp_vartype: AtomicWord<long long>
+        validator: {gte: 0}
+        default: 0
         redact: false
 # Note for adding additional query knobs:
 #

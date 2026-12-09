@@ -1296,6 +1296,7 @@ mongo_cc_library(
         "//src/mongo/db/index_builds:index_builds_coordinator",
         "//src/mongo/db/op_observer",
         "//src/mongo/db/query/query_stats",
+        "//src/mongo/db/repl/clang_checked",
         "//src/mongo/db/replicated_fast_count:replicated_fast_count_enabled",
         "//src/mongo/db/replicated_fast_count:replicated_fast_count_init",
         "//src/mongo/db/replicated_fast_count:replicated_fast_count_manager",
@@ -1761,6 +1762,19 @@ mongo_cc_unit_test(
         ":parsing_utils",
         ":replmocks",
         "//src/mongo/db:service_context_test_fixture",
+    ],
+)
+
+mongo_cc_unit_test(
+    name = "replication_info_test",
+    srcs = [
+        "replication_info_test.cpp",
+    ],
+    tags = ["mongo_unittest_seventh_group"],
+    deps = [
+        ":replication_info",
+        "//src/mongo/db:service_context_d_test_fixture",
+        "//src/mongo/db:shard_role_api",
     ],
 )
 
