@@ -1,0 +1,200 @@
+{
+  "merge_info": {
+    "target_branch": "master",
+    "target_branch_sha": "307fa82820ceccf71c518d0b75a28331dbc767e5",
+    "merge_commit": "fb712f681c3043d9b20df3deba1326a6a94efd6d"
+  },
+  "mergai_version": "0.1.dev1+g9f8ddcccc",
+  "merge_context": {
+    "merge_commit": "fb712f681c3043d9b20df3deba1326a6a94efd6d",
+    "merged_commits": [
+      "fb712f681c3043d9b20df3deba1326a6a94efd6d",
+      "dc7ef9020f9d548dc8f666444d672c6730542e94",
+      "93c237ee4b134f79a61acaf6f8d6a204209a02c8",
+      "f04ad55aa6023e26fd7b50577e7067f8a9dd0483",
+      "5efbca764847617516b94f99f6111f1998124a27",
+      "b68e4f5dd220a0faa7923890f095a5f90b13e3b3",
+      "cc8478ab14bf97a1dd23db365f2ba74c4cbf2e82",
+      "a36e361fe48e33fd51a248011b50c9f4e59ac252",
+      "e2b6288c407dcff52204026ef4bbfb274ade89e4",
+      "b5c7b5578abb48afbeefa43fd2697a784076e71f",
+      "dce3f087d9be5ed5f97be30b622dd3e9675a0045",
+      "54cbb4b9d2ffca4dbee6a183d30bf3f6999f1a48",
+      "89251d5926ec13804c09eba3177a9398de11ab9f",
+      "5b11843869d9e1d385341bcbda95001df95723bc",
+      "d5a0f4c3888f7d4b6054c993cde2b9de4495242d",
+      "b4822246c7a33719ee98f085328adc45300e56b2",
+      "a770417f31f2ff6f8a74453bb27c1885ebf507dd",
+      "6aa3c11ea2012c7a2355d7aeae4e74de5169759a",
+      "c1964063cb8a56aea83239038c98e0919ab4d64a",
+      "6a8ac8c2ef3df0786819f8b9b1f2476fcbb58107",
+      "35885215df5ab2b28b56261e3a749f14f84f6e1a",
+      "c0a91959fcbe520891fa153999817a0240874f1f",
+      "23a67aa4f3b75206df7137aa84dd9b6a3f6537be",
+      "66ef37b7797ca4548b3b9825ea21e8ea7e7cbf9e",
+      "ca4dab8ef2d78dd3e8f09c037af190be06fe2ddf",
+      "b2d9b9843ebe918686612aed831b927fded7f936",
+      "062b0058d1e8da84991b80749d8f716638ec009e",
+      "0a306cff5bad57470831449f2678fc09b3c20b11",
+      "e746ce4c2ce21f842a875ccfb306baac0184aea4",
+      "a731ed111e6d49fb16fa7b3081d292bfdcdfc1a0",
+      "561bca6576d55678a838c70664ce8cb1d0458e83",
+      "147d44e67561a92965c4e2e6971cbbc6764c10f5",
+      "e89c0f29c94d798ce2c2315015390b42f43eebbc",
+      "59635b4b5ad031db156f00001121230c00c00e5b",
+      "7bf4e16f07cc20f9a4284ed997126b3164574988",
+      "5357ac5c8ccfc0e4a05ac3f02884a1c60bf29d20",
+      "791867934d9cc76dd00175dadeaa56a58c5276bb",
+      "18141c27bac1cd1f2c8da0fb1af14051293975f9",
+      "81162876ec333b922820be8d6707abda4c8a9039",
+      "25c2506d6c27fc46bce510520a667d62faf3f2ad",
+      "ad277ff89f8f3e3b10d33101effc4e9daf6d4e80",
+      "ad658fad1be2bd68c58369f417b4a6771a0a195a"
+    ],
+    "important_files_modified": [],
+    "auto_merged": {
+      "strategy": "ort",
+      "files": [
+        "bazel/mongo_src_rules.bzl",
+        "src/mongo/base/error_codes.yml",
+        "src/mongo/db/query/BUILD.bazel",
+        "src/mongo/db/repl/BUILD.bazel",
+        "src/third_party/wiredtiger/src/include/wiredtiger.h.in"
+      ]
+    }
+  },
+  "merge_description": {
+    "status": "success",
+    "is_error": false,
+    "duration_ms": 40020,
+    "num_turns": 5,
+    "stop_reason": "end_turn",
+    "total_cost_usd": 0.2293435,
+    "modelUsage": {
+      "claude-opus-4-8": {
+        "inputTokens": 10,
+        "outputTokens": 2753,
+        "cacheReadInputTokens": 82737,
+        "cacheCreationInputTokens": 19056,
+        "webSearchRequests": 0,
+        "costUSD": 0.2293435,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 64000,
+        "thinkingTokens": 141,
+        "cacheCreationEphemeral5mInputTokens": 19056,
+        "cacheCreationEphemeral1hInputTokens": 0,
+        "canonicalModel": "claude-opus-4-8",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "stats": {
+      "models": {
+        "claude-opus-4-8": {
+          "tokens": {
+            "input": 10,
+            "output": 2753,
+            "cache_read": 82737,
+            "cache_creation": 19056
+          },
+          "cost_usd": 0.2293435
+        }
+      }
+    },
+    "text_result": "I've read the real `diff base \u2192 merge commit` diff for all five auto-merged files and written the JSON response.\n\nSummary of what this merge pulls in:\n\n- **`bazel/mongo_src_rules.bzl`** \u2014 Adds a Windows-only `-PDBALTPATH:<name>.pdb` linkopt (gated on `windows_debug_symbols_enabled`) in `_mongo_cc_binary_and_test`.\n- **`src/mongo/base/error_codes.yml`** \u2014 New error code `541 UnsupportedParallelPlan` for SBE parallel-plan lowering failures.\n- **`src/mongo/db/query/BUILD.bazel`** \u2014 Drops `forced_join_method.cpp` from `query_knobs` srcs; adds a test-util dep to a unit test.\n- **`src/mongo/db/repl/BUILD.bazel`** \u2014 Dependency-list additions only (`replication_consistency_markers_idl`, `server_feature_flags`, `server_parameter_guard`).\n- **`src/third_party/wiredtiger/src/include/wiredtiger.h.in`** \u2014 Adds a new disaggregated-page-limit cursor stat (1576) with the usual renumbering of following constants, plus doc notes about the 32MB disaggregated-block-manager page limit.\n\nAll files merged cleanly with no Percona-specific customizations at risk.",
+    "response": {
+      "summary": "Auto-merge of upstream MongoDB changes into the PSMDB master branch. The incoming changes add a new internal error code (UnsupportedParallelPlan, 541) for SBE parallel-plan lowering, adjust Windows debug-symbol PDB naming in the shared cc binary/test Bazel rule, rework a few Bazel library/test dependency lists under db/query and db/repl, and pull in a WiredTiger header update that adds a new disaggregated-page-limit cursor statistic (with the usual renumbering of subsequent stat constants) plus documentation notes about the 32MB page limit for disaggregated-block-manager tables. All listed files auto-merged cleanly with no conflicts.",
+      "auto_merged": {
+        "bazel/mongo_src_rules.bzl": "In _mongo_cc_binary_and_test, the linkopts now prepend a select() that, when //bazel/config:windows_debug_symbols_enabled is set, adds '-PDBALTPATH:<name-basename>.pdb' (and nothing by default). A comment notes this records the final PDB basename exported by windows_extraction. This is the only change in this file for the merge; the existing thin_lto and other select() blocks are unchanged.",
+        "src/mongo/base/error_codes.yml": "Adds one new error code: {code: 541, name: UnsupportedParallelPlan}, inserted after code 540 (ChangeStreamErrorEventBypass). The accompanying comment states it is thrown internally to signal that a parallel plan cannot be lowered to an executable SBE plan.",
+        "src/mongo/db/query/BUILD.bazel": "Two changes: (1) the query_knobs mongo_cc_library drops 'forced_join_method.cpp' from its srcs list; (2) a mongo_cc_unit_test deps list gains '//src/mongo/db/query/query_knobs:query_knob_configuration_test_util'.",
+        "src/mongo/db/repl/BUILD.bazel": "Dependency-list additions only: ':replication_consistency_markers_idl' is added to the deps of two mongo_cc_library targets; '//src/mongo/db:server_feature_flags' is added to another mongo_cc_library's deps; and '//src/mongo/unittest:server_parameter_guard' is added to a mongo_cc_unit_test's deps.",
+        "src/third_party/wiredtiger/src/include/wiredtiger.h.in": "Generated WiredTiger header update. Adds a new connection statistic macro WT_STAT_CONN_CURSOR_WRITE_EXCEEDS_DISAGG_PAGE_LIMIT (1576) for 'cursor writes rejected for exceeding the maximum disaggregated page size', which shifts all subsequent WT_STAT_CONN_* constant values up by one. Also updates the config documentation for internal_page_max and leaf_page_max to note that tables using the disaggregated block manager are limited to 32MB."
+      },
+      "review_notes": "All five files are part of the auto-merged (ort) changeset and merged without conflicts. The wiredtiger.h.in change is almost entirely mechanical stat-constant renumbering driven by the single inserted WT_STAT_CONN_CURSOR_WRITE_EXCEEDS_DISAGG_PAGE_LIMIT entry plus two doc-string edits; no API signatures changed. None of the incoming changes touch Percona-specific customizations, so no PSMDB-marked edits were at risk. Worth a quick sanity check that the removed 'forced_join_method.cpp' from query_knobs and the added deps are consistent with the corresponding upstream source moves."
+    },
+    "session": {
+      "messages": [
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "I'll read the diff for each of the five auto-merged files."
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "Let me see the full diffs for the BUILD.bazel files and wiredtiger."
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "I have enough to describe all five files. Let me write the response."
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Write"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "I've read the real `diff base \u2192 merge commit` diff for all five auto-merged files and written the JSON response.\n\nSummary of what this merge pulls in:\n\n- **`bazel/mongo_src_rules.bzl`** \u2014 Adds a Windows-only `-PDBALTPATH:<name>.pdb` linkopt (gated on `windows_debug_symbols_enabled`) in `_mongo_cc_binary_and_test`.\n- **`src/mongo/base/error_codes.yml`** \u2014 New error code `541 UnsupportedParallelPlan` for SBE parallel-plan lowering failures.\n- **`src/mongo/db/query/BUILD.bazel`** \u2014 Drops `forced_join_method.cpp` from `query_knobs` srcs; adds a test-util dep to a unit test.\n- **`src/mongo/db/repl/BUILD.bazel`** \u2014 Dependency-list additions only (`replication_consistency_markers_idl`, `server_feature_flags`, `server_parameter_guard`).\n- **`src/third_party/wiredtiger/src/include/wiredtiger.h.in`** \u2014 Adds a new disaggregated-page-limit cursor stat (1576) with the usual renumbering of following constants, plus doc notes about the 32MB disaggregated-block-manager page limit.\n\nAll files merged cleanly with no Percona-specific customizations at risk."
+          ],
+          "tools_used": []
+        }
+      ],
+      "metadata": {
+        "lastPrompt": "Read @/home/runner/work/percona-server-mongodb/percona-server-mongodb/.cache/mergai/prompt_20261209_051147_624648.md and write your JSON response to @/home/runner/work/percona-server-mongodb/percona-s\u2026"
+      }
+    },
+    "agent_info": {
+      "agent_type": "claude_cli",
+      "version": "2.1.337 (Claude Code)"
+    }
+  },
+  "merge_pick": {
+    "type": "ai",
+    "sha": "fb712f681c3043d9b20df3deba1326a6a94efd6d",
+    "short_sha": "fb712f681c3",
+    "strategy": "huge_commit",
+    "summary": "The WiredTiger vendored import (fb712f68) is a textbook clean merge boundary: a well-isolated third-party import touching its own 35 files that rarely depends on commits after it and is easy to validate post-merge. Cutting here yields a coherent 42-commit batch, comfortably in the ~30-65 target band. It also resolves the in-range revert pairs cleanly: the SERVER-139775 $dateTrunc revert (561bca6) is balanced by its re-add (dc7ef902), and the SERVER-127116 ASPIO add (5b1184386) is balanced by its revert (5efbca7648), so both net out within this batch. The SERVER-133236 POA enable (c0a91959) and its revert (54cbb4b9) are both included and cancel, leaving its later re-add (41138af8) just past the boundary for the next batch - a clean separation. I stop short of the next huge_commit (da83b25a) and the freshest commits, leaving them to settle for the following merge.",
+    "run_url": "https://github.com/percona/percona-server-mongodb/actions/runs/48233682335"
+  }
+}
