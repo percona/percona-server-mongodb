@@ -170,6 +170,7 @@ mongo_cc_library(
     ],
     deps = [
         ":optime",
+        ":replication_consistency_markers_idl",
         "//src/mongo/db:multitenancy",
         "//src/mongo/db:server_base",
         "//src/mongo/db:server_feature_flags",
@@ -834,6 +835,7 @@ mongo_cc_library(
         ":read_concern_args",
         ":repl_coordinator_interface",
         ":replication_consistency_markers_idl",
+        "//src/mongo/db:server_feature_flags",
         "//src/mongo/db:server_options",
         "//src/mongo/db/collection_crud",
         "//src/mongo/db/index:index_access_method",
@@ -1923,6 +1925,7 @@ mongo_cc_library(
     }),
     deps = [
         ":oplog_entry",
+        ":replication_consistency_markers_idl",
         "//src/mongo/db:change_stream_pre_image_util",
         "//src/mongo/db:server_base",
         "//src/mongo/db/commands:txn_cmd_request",
@@ -2572,6 +2575,7 @@ mongo_cc_unit_test(
         ":storage_interface",
         "//src/mongo/db/rss/attached_storage:attached_persistence_provider",
         "//src/mongo/db/session:session_catalog_mongod",
+        "//src/mongo/unittest:server_parameter_guard",
     ],
 )
 

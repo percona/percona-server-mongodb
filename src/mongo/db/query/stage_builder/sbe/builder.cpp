@@ -52,6 +52,7 @@
 #include "mongo/db/query/stage_builder/sbe/gen_projection.h"
 #include "mongo/db/query/stage_builder/sbe/sbe_stage_blueprint.h"
 #include "mongo/db/query/stage_builder/sbe/sbe_stage_blueprint_dead_slot_elimination.h"
+#include "mongo/db/query/stage_builder/sbe/sbe_stage_blueprint_makeobj.h"
 #include "mongo/db/query/stage_builder/sbe/sbe_stage_blueprint_rewrite.h"
 #include "mongo/db/query/stage_builder/sbe/sbe_stage_blueprint_slot_usage.h"
 #include "mongo/db/query/stage_builder/sbe/sbe_stage_lowering.h"
@@ -65,6 +66,7 @@
 #include "mongo/db/storage/record_store.h"
 #include "mongo/db/storage/sorted_data_interface.h"
 #include "mongo/logv2/log.h"
+#include "mongo/logv2/redaction.h"
 #include "mongo/util/debug_util.h"
 #include "mongo/util/string_map.h"
 
@@ -1052,6 +1054,7 @@ SlotBasedStageBuilder::PlanType SlotBasedStageBuilder::build(const QuerySolution
         auto usage = SbBlueprintSlotUsage::build(_state.blueprint(), stage.idx(), rootUses);
         SbBlueprintRewriteRules rules;
         rules.push_back(makeDeadSlotEliminationRule());
+        rules.push_back(makeReadFieldThroughMakeObjRule());
         auto rewrite = runSbeBlueprintRewrites(
             _state.opCtx,
             &_state.blueprint(),
@@ -2493,6 +2496,7 @@ std::vector<const QuerySolutionNode*> getProjectionDescendants(const QuerySoluti
         };
 
         switch (node->getType()) {
+            case STAGE_EXCHANGE:
             case STAGE_LIMIT:
             case STAGE_SKIP:
             case STAGE_MATCH:
@@ -3837,6 +3841,7 @@ std::pair<SbStage, PlanStageSlots> SlotBasedStageBuilder::build(const QuerySolut
         {STAGE_INDEXED_NESTED_LOOP_JOIN_EMBEDDING_NODE,
          &SlotBasedStageBuilder::buildIndexedJoinEmbeddingNode},
         {STAGE_INDEX_PROBE_NODE, &SlotBasedStageBuilder::buildIndexedJoinIndexProbe},
+        {STAGE_EXCHANGE, &SlotBasedStageBuilder::buildExchange},
     };
 
     tassert(4822884,
@@ -4033,6 +4038,18 @@ std::pair<std::unique_ptr<sbe::PlanStage>, PlanStageData> buildSlotBasedExecutab
     // execute the query.
     invariant(solution.root());
 
+    if (const auto* parallelRoot = solution.parallelRoot(); parallelRoot &&
+        solution.parallelPlanExplain()->decision == ParallelPlanDecision::kParallel) {
+        try {
+            auto builder = std::make_unique<SlotBasedStageBuilder>(
+                opCtx, collections, cq, solution, yieldPolicy, estimates);
+            auto [root, data] = builder->build(parallelRoot);
+
+            return {std::move(root), std::move(data)};
+        } catch (const ExceptionFor<ErrorCodes::UnsupportedParallelPlan>& ex) {
+            LOGV2_DEBUG(13440203, 3, "Failed to build parallel plan", "error"_attr = redact(ex));
+        }
+    }
     auto builder = std::make_unique<SlotBasedStageBuilder>(
         opCtx, collections, cq, solution, yieldPolicy, estimates);
     auto [root, data] = builder->build(solution.root());

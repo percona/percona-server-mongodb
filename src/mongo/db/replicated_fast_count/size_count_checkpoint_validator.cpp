@@ -12,7 +12,6 @@
 #include "mongo/db/replicated_fast_count/replicated_fast_count_delta_utils.h"
 #include "mongo/db/replicated_fast_count/replicated_fast_count_metrics.h"
 #include "mongo/db/replicated_fast_count/size_count_store.h"
-#include "mongo/db/replicated_fast_count/size_count_timestamp_store_oplog.h"
 #include "mongo/db/shard_role/lock_manager/d_concurrency.h"
 #include "mongo/db/shard_role/lock_manager/exception_util.h"
 #include "mongo/db/shard_role/transaction_resources.h"
@@ -26,7 +25,9 @@
 #include "mongo/util/timer.h"
 
 #include <algorithm>
+#include <span>
 #include <string>
+#include <utility>
 
 #define MONGO_LOGV2_DEFAULT_COMPONENT ::mongo::logv2::LogComponent::kStorage
 
@@ -51,32 +52,16 @@ void report(ReportingStrategy strategy, int code, std::string message) {
     }
 }
 
-UUID uuidFromContainerInnerOp(const repl::DurableReplOperation& inner) {
-    repl::ContainerKey key;
-    switch (inner.getOpType()) {
-        case repl::OpTypeEnum::kContainerInsert: {
-            const auto parsed = repl::ContainerInsertOplogEntryO::parse(
-                inner.getObject(), IDLParserContext("FastCountCheckpointInnerInsert"));
-            key = parsed.getKey();
-            break;
-        }
-        case repl::OpTypeEnum::kContainerUpdate: {
-            const auto parsed = repl::ContainerUpdateOplogEntryO::parse(
-                inner.getObject(), IDLParserContext("FastCountCheckpointInnerUpdate"));
-            key = parsed.getKey();
-            break;
-        }
-        case repl::OpTypeEnum::kContainerDelete: {
-            const auto parsed = repl::ContainerDeleteOplogEntryO::parse(
-                inner.getObject(), IDLParserContext("FastCountCheckpointInnerDelete"));
-            key = parsed.getKey();
-            break;
-        }
-        default:
-            MONGO_UNREACHABLE;
-    }
-    const auto keyBytes = key.getBytesKey();
+UUID uuidFromContainerKey(const repl::ContainerKey& key) {
+    const std::span<const char> keyBytes = key.getBytesKey();
     return UUID::fromCDR(ConstDataRange(keyBytes.data(), keyBytes.data() + keyBytes.size()));
+}
+
+CollectionReplicatedMetadata parseCollectionReplicatedMetadata(const repl::ContainerVal& value) {
+    const SizeCountStore::Entry storeEntry = SizeCountStore::parseContainerValue(value.data());
+    return CollectionReplicatedMetadata{
+        .sizeCount = CollectionSizeCount{.size = storeEntry.size, .count = storeEntry.count},
+        .hash = storeEntry.hash};
 }
 
 // Returns the `ReplicatedMetadataDelta` in `deltas` with the provided `uuid`, if it exists.
@@ -171,6 +156,11 @@ void addDelta(ReplicatedMetadataDelta& entry, const ReplicatedMetadataDelta& del
 void validateCheckpoint(const CheckpointContents& standby,
                         const CheckpointContents& primary,
                         ReportingStrategy reportingStrategy) {
+    bool failed = false;
+    auto reportFailure = [&](int code, std::string message) {
+        failed = true;
+        report(reportingStrategy, code, std::move(message));
+    };
     int64_t entriesValidated = 0;
     int64_t hashesValidated = 0;
     for (const auto& [uuid, metadata] : primary) {
@@ -183,14 +173,13 @@ void validateCheckpoint(const CheckpointContents& standby,
         const auto standbyIt = standby.find(uuid);
         if (standbyIt == standby.end()) {
             if (metadata.has_value()) {
-                report(reportingStrategy,
-                       13626001,
-                       fmt::format("Replicated metadata checkpoint contains a write for collection "
-                                   "{} which the standby observed no changes for",
-                                   uuid.toString()));
+                reportFailure(13626001,
+                              fmt::format("Replicated metadata checkpoint contains a write for "
+                                          "collection "
+                                          "{} which the standby observed no changes for",
+                                          uuid.toString()));
             } else {
-                report(
-                    reportingStrategy,
+                reportFailure(
                     13626002,
                     fmt::format("Replicated metadata checkpoint is missing collection {} which the "
                                 "standby did not observe as dropped",
@@ -204,27 +193,26 @@ void validateCheckpoint(const CheckpointContents& standby,
         const bool primaryRemoved = !metadata.has_value();
         const bool standbyRemoved = !standbyIt->second.has_value();
         if (primaryRemoved && !standbyRemoved) {
-            report(reportingStrategy,
-                   13626003,
-                   fmt::format("Replicated metadata checkpoint drops collection {} "
-                               "which the standby did not observe as dropped",
-                               uuid.toString()));
+            reportFailure(13626003,
+                          fmt::format("Replicated metadata checkpoint drops collection {} "
+                                      "which the standby did not observe as dropped",
+                                      uuid.toString()));
         } else if (!primaryRemoved && standbyRemoved) {
-            report(reportingStrategy,
-                   13626004,
-                   fmt::format("Replicated metadata checkpoint writes collection {} which the "
-                               "standby observed as dropped",
-                               uuid.toString()));
+            reportFailure(
+                13626004,
+                fmt::format("Replicated metadata checkpoint writes collection {} which the "
+                            "standby observed as dropped",
+                            uuid.toString()));
         } else if (!primaryRemoved && !standbyRemoved) {
             // Check that the metadata match if neither collection was dropped.
             if (*standbyIt->second != *metadata) {
-                report(reportingStrategy,
-                       13626005,
-                       fmt::format("Replicated metadata checkpoint mismatch for collection {}: "
-                                   "standby {{{}}}, primary checkpoint has {{{}}}",
-                                   uuid.toString(),
-                                   standbyIt->second->toString(),
-                                   metadata->toString()));
+                reportFailure(
+                    13626005,
+                    fmt::format("Replicated metadata checkpoint mismatch for collection {}: "
+                                "standby {{{}}}, primary checkpoint has {{{}}}",
+                                uuid.toString(),
+                                standbyIt->second->toString(),
+                                metadata->toString()));
             }
         }
     }
@@ -236,41 +224,115 @@ void validateCheckpoint(const CheckpointContents& standby,
     // return is an optimization. If the sizes are not equal, we will discover the missing
     // entry or entries below.
     if (standby.size() == primary.size() && reportingStrategy == ReportingStrategy::kFassert) {
+        incrementValidatorSuccessCount();
         return;
     }
 
     // Check each entry in `standby` exists in `primary`, i.e., `standby` ⊆ `primary`.
     for (const auto& [uuid, metadata] : standby) {
         if (!primary.contains(uuid)) {
-            report(reportingStrategy,
-                   13626006,
-                   fmt::format("Replicated metadata checkpoint is missing a write for collection "
-                               "{} which the standby observed changed (state: {})",
-                               uuid.toString(),
-                               metadata ? "active" : "dropped"));
+            reportFailure(13626006,
+                          fmt::format("Replicated metadata checkpoint is missing a write for "
+                                      "collection "
+                                      "{} which the standby observed changed (state: {})",
+                                      uuid.toString(),
+                                      metadata ? "active" : "dropped"));
         }
+    }
+
+    if (failed) {
+        incrementValidatorFailureCount();
+    } else {
+        incrementValidatorSuccessCount();
     }
 }
 
-bool isCheckpointApplyOpsEntry(const repl::OplogEntry& entry) {
+boost::optional<ParsedCheckpoint> tryParseCheckpoint(const repl::OplogEntry& entry) {
     if (entry.getOpType() != repl::OpTypeEnum::kCommand ||
         entry.getCommandType() != repl::CommandTypeEnum::kApplyOps) {
-        return false;
-    }
-    const auto applyOpsInfo = repl::ApplyOpsCommandInfo::parse(entry.getObject());
-    const auto& ops = applyOpsInfo.getOperations();
-    if (ops.empty()) {
-        return false;
+        return boost::none;
     }
 
-    // Check that the first applyOps entry is a container write to either the metadata store or the
-    // timestamp store. If not, this entry is not a checkpoint.
-    const auto firstOp = repl::DurableReplOperation::parse(
-        ops.front(), IDLParserContext("FastCountCheckpointInnerFirstOp"));
-    if (!firstOp.getContainer() ||
-        (*firstOp.getContainer() != ident::kFastCountMetadataStore &&
-         *firstOp.getContainer() != ident::kFastCountMetadataStoreTimestamps)) {
-        return false;
+    const repl::ApplyOpsCommandInfo applyOpsInfo =
+        repl::ApplyOpsCommandInfo::parse(entry.getObject());
+    const std::vector<BSONObj>& ops = applyOpsInfo.getOperations();
+
+    CheckpointContents contents;
+    boost::optional<Timestamp> validAsOf;
+    for (const BSONObj& op : ops) {
+        const repl::DurableReplOperation innerOp = repl::DurableReplOperation::parse(op);
+        if (!innerOp.getContainer()) {
+            tassert(
+                13722400,
+                "Replicated metadata checkpoint applyOps entry contains a non-container operation",
+                contents.empty() && !validAsOf.has_value());
+            return boost::none;
+        }
+
+        const bool isTimestampStore =
+            *innerOp.getContainer() == ident::kFastCountMetadataStoreTimestamps;
+        if (!isTimestampStore && *innerOp.getContainer() != ident::kFastCountMetadataStore) {
+            tassert(13773602,
+                    "Replicated metadata checkpoint applyOps entry contains an unrelated container "
+                    "operation",
+                    contents.empty() && !validAsOf.has_value());
+            return boost::none;
+        }
+
+        if (isTimestampStore) {
+            tassert(13647901,
+                    "No container deletes are applied to the timestamp container",
+                    innerOp.getOpType() != repl::OpTypeEnum::kContainerDelete);
+        }
+
+        repl::ContainerKey key;
+        repl::ContainerVal value;
+        switch (innerOp.getOpType()) {
+            case repl::OpTypeEnum::kContainerDelete: {
+                const repl::ContainerDeleteOplogEntryO parsed =
+                    repl::ContainerDeleteOplogEntryO::parse(
+                        innerOp.getObject(), IDLParserContext("FastCountCheckpointInnerDelete"));
+                contents[uuidFromContainerKey(parsed.getKey())] = boost::none;
+                continue;
+            }
+            case repl::OpTypeEnum::kContainerInsert: {
+                const repl::ContainerInsertOplogEntryO parsed =
+                    repl::ContainerInsertOplogEntryO::parse(
+                        innerOp.getObject(), IDLParserContext("FastCountCheckpointInnerInsert"));
+                massert(13647900,
+                        fmt::format("Replicated metadata checkpoint {} store container insert is "
+                                    "missing a value",
+                                    isTimestampStore ? "timestamp" : "metadata"),
+                        parsed.getValue().has_value());
+                key = parsed.getKey();
+                value = *parsed.getValue();
+                break;
+            }
+            case repl::OpTypeEnum::kContainerUpdate: {
+                const repl::ContainerUpdateOplogEntryO parsed =
+                    repl::ContainerUpdateOplogEntryO::parse(
+                        innerOp.getObject(), IDLParserContext("FastCountCheckpointInnerUpdate"));
+                key = parsed.getKey();
+                value = parsed.getValue();
+                break;
+            }
+            default:
+                MONGO_UNREACHABLE;
+        }
+
+        if (isTimestampStore) {
+            tassert(13773600,
+                    "Checkpoint contains multiple fast count timestamp store writes",
+                    !validAsOf.has_value());
+            const BSONObj valueBson(value.data());
+            const BSONElement timestamp = valueBson[kValidAsOfKey];
+            tassert(13773601,
+                    "Fast count timestamp store write is missing a valid-as-of timestamp",
+                    timestamp.type() == BSONType::timestamp);
+            validAsOf = timestamp.timestamp();
+        } else {
+            contents[uuidFromContainerKey(key)] = parseCollectionReplicatedMetadata(value);
+        }
     }
 
     // Check that the checkpoint contains at least one container write to both the metadata
@@ -280,73 +342,12 @@ bool isCheckpointApplyOpsEntry(const repl::OplogEntry& entry) {
     // 16MB) OR if maxNumberOfBatchedOperationsInSingleOplogEntry is set to a value <  the # of
     // metadata store writes + 1 (the timestamp store write).
     // TODO(SERVER-136501): Validate checkpoints with applyOps entries exceeding 16MB.
-    bool hasMetadataStoreWrite = false;
-    bool hasTimestampStoreWrite = false;
-    for (const auto& innerOpObj : ops) {
-        const auto innerOp = repl::DurableReplOperation::parse(innerOpObj);
-        tassert(13722400,
-                "Fast count checkpoint applyOps entry contains a non-container operation",
-                innerOp.getContainer().has_value());
-
-        if (*innerOp.getContainer() == ident::kFastCountMetadataStore) {
-            hasMetadataStoreWrite = true;
-        } else if (*innerOp.getContainer() == ident::kFastCountMetadataStoreTimestamps) {
-            tassert(13647901,
-                    "No container deletes are applied to the timestamp container",
-                    innerOp.getOpType() != repl::OpTypeEnum::kContainerDelete);
-            hasTimestampStoreWrite = true;
-        }
+    if (contents.empty() || !validAsOf.has_value()) {
+        return boost::none;
     }
-    return hasMetadataStoreWrite && hasTimestampStoreWrite;
-}
 
-CheckpointContents parseCheckpoint(const repl::OplogEntry& entry) {
-    CheckpointContents contents;
-    const auto applyOpsInfo = repl::ApplyOpsCommandInfo::parse(entry.getObject());
-    for (const auto& innerOpObj : applyOpsInfo.getOperations()) {
-        const auto innerOp = repl::DurableReplOperation::parse(innerOpObj);
-        if (!innerOp.getContainer() || *innerOp.getContainer() != ident::kFastCountMetadataStore) {
-            continue;
-        }
-        switch (innerOp.getOpType()) {
-            case repl::OpTypeEnum::kContainerDelete: {
-                // A container delete entry does not include any replicated metadata, so we set the
-                // value to boost::none.
-                contents[uuidFromContainerInnerOp(innerOp)] = boost::none;
-                break;
-            }
-            case repl::OpTypeEnum::kContainerInsert: {
-                const auto parsed = repl::ContainerInsertOplogEntryO::parse(
-                    innerOp.getObject(), IDLParserContext("FastCountCheckpointInnerInsert"));
-                massert(13647900,
-                        "Fast count metadata store container write is missing a value",
-                        parsed.getValue().has_value());
-                const BSONObj valueBson = BSONObj(parsed.getValue()->data()).getOwned();
-                const SizeCountStore::Entry storeEntry = SizeCountStore::parseContainerValue(
-                    {valueBson.objdata(), static_cast<size_t>(valueBson.objsize())});
-                contents[uuidFromContainerInnerOp(innerOp)] = CollectionReplicatedMetadata{
-                    .sizeCount =
-                        CollectionSizeCount{.size = storeEntry.size, .count = storeEntry.count},
-                    .hash = storeEntry.hash};
-                break;
-            }
-            case repl::OpTypeEnum::kContainerUpdate: {
-                const auto parsed = repl::ContainerUpdateOplogEntryO::parse(
-                    innerOp.getObject(), IDLParserContext("FastCountCheckpointInnerUpdate"));
-                const BSONObj valueBson = BSONObj(parsed.getValue().data()).getOwned();
-                const SizeCountStore::Entry storeEntry = SizeCountStore::parseContainerValue(
-                    {valueBson.objdata(), static_cast<size_t>(valueBson.objsize())});
-                contents[uuidFromContainerInnerOp(innerOp)] = CollectionReplicatedMetadata{
-                    .sizeCount =
-                        CollectionSizeCount{.size = storeEntry.size, .count = storeEntry.count},
-                    .hash = storeEntry.hash};
-                break;
-            }
-            default:
-                MONGO_UNREACHABLE;
-        }
-    }
-    return contents;
+    return ParsedCheckpoint{
+        .checkpoint = std::move(contents), .validAsOf = *validAsOf, .ts = entry.getTimestamp()};
 }
 
 void SizeCountCheckpointValidator::preprocessOplogEntry(const repl::OplogEntry& entry) {
@@ -362,8 +363,9 @@ void SizeCountCheckpointValidator::preprocessOplogEntry(const repl::OplogEntry& 
         }
         return;
     }
-    if (isCheckpointApplyOpsEntry(entry)) {
-        recordCheckpoint(entry);
+    boost::optional<ParsedCheckpoint> checkpoint = tryParseCheckpoint(entry);
+    if (checkpoint.has_value()) {
+        recordCheckpoint(std::move(*checkpoint));
     }
 }
 
@@ -381,11 +383,9 @@ void SizeCountCheckpointValidator::recordWatermark(Timestamp watermarkTs) {
     incrementWatermarksRecordedCount();
 }
 
-void SizeCountCheckpointValidator::recordCheckpoint(const repl::OplogEntry& entry) {
+void SizeCountCheckpointValidator::recordCheckpoint(ParsedCheckpoint checkpoint) {
     std::lock_guard lk(_mutex);
-    // This copy is cheap because the copy constructor of the BSONObj inside the OplogEntry just
-    // increments the reference count of a SharedBuffer.
-    _checkpoints.push_back(entry);
+    _checkpoints.push_back(std::move(checkpoint));
 }
 
 void SizeCountCheckpointValidator::recordRepairDelta(const BSONObj& o2, Timestamp ts) {
@@ -480,9 +480,8 @@ void SizeCountCheckpointValidator::mergeAndValidate(OperationContext* opCtx,
     }
 
     size_t validated = 0;
-    for (const auto& entry : _checkpoints) {
-        const Timestamp validAsOf =
-            getTimestampStoreValidAsOfFromOplogEntry(entry.getEntry().toBSON());
+    for (ParsedCheckpoint& parsedCheckpoint : _checkpoints) {
+        const Timestamp validAsOf = parsedCheckpoint.validAsOf;
         if (lastAppliedTs < validAsOf) {
             break;
         }
@@ -498,7 +497,7 @@ void SizeCountCheckpointValidator::mergeAndValidate(OperationContext* opCtx,
                               validAsOf));
 
         const CheckpointContents standby = computeExpectedCheckpoint(validAsOf, oplogUuid);
-        CheckpointContents primary = parseCheckpoint(entry);
+        CheckpointContents& primary = parsedCheckpoint.checkpoint;
         // The primary's checkpoint includes replicated metadata for the oplog, but the standby's
         // checkpoint does not. This is because the primary _derives_ oplog replicated metadata
         // while tailing the oplog; the oplog's replicated metadata is not explicitly replicated
@@ -511,7 +510,6 @@ void SizeCountCheckpointValidator::mergeAndValidate(OperationContext* opCtx,
         } else {
             validateCheckpoint(standby, primary, ReportingStrategy::kLogError);
         }
-        incrementCheckpointsValidatedCount();
 
         // After validating the checkpoint, we consider all intervals with cutoff <= validAsOf
         // validated. This includes intervals/watermarks that do not have an associated checkpoint.
@@ -550,7 +548,7 @@ bool SizeCountCheckpointValidator::hasBaseline() const {
 
 bool SizeCountCheckpointValidator::hasPendingCheckpointThrough(Timestamp batchEnd) const {
     std::lock_guard lk(_mutex);
-    return !_checkpoints.empty() && _checkpoints.front().getTimestamp() <= batchEnd;
+    return !_checkpoints.empty() && _checkpoints.front().ts <= batchEnd;
 }
 
 void SizeCountCheckpointValidator::merge(const ValidatorBuffers& threadRecords) {
@@ -590,16 +588,14 @@ void SizeCountCheckpointValidator::adoptCheckpoint(OperationContext* opCtx,
     }
 
     // Adopt the latest checkpoint whose metadata writes have finished applying.
-    const auto readyEnd =
-        std::find_if(_checkpoints.begin(), _checkpoints.end(), [&](const auto& entry) {
-            return entry.getTimestamp() > lastAppliedTs;
-        });
+    const auto readyEnd = std::find_if(_checkpoints.begin(),
+                                       _checkpoints.end(),
+                                       [&](const auto& entry) { return entry.ts > lastAppliedTs; });
     if (readyEnd == _checkpoints.begin()) {
         return;
     }
     const auto& latestCheckpoint = *std::prev(readyEnd);
-    const Timestamp validAsOf =
-        getTimestampStoreValidAsOfFromOplogEntry(latestCheckpoint.getEntry().toBSON());
+    const Timestamp validAsOf = latestCheckpoint.validAsOf;
 
     // To adopt a checkpoint, we must see its corresponding watermark first. Assume, for the sake of
     // contradiction, that we can adopt a checkpoint without seeing its watermark. Then, given the

@@ -142,11 +142,11 @@ protected:
 
     void use(const DateTruncConfig& config) {
         _unit.emplace(value::TagValueOwned::fromRaw(value::makeNewString(config.unit)));
-        _timezone.emplace(value::TagValueOwned::fromRaw(value::makeNewString(config.zoneName)));
+        _zoneName.emplace(value::TagValueOwned::fromRaw(value::makeNewString(config.zoneName)));
         _startOfWeek.emplace(
             value::TagValueOwned::fromRaw(value::makeNewString(config.startOfWeek)));
         _unitAccessor.reset(_unit->tag(), _unit->value());
-        _timezoneAccessor.reset(_timezone->tag(), _timezone->value());
+        _timezoneAccessor.reset(_zoneName->tag(), _zoneName->value());
         _startOfWeekAccessor.reset(_startOfWeek->tag(), _startOfWeek->value());
         _binSizeAccessor.reset(value::TypeTags::NumberInt64,
                                value::bitcastFrom<int64_t>(config.binSize));
@@ -281,7 +281,7 @@ private:
     value::SlotId _dateSlot;
     value::SlotId _timezoneDBEnvSlot;
     std::optional<value::TagValueOwned> _unit;
-    std::optional<value::TagValueOwned> _timezone;
+    std::optional<value::TagValueOwned> _zoneName;
     std::optional<value::TagValueOwned> _startOfWeek;
     std::unique_ptr<vm::CodeFragment> _oneAtATime;
     std::unique_ptr<vm::CodeFragment> _asBlock;

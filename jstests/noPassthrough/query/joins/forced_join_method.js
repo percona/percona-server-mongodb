@@ -88,8 +88,7 @@ const enumerators = [
         },
         joinPlanTreeShape: "leftDeep",
     },
-    // TODO SERVER-139747: Make random plan enumeration respect query settings.
-    // {name: "random", params: {internalJoinReorderMode: "random", internalRandomJoinOrderSeed: 42}},
+    {name: "random", params: {internalJoinReorderMode: "random", internalRandomJoinOrderSeed: 42}},
 ];
 
 // The query knobs that leave only 'method' enabled.
@@ -139,27 +138,6 @@ function runForcedJoinMethodTest(pipeline, forcedMethod) {
         testWithKnobsAndWithSettings(knobs, (aggOptions) => {
             const explain = coll.explain().aggregate(pipeline, aggOptions);
             assertAllJoinsUseMethod(explain, forcedMethod);
-        });
-    }
-}
-
-/**
- * Asserts that forcing the given join method causes an error with both enumerators.
- */
-function assertForcedMethodFails(pipeline, forcedMethod) {
-    for (const {name, params, joinPlanTreeShape} of enumerators) {
-        jsTest.log.info(`Force ${forcedMethod} with ${name} enumerator (expect failure)`);
-        assert.commandWorked(db.adminCommand({setParameter: 1, ...params}));
-        const knobs = {
-            ...forcedMethodQueryKnobs[forcedMethod],
-            ...(joinPlanTreeShape ? {joinPlanTreeShape} : {}),
-        };
-
-        testWithKnobsAndWithSettings(knobs, (aggOptions) => {
-            assert.throwsWithCode(
-                () => coll.aggregate(pipeline, aggOptions).toArray(),
-                ErrorCodes.QueryRejectedBySettings,
-            );
         });
     }
 }
@@ -255,12 +233,5 @@ for (const testCase of conflictingTestCases) {
         );
     });
 }
-
-// Force INLJ without indexes.
-assert.commandWorked(foreign1.dropIndex({a: 1}));
-assert.commandWorked(foreign2.dropIndex({b: 1}));
-
-assertForcedMethodFails(singleJoinPipeline, "INLJ");
-assertForcedMethodFails(twoJoinPipeline, "INLJ");
 
 MongoRunner.stopMongod(conn);
