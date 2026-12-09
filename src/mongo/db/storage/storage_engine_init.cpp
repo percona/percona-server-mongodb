@@ -262,14 +262,13 @@ void shutdownGlobalStorageEngineCleanly(ServiceContext* service, bool memLeakAll
     storageEngine->cleanShutdown(service, memLeakAllowed);
 }
 
-StorageEngine::LastShutdownState reinitializeStorageEngine(
-        OperationContext* opCtx,
-        StorageEngineInitFlags initFlags,
-        bool isReplSet,
-        bool shouldRecoverFromOplogAsStandalone,
-        bool shouldSkipOplogSampling,
-        bool inStandaloneMode,
-        std::function<void()> changeConfigurationCallback) {
+void reinitializeStorageEngine(OperationContext* opCtx,
+                               StorageEngineInitFlags initFlags,
+                               bool isReplSet,
+                               bool shouldRecoverFromOplogAsStandalone,
+                               bool shouldSkipOplogSampling,
+                               bool inStandaloneMode,
+                               std::function<void()> changeConfigurationCallback) {
     auto service = opCtx->getServiceContext();
     shard_role_details::getRecoveryUnit(opCtx)->abandonSnapshot();
     // Tell storage engine to free memory since the process is not exiting.
@@ -278,15 +277,13 @@ StorageEngine::LastShutdownState reinitializeStorageEngine(
                                         std::make_unique<RecoveryUnitNoop>(),
                                         WriteUnitOfWork::RecoveryUnitState::kNotInUnitOfWork);
     changeConfigurationCallback();
-    auto lastShutdownState =
-        initializeStorageEngine(opCtx,
-                                initFlags | StorageEngineInitFlags::kForRestart,
-                                isReplSet,
-                                shouldRecoverFromOplogAsStandalone,
-                                inStandaloneMode);
+    initializeStorageEngine(opCtx,
+                            initFlags | StorageEngineInitFlags::kForRestart,
+                            isReplSet,
+                            shouldRecoverFromOplogAsStandalone,
+                            inStandaloneMode);
     StorageControl::startStorageControls(service);
     startOplogCapMaintainerThread(service, isReplSet, shouldSkipOplogSampling);
-    return lastShutdownState;
 }
 
 namespace {
