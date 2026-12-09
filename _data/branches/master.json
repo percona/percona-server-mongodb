@@ -5,15 +5,15 @@
   "upstream_ref": "mongodb/master",
   "is_up_to_date": false,
   "divergence": {
-    "commits_behind": 10,
+    "commits_behind": 15,
     "days_behind": 7,
-    "unmerged_oldest_age_days": 7.401526281967592,
-    "files_affected": 67,
-    "total_additions": 2082,
-    "total_deletions": 6469,
+    "unmerged_oldest_age_days": 7.5099445405787035,
+    "files_affected": 82,
+    "total_additions": 2272,
+    "total_deletions": 6532,
     "date_range": {
       "first": "2026-12-01T22:14:18+00:00",
-      "last": "2026-12-02T04:51:10+00:00"
+      "last": "2026-12-02T08:26:05+00:00"
     }
   },
   "last_merged_commit": {
@@ -38,9 +38,59 @@
   },
   "gate": {
     "open": true,
-    "reason": "max_age (7.4d >= 2d)"
+    "reason": "max_age (7.5d >= 2d)"
   },
   "unmerged_commits": [
+    {
+      "sha": "bf4205c91f62073f28ac06be1736bd6fcbe4098e",
+      "short_sha": "bf4205c91f6",
+      "date": "2026-12-02T08:26:05+00:00",
+      "author": {
+        "name": "Vadim Piven",
+        "email": "vadim@piven.tech"
+      },
+      "summary": "SERVER-137961 Add collator support to MCV sketch builder (#68035)"
+    },
+    {
+      "sha": "43f6f1d138924e126fd6b627246314a7ce442eb0",
+      "short_sha": "43f6f1d1389",
+      "date": "2026-12-02T08:02:20+00:00",
+      "author": {
+        "name": "Niels Lohmann",
+        "email": "niels.lohmann@mongodb.com"
+      },
+      "summary": "SERVER-139979 Assert CompileCtx::mca is set in ParallelScanChunks::make (#68076)"
+    },
+    {
+      "sha": "c35b92c9d9ecc042185c25d57af4e1d8437eb791",
+      "short_sha": "c35b92c9d9e",
+      "date": "2026-12-02T07:59:23+00:00",
+      "author": {
+        "name": "Jan",
+        "email": "jsteemann@users.noreply.github.com"
+      },
+      "summary": "SERVER-140612: Add tests for `lookbackDistanceExceeded` metric (#68156)"
+    },
+    {
+      "sha": "342f9a47cbb26175d41674b8a8843224a59e5af4",
+      "short_sha": "342f9a47cbb",
+      "date": "2026-12-02T05:51:03+00:00",
+      "author": {
+        "name": "Will Korteland",
+        "email": "korteland@users.noreply.github.com"
+      },
+      "summary": "SERVER-140432 Remove stat clearing behaviour and calcuate WT counter deltas instead (#68116)"
+    },
+    {
+      "sha": "52e3e8d75548f47548fa4a53a00f306401b84e6f",
+      "short_sha": "52e3e8d7554",
+      "date": "2026-12-02T05:06:29+00:00",
+      "author": {
+        "name": "mongodb-sage-bot[bot]",
+        "email": "247496174+mongodb-sage-bot[bot]@users.noreply.github.com"
+      },
+      "summary": "SERVER-140488: Tag timeseries_agg_out_setFCV creates_background_indexes (#68095)"
+    },
     {
       "sha": "8fa74bc5c958fe1023e0777b35ccf545c194be71",
       "short_sha": "8fa74bc5c95",
@@ -168,7 +218,7 @@
     }
   ],
   "repo_url": "https://github.com/percona/percona-server-mongodb",
-  "generated_at": "2026-12-09 07:52:21",
+  "generated_at": "2026-12-09 10:28:28",
   "branch_name": "master",
   "display_name": "master"
 }
