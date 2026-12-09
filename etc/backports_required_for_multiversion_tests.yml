@@ -27,6 +27,8 @@ last-continuous:
     ticket: SERVER-127985
   - test_file: jstests/replsets/arbiter_afterClusterTime_read_concern.js
     ticket: SERVER-130759
+  - test_file: jstests/auth/apply_ops_rename_drop_target_uuid.js
+    ticket: SERVER-136744
   - test_file: jstests/auth/apply_ops_uuid_ddl_auth_divergence.js
     ticket: SERVER-130139
   - test_file: jstests/aggregation/accumulators/percentiles_syntax.js
@@ -47,6 +49,8 @@ last-continuous:
     ticket: SERVER-98676
   - test_file: jstests/core/filemd5.js
     ticket: SERVER-119317
+  - test_file: jstests/core/write/update/update_positional_child_with_conflict.js
+    ticket: SERVER-136887
   - test_file: jstests/sharding/analyze_shard_key/analyze_shard_key_cmd_validation.js
     ticket: SERVER-95869
   - test_file: jstests/change_streams/change_streams_dynamic_match_expressions.js
@@ -723,6 +727,16 @@ last-continuous:
     ticket: SERVER-130498
   - test_file: jstests/sharding/localhostAuthBypass.js
     ticket: SERVER-134872
+  - test_file: jstests/core/query/elemmatch/elemmatch_empty_path.js
+    ticket: SERVER-121207
+  - test_file: jstests/core/json_schema/encrypt_keyid_long_pointer.js
+    ticket: SERVER-137004
+  - test_file: jstests/core/doc_validation/doc_validation_invalid_validators.js
+    ticket: SERVER-136930
+  - test_file: jstests/noPassthrough/profile_filter.js
+    ticket: SERVER-136930
+  - test_file: jstests/sharding/vector_clock_unauthenticated_internal_client.js
+    ticket: SERVER-138683
   suites: null
 last-lts:
   all:
@@ -732,6 +746,8 @@ last-lts:
     ticket: SERVER-127985
   - test_file: jstests/replsets/arbiter_afterClusterTime_read_concern.js
     ticket: SERVER-130759
+  - test_file: jstests/auth/apply_ops_rename_drop_target_uuid.js
+    ticket: SERVER-136744
   - test_file: jstests/auth/apply_ops_uuid_ddl_auth_divergence.js
     ticket: SERVER-130139
   - test_file: jstests/aggregation/accumulators/percentiles_syntax.js
@@ -752,6 +768,8 @@ last-lts:
     ticket: SERVER-98676
   - test_file: jstests/core/filemd5.js
     ticket: SERVER-119317
+  - test_file: jstests/core/write/update/update_positional_child_with_conflict.js
+    ticket: SERVER-136887
   - test_file: jstests/sharding/analyze_shard_key/analyze_shard_key_cmd_validation.js
     ticket: SERVER-95869
   - test_file: jstests/change_streams/change_streams_dynamic_match_expressions.js
@@ -1498,4 +1516,14 @@ last-lts:
     ticket: SERVER-130498
   - test_file: jstests/sharding/localhostAuthBypass.js
     ticket: SERVER-134872
+  - test_file: jstests/core/query/elemmatch/elemmatch_empty_path.js
+    ticket: SERVER-121207
+  - test_file: jstests/core/json_schema/encrypt_keyid_long_pointer.js
+    ticket: SERVER-137004
+  - test_file: jstests/core/doc_validation/doc_validation_invalid_validators.js
+    ticket: SERVER-136930
+  - test_file: jstests/noPassthrough/profile_filter.js
+    ticket: SERVER-136930
+  - test_file: jstests/sharding/vector_clock_unauthenticated_internal_client.js
+    ticket: SERVER-138683
   suites: null

@@ -61,11 +61,8 @@ public:
         auto equalityLens() const {
             return std::tie(oid, type, value);
         }
-        friend bool operator==(const SSLX509Name::Entry& lhs, const SSLX509Name::Entry& rhs) {
-            return lhs.equalityLens() == rhs.equalityLens();
-        }
-        friend bool operator<(const SSLX509Name::Entry& lhs, const SSLX509Name::Entry& rhs) {
-            return lhs.equalityLens() < rhs.equalityLens();
+        bool operator==(const Entry& rhs) const {
+            return this->equalityLens() == rhs.equalityLens();
         }
     };
 
@@ -116,6 +113,9 @@ private:
 };
 
 std::ostream& operator<<(std::ostream&, const SSLX509Name&);
+inline bool operator<(const SSLX509Name::Entry& lhs, const SSLX509Name::Entry& rhs) {
+    return lhs.equalityLens() < rhs.equalityLens();
+}
 
 class SSLConfiguration {
 public:

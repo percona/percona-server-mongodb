@@ -37,6 +37,7 @@ wtEnv.Library(
         'wiredtiger_backup_cursor_hooks.cpp',
         'wiredtiger_begin_transaction_block.cpp',
         'wiredtiger_column_store.cpp',
+        'wiredtiger_config_string_allowlist.cpp',
         'wiredtiger_cursor.cpp',
         'wiredtiger_cursor_helpers.cpp',
         'wiredtiger_data_protector.cpp',
@@ -56,10 +57,12 @@ wtEnv.Library(
         'wiredtiger_size_storer.cpp',
         'wiredtiger_util.cpp',
         'wiredtiger_parameters.idl',
+        'wiredtiger_global_options.idl',
     ],
     LIBDEPS=[
         '$BUILD_DIR/mongo/db/bson/dotted_path_support',
         '$BUILD_DIR/mongo/db/catalog/collection_options',
+        '$BUILD_DIR/mongo/db/commands/test_commands_enabled',
         '$BUILD_DIR/mongo/db/concurrency/lock_manager',
         '$BUILD_DIR/mongo/db/encryption/key_management',
         '$BUILD_DIR/mongo/db/global_settings',
@@ -118,7 +121,6 @@ wtEnv.Library(
         'wiredtiger_init.cpp',
         'wiredtiger_options_init.cpp',
         'wiredtiger_server_status.cpp',
-        'wiredtiger_global_options.idl',
     ],
     LIBDEPS=[
         '$BUILD_DIR/mongo/db/shard_role',
@@ -178,6 +180,7 @@ wtEnv.CppUnitTest(
     source=[
         'wiredtiger_init_test.cpp',
         'wiredtiger_c_api_test.cpp',
+        'wiredtiger_config_string_allowlist_test.cpp',
         'wiredtiger_kv_engine_no_fixture_test.cpp',
         'wiredtiger_kv_engine_test.cpp',
         'wiredtiger_prepare_conflict_test.cpp',
