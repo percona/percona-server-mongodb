@@ -430,7 +430,8 @@ struct QuerySolutionNodeWithSortSet : public QuerySolutionNode {
  *   - kUnsupportedNode: the plan contains a node or access path that is not parallel eligible.
  *   - kRequestedNaturalOrder: the query asks for the natural scan order, with a '$natural' hint or
  *     sort, which a parallel plan would not preserve. Query settings index hints may do so too, so
- *     any applied query settings report this reason as well.
+ *     any applied query settings report this reason as well, as do capped collections, which
+ *     return documents in insertion order without a sort.
  *   - kPassedHeuristicGates: every gate passed, so the parallel plan was built.
  */
 #define PARALLEL_PLAN_REASON_TABLE(X)                  \
@@ -947,6 +948,9 @@ struct FetchNode : public QuerySolutionNode {
     NamespaceString nss;
     // The execution engine may honor this hint and batch the fetch, which can reorder records.
     BatchingHint batchingHint;
+    // The full predicate, including the residual 'filter', to recheck when index keys may be
+    // stale. Fetches that validate index keys use only the residual filter.
+    std::unique_ptr<MatchExpression> staleKeyFilter;
 };
 
 struct [[MONGO_MOD_NEEDS_REPLACEMENT]] IndexScanNode : public QuerySolutionNodeWithSortSet {

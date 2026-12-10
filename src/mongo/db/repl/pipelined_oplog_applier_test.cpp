@@ -1311,6 +1311,15 @@ protected:
         }
     }
 
+    // Waits for a failpoint entry with a bounded timeout.
+    void waitForCapacityFailPoint(const FailPointEnableBlock& failPoint) {
+        const auto deadline = Date_t::now() + Seconds(10);
+        while (failPoint.wait(0) < 1) {
+            ASSERT_LT(Date_t::now(), deadline);
+            sleepFor(Milliseconds(1));
+        }
+    }
+
     void startApplier(StorageInterface* storageInterface = nullptr) {
         _applier = std::make_unique<PipelinedOplogApplier>(
             _executor.get(),
@@ -2028,14 +2037,10 @@ protected:
             size += op.getObject().objsize();
             hash ^= computeDocValidationHash(op.getObject());
         }
-        const auto entry = replicated_fast_count::test_helpers::makeCheckpointEntry(
-            validAsOf,
+        return replicated_fast_count::test_helpers::makeCheckpointEntry(
+            {.validAsOf = validAsOf, .ts = nextOpTime().getTimestamp()},
             {{_uuid,
               CollectionReplicatedMetadata{{size, static_cast<int64_t>(inserts.size())}, hash}}});
-        BSONObjBuilder builder;
-        builder.append("ts", nextOpTime().getTimestamp());
-        builder.appendElementsUnique(entry.getEntry().toBSON());
-        return OplogEntry(builder.obj());
     }
 
     void awaitPublished(const OplogEntry& op) {
@@ -5062,6 +5067,103 @@ TEST_F(PipelinedOplogApplierRunTest, OpsDispatchedCounterIgnoresEmptyPackedConta
     ASSERT_EQ(after - before, 0);
 }
 
+// Checks that an applyOps batch counts its own op and its derived ops once each against the cap.
+TEST_F(PipelinedOplogApplierRunTest, InflightOpCapCountsExpandedApplyOpsOnce) {
+    auto uuid = createCollectionWithUuid(_opCtx.get(), kNss);
+    setServerParameter("replBatchLimitOperations", 1);
+    // The applyOps entry and its five inner inserts leave room for one more op.
+    setServerParameter("pipelinedApplierMaxInflightOps", 7LL);
+
+    // Route the five inner inserts to worker 1. Holding the first one keeps the applyOps batch
+    // in flight, so its ops stay counted against the cap.
+    std::vector<BSONObj> innerDocs;
+    int nextId = 0;
+    while (innerDocs.size() < 5) {
+        nextId = idRoutedTo(1, nextId);
+        innerDocs.push_back(BSON("_id" << nextId));
+        ++nextId;
+    }
+    const int heldId = innerDocs.front()["_id"].Int();
+    // Route the admitted insert to worker 2 and the blocked insert to worker 3.
+    const int admittedId = idRoutedTo(2, nextId);
+    const int blockedId = idRoutedTo(3, admittedId + 1);
+
+    auto expandedOp = applyOpsInsertingOp(kNss, uuid, innerDocs);
+    auto admittedOp = insertOp(kNss, BSON("_id" << admittedId));
+    auto blockedOp = insertOp(kNss, BSON("_id" << blockedId));
+    auto& heldGate = watchWriteOf(heldId, /*hold=*/true);
+    auto& admittedGate = watchWriteOf(admittedId, /*hold=*/false);
+    auto& blockedGate = watchWriteOf(blockedId, /*hold=*/false);
+    pushToBuffer({expandedOp, admittedOp, blockedOp});
+    startApplier();
+    waitForGate(heldGate);
+
+    // The applyOps batch contributes six ops, so the admitted insert fills the cap at seven.
+    ASSERT_TRUE(admittedGate.reached.waitFor(_opCtx.get(), Seconds(10)));
+    // The count is now at the cap, so the blocked insert doesn't dispatch yet.
+    ASSERT_FALSE(blockedGate.reached.waitFor(_opCtx.get(), Milliseconds(500)));
+
+    // Raising the cap to eight lets the blocked insert through.
+    pipelinedApplierMaxInflightOps.store(8);
+    ASSERT_TRUE(blockedGate.reached.waitFor(_opCtx.get(), Seconds(10)));
+    // Release the held worker so the front batch completes and the applier can finish.
+    heldGate.release.set();
+    finishApplier();
+    assertPublished(blockedOp);
+}
+
+// A zero-work batch still holds memory until it is popped, so behind a held front batch it must
+// count toward both the op cap and the byte cap.
+TEST_F(PipelinedOplogApplierRunTest, InflightCapCountsZeroWorkBatchBehindHeldFrontBatch) {
+    createCollectionWithUuid(_opCtx.get(), kNss);
+    // One op per batch, so each op is its own batch.
+    setServerParameter("replBatchLimitOperations", 1);
+    // Set once here so the guards restore the defaults at teardown. The loop below changes the
+    // values directly.
+    setServerParameter("pipelinedApplierMaxInflightOps", 256LL);
+    setServerParameter("pipelinedApplierMaxInflightBytes", 1LL << 30);
+
+    // Each pass is {maxOps, extraBytes}. The byte cap includes the held op and zero-work batch.
+    // The first pass tests the op cap, so its byte cap is left effectively unlimited.
+    int startFrom = 0;
+    for (const auto& [maxOps, extraBytes] :
+         {std::pair<long long, long long>{2, 1LL << 30}, std::pair<long long, long long>{256, 0}}) {
+        // Gates are keyed by _id and can't be reused across passes, so route fresh ids each time.
+        // The held op goes to worker 0. The free op goes to worker 2 so it doesn't share a worker
+        // with the held op.
+        const int heldId = idRoutedTo(0, startFrom);
+        const int freeId = idRoutedTo(2, heldId + 1);
+        startFrom = freeId + 1;
+
+        auto heldOp = insertOp(kNss, BSON("_id" << heldId));
+        // A packed container insert with no keys dispatches no work to any worker.
+        auto zeroWorkOp = containerOp(createBytesContainer(),
+                                      OpTypeEnum::kContainerInsert,
+                                      packedInsertOf({}, BSONBinData("V", 1, BinDataGeneral)));
+        pipelinedApplierMaxInflightOps.store(maxOps);
+        pipelinedApplierMaxInflightBytes.store(static_cast<long long>(heldOp.getRawObjSizeBytes()) +
+                                               zeroWorkOp.getRawObjSizeBytes() + extraBytes);
+        auto freeOp = insertOp(kNss, BSON("_id" << freeId));
+        // Hold the worker running the held op, so the front batch stays in flight. Mark the free
+        // op's gate without holding it, so the test can see when it is dispatched.
+        auto& heldGate = watchWriteOf(heldId, /*hold=*/true);
+        auto& freeGate = watchWriteOf(freeId, /*hold=*/false);
+        pushToBuffer({heldOp, zeroWorkOp, freeOp});
+        startApplier();
+        waitForGate(heldGate);
+
+        // The held op and zero-work batch fill the cap, so the dispatcher
+        // must not send the free op yet.
+        ASSERT_FALSE(freeGate.reached.waitFor(_opCtx.get(), Milliseconds(500)));
+        // Releasing the held worker completes the front batch. That pops it and frees capacity,
+        // so the free op can dispatch.
+        heldGate.release.set();
+        waitForGate(freeGate);
+        finishApplier();
+        assertPublished(freeOp);
+    }
+}
+
 TEST_F(PipelinedOplogApplierRunTest, LastAppliedAdvancementsCounterCountsPublishedBatches) {
     if (!otel::metrics::OtelMetricsCapturer::canReadMetrics()) {
         return;
@@ -5191,7 +5293,7 @@ TEST_F(PipelinedOplogApplierRunTest, BackpressureUpdatesBackpressureMicrosTimer)
     if (!otel::metrics::OtelMetricsCapturer::canReadMetrics()) {
         return;
     }
-    setServerParameter("pipelinedApplierMaxInflightBatches", 1);
+    setServerParameter("pipelinedApplierMaxInflightOps", 1LL);
     setServerParameter("replBatchLimitOperations", 1);
     otel::metrics::OtelMetricsCapturer capturer;
     const int64_t before =
@@ -5203,27 +5305,66 @@ TEST_F(PipelinedOplogApplierRunTest, BackpressureUpdatesBackpressureMicrosTimer)
     startApplier();
     waitForGate(gate);
 
-    // 1 op to push us over the limit
-    pushToBuffer({insertOp(kNss, BSON("_id" << 1))});
-    sleepFor(Milliseconds(150));
-    ASSERT_EQ(
-        before,
-        capturer.readInt64Counter(otel::metrics::MetricNames::kPipelinedApplyBackpressureMicros));
-
-    // Another op that will be blocked due to backpressure
+    // The first batch reaches the limit, so the second batch waits before dispatch.
     {
         FailPointEnableBlock beforeCapacityWait("hangBeforePipelinedApplierCapacityWait");
-        pushToBuffer({insertOp(kNss, BSON("_id" << 2))});
-        beforeCapacityWait->waitForTimesEntered(beforeCapacityWait.initialTimesEntered() + 1);
+        pushToBuffer({insertOp(kNss, BSON("_id" << 1))});
+        waitForCapacityFailPoint(beforeCapacityWait);
+        sleepFor(Milliseconds(2));
     }
-    sleepFor(Milliseconds(150));
     gate.release.set();
     finishApplier();
 
     const int64_t after =
         capturer.readInt64Counter(otel::metrics::MetricNames::kPipelinedApplyBackpressureMicros);
     ASSERT_GT(after - before, 0);
-    assertCollectionContainsExactly(kNss, {BSON("_id" << 0), BSON("_id" << 1), BSON("_id" << 2)});
+    assertCollectionContainsExactly(kNss, {BSON("_id" << 0), BSON("_id" << 1)});
+}
+
+TEST_F(PipelinedOplogApplierRunTest, ShutdownWhileAtOpCapacityStillAppliesBufferedWork) {
+    setServerParameter("pipelinedApplierMaxInflightOps", 1LL);
+    setServerParameter("replBatchLimitOperations", 1);
+    createCollectionWithUuid(_opCtx.get(), kNss);
+    const auto heldId = idRoutedTo(0);
+    const auto nextId = idRoutedTo(1);
+    auto& held = watchWriteOf(heldId, /*hold=*/true);
+    auto& next = watchWriteOf(nextId, /*hold=*/false);
+    pushToBuffer({insertOp(kNss, BSON("_id" << heldId))});
+    startApplier();
+    waitForGate(held);
+    {
+        FailPointEnableBlock capacityWait("hangBeforePipelinedApplierCapacityWait");
+        pushToBuffer({insertOp(kNss, BSON("_id" << nextId))});
+        waitForCapacityFailPoint(capacityWait);
+        shutdownApplier();
+        ASSERT_FALSE(next.reached);
+    }
+    held.release.set();
+    finishApplier();
+    ASSERT_TRUE(next.reached);
+    assertCollectionContainsExactly(kNss, {BSON("_id" << heldId), BSON("_id" << nextId)});
+}
+
+TEST_F(PipelinedOplogApplierRunTest, OversizedBatchBlocksSerializedDispatchUntilCapacityClears) {
+    setServerParameter("pipelinedApplierMaxInflightBytes", 1);
+    setServerParameter("replBatchLimitOperations", 1);
+    createCollectionWithUuid(_opCtx.get(), kNss);
+    auto& held = watchWriteOf(0, /*hold=*/true);
+    const auto first = insertOp(kNss, BSON("_id" << 0));
+    const auto serialized = makeCreateCollectionOplogEntry(_opCtx.get(), nextOpTime(), kOtherNss);
+    pushToBuffer({first});
+    startApplier();
+    waitForGate(held);
+    {
+        FailPointEnableBlock capacityWait("hangBeforePipelinedApplierCapacityWait");
+        pushToBuffer({serialized});
+        waitForCapacityFailPoint(capacityWait);
+    }
+    held.release.set();
+    finishApplier();
+    ASSERT_EQ(ReplicationCoordinator::get(serviceContext)->getMyLastAppliedOpTime(),
+              serialized.getOpTime());
+    assertCollectionContainsExactly(kNss, {BSON("_id" << 0)});
 }
 
 }  // namespace

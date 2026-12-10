@@ -3,6 +3,8 @@
 
 #include "mongo/db/repl/pipelined_applier_batch_tracker.h"
 
+#include "mongo/db/repl/oplog.h"
+#include "mongo/db/repl/oplog_applier_batcher_test_fixture.h"
 #include "mongo/db/repl/repl_server_parameters_gen.h"
 #include "mongo/platform/waitable_atomic.h"
 #include "mongo/stdx/thread.h"
@@ -24,24 +26,33 @@ OpTimeAndWallTime batchTime(uint32_t timestamp) {
     return {OpTime(Timestamp(timestamp, 1), 1), Date_t::fromMillisSinceEpoch(timestamp * 1000)};
 }
 
+// Waits for failpoint entries with a bounded timeout.
+void waitForFailPointEntries(const FailPointEnableBlock& failPoint, int entries = 1) {
+    const auto deadline = Date_t::now() + Seconds(10);
+    while (failPoint.wait(0) < entries) {
+        ASSERT_LT(Date_t::now(), deadline);
+        sleepFor(Milliseconds(1));
+    }
+}
+
 // RAII helper to override the pipelined applier server parameters for a scope, restoring the
 // previous values on destruction so tests don't leak state to one another.
 class ScopedBackpressureParams {
 public:
-    ScopedBackpressureParams(long long maxBatches, long long maxBytes)
-        : _prevMaxBatches(pipelinedApplierMaxInflightBatches.load()),
+    ScopedBackpressureParams(long long maxOps, long long maxBytes)
+        : _prevMaxOps(pipelinedApplierMaxInflightOps.load()),
           _prevMaxBytes(pipelinedApplierMaxInflightBytes.load()) {
-        pipelinedApplierMaxInflightBatches.store(maxBatches);
+        pipelinedApplierMaxInflightOps.store(maxOps);
         pipelinedApplierMaxInflightBytes.store(maxBytes);
     }
 
     ~ScopedBackpressureParams() {
-        pipelinedApplierMaxInflightBatches.store(_prevMaxBatches);
+        pipelinedApplierMaxInflightOps.store(_prevMaxOps);
         pipelinedApplierMaxInflightBytes.store(_prevMaxBytes);
     }
 
 private:
-    long long _prevMaxBatches;
+    long long _prevMaxOps;
     long long _prevMaxBytes;
 };
 
@@ -269,95 +280,159 @@ DEATH_TEST_REGEX(PipelinedApplierBatchTrackerDeathTest,
 
 TEST(PipelinedApplierBatchTrackerTest, BackpressureNecessaryReportsCorrectly) {
     ASSERT_FALSE(PipelinedApplierBatchTracker::backpressureNecessary(
-        0 /* batchCount */, 0 /* byteCount */, 10 /* maxBatches */, 100 /* maxBytes */));
-    ASSERT_FALSE(PipelinedApplierBatchTracker::backpressureNecessary(
-        10 /* batchCount */, 0 /* byteCount */, 10 /* maxBatches */, 100 /* maxBytes */));
-    ASSERT_FALSE(PipelinedApplierBatchTracker::backpressureNecessary(
-        0 /* batchCount */, 100 /* byteCount */, 10 /* maxBatches */, 100 /* maxBytes */));
-    ASSERT_FALSE(PipelinedApplierBatchTracker::backpressureNecessary(
-        10 /* batchCount */, 100 /* byteCount */, 10 /* maxBatches */, 100 /* maxBytes */));
+        0 /* opCount */, 0 /* byteCount */, 10 /* maxOps */, 100 /* maxBytes */));
+    ASSERT_FALSE(PipelinedApplierBatchTracker::backpressureNecessary(9, 99, 10, 100));
+    const auto atOpLimit = PipelinedApplierBatchTracker::backpressureNecessary(10, 0, 10, 100);
+    ASSERT_TRUE(atOpLimit);
+    ASSERT_EQ(atOpLimit->opsOverThreshold, 0);
+    ASSERT_EQ(atOpLimit->bytesOverThreshold, 0);
+    const auto atByteLimit = PipelinedApplierBatchTracker::backpressureNecessary(0, 100, 10, 100);
+    ASSERT_TRUE(atByteLimit);
+    ASSERT_EQ(atByteLimit->opsOverThreshold, 0);
+    ASSERT_EQ(atByteLimit->bytesOverThreshold, 0);
 
     {
         auto reason = PipelinedApplierBatchTracker::backpressureNecessary(
-            12 /* batchCount */, 100 /* byteCount */, 10 /* maxBatches */, 100 /* maxBytes */);
+            12 /* opCount */, 100 /* byteCount */, 10 /* maxOps */, 100 /* maxBytes */);
         ASSERT_TRUE(reason);
-        ASSERT_EQ(reason->batchesOverThreshold, 2);
+        ASSERT_EQ(reason->opsOverThreshold, 2);
         ASSERT_EQ(reason->bytesOverThreshold, 0);
     }
     {
         auto reason = PipelinedApplierBatchTracker::backpressureNecessary(
-            5 /* batchCount */, 116 /* byteCount */, 10 /* maxBatches */, 100 /* maxBytes */);
+            5 /* opCount */, 116 /* byteCount */, 10 /* maxOps */, 100 /* maxBytes */);
         ASSERT_TRUE(reason);
-        ASSERT_EQ(reason->batchesOverThreshold, 0);
+        ASSERT_EQ(reason->opsOverThreshold, 0);
         ASSERT_EQ(reason->bytesOverThreshold, 16);
     }
     {
         auto reason = PipelinedApplierBatchTracker::backpressureNecessary(
-            12 /* batchCount */, 116 /* byteCount */, 10 /* maxBatches */, 100 /* maxBytes */);
+            12 /* opCount */, 116 /* byteCount */, 10 /* maxOps */, 100 /* maxBytes */);
         ASSERT_TRUE(reason);
-        ASSERT_EQ(reason->batchesOverThreshold, 2);
+        ASSERT_EQ(reason->opsOverThreshold, 2);
         ASSERT_EQ(reason->bytesOverThreshold, 16);
     }
 }
 
-TEST(PipelinedApplierBatchTrackerTest, AddBatchBlocksAndPoppingUnblocks) {
+TEST(PipelinedApplierBatchTrackerTest, CapacityWaitBlocksAndPoppingUnblocks) {
     constexpr long long perBatchBytes = 300;
+    constexpr long long perBatchOps = 16;
+    const auto ns = NamespaceString::createNamespaceString_forTest("test.poa_batch_tracker");
+    const auto entry = repl::makeInsertOplogEntry(0, ns);
 
-    auto run = [&](std::string_view scenario, long long maxBatches, long long maxBytes) {
-        ScopedBackpressureParams params(maxBatches, maxBytes);
+    auto run = [&](std::string_view scenario, long long maxOps, long long maxBytes) {
+        ScopedBackpressureParams params(maxOps, maxBytes);
         PipelinedApplierBatchTracker tracker;
 
         // Under limit
-        tracker.addBatch({.lastOpTime = batchTime(1), .batchBytes = perBatchBytes},
+        tracker.addBatch({.lastOpTime = batchTime(1),
+                          .ops = {entry},
+                          .batchBytes = perBatchBytes,
+                          .batchOpCount = perBatchOps},
                          0 /* numWorkers */);
-        tracker.addBatch({.lastOpTime = batchTime(2), .batchBytes = perBatchBytes},
-                         0 /* numWorkers */);
-
-        // On limit
-        tracker.addBatch({.lastOpTime = batchTime(3), .batchBytes = perBatchBytes},
-                         0 /* numWorkers */);
-
-        // Over limit, will block on next push
-        tracker.addBatch({.lastOpTime = batchTime(4), .batchBytes = perBatchBytes},
+        tracker.addBatch({.lastOpTime = batchTime(2),
+                          .ops = {entry},
+                          .batchBytes = perBatchBytes,
+                          .batchOpCount = perBatchOps},
                          0 /* numWorkers */);
 
-        std::shared_ptr<std::atomic<uint32_t>> fifth;
-        WaitableAtomic<bool> done{false};
+        // Reaching either limit blocks admission of the next batch.
+        tracker.addBatch({.lastOpTime = batchTime(3),
+                          .ops = {entry},
+                          .batchBytes = perBatchBytes,
+                          .batchOpCount = perBatchOps},
+                         0 /* numWorkers */);
+        ASSERT_TRUE(tracker.waitForCapacity(Date_t::now())) << scenario;
+        std::promise<boost::optional<PipelinedApplierBatchTracker::BackpressureReason>> promise;
+        auto result = promise.get_future();
         unittest::JoinThread dispatch;
         {
-            FailPointEnableBlock beforeCapacityWait("hangBeforePipelinedApplierCapacityWait");
-            // Blocks, due to limit
+            FailPointEnableBlock beforeWait("hangBeforePipelinedApplierCapacityWait");
             dispatch = unittest::JoinThread{[&] {
-                fifth =
-                    tracker.addBatch({.lastOpTime = batchTime(5), .batchBytes = perBatchBytes}, 0);
-                done.store(true);
-                done.notifyAll();
+                promise.set_value(tracker.waitForCapacity(Date_t::now() + Seconds(30)));
             }};
-            beforeCapacityWait->waitForTimesEntered(beforeCapacityWait.initialTimesEntered() + 1);
+            waitForFailPointEntries(beforeWait);
         }
-        ASSERT_FALSE(done.waitFor(false, Milliseconds(200))) << scenario;
 
-        // Back on limit, unblocks
+        // Popping releases capacity even before publication finishes.
         ASSERT_TRUE(tracker.popCompletedBatch(Seconds(10))) << scenario;
+        ASSERT_EQ(result.wait_for(Seconds(5).toSystemDuration()), std::future_status::ready)
+            << scenario;
+        ASSERT_FALSE(result.get()) << scenario;
         tracker.onBatchPublished();
-        ASSERT_TRUE(done.waitFor(false, Milliseconds(200))) << scenario;
 
-        // Drain the remaining batches to ensure there are now 4 items in the tracker's queue
-        for (size_t i = 0; i < 4; ++i) {
+        for (size_t i = 0; i < 2; ++i) {
             ASSERT_TRUE(tracker.popCompletedBatch(Milliseconds(200))) << scenario;
             tracker.onBatchPublished();
         }
         ASSERT_FALSE(tracker.popCompletedBatch(Milliseconds(200))) << scenario;
     };
 
-    // Tight batch cap, no byte cap: trips on batch count.
-    run("batches", 3, std::numeric_limits<long long>::max());
+    // Tight op cap, no byte cap: trips on operation count.
+    run("ops", 3 * perBatchOps, std::numeric_limits<long long>::max());
 
-    // No batch cap, tight byte cap: trips on bytes.
+    // No op cap, tight byte cap: trips on bytes.
     run("bytes", std::numeric_limits<long long>::max(), 3 * perBatchBytes);
 
     // Both caps tight: must re-check both dimensions on wakeup.
-    run("both", 3, 3 * perBatchBytes);
+    run("both", 3 * perBatchOps, 3 * perBatchBytes);
+}
+
+TEST(PipelinedApplierBatchTrackerTest, CapacityWaitRequiresBothLimitsToClear) {
+    ScopedBackpressureParams params(3, 100);
+    PipelinedApplierBatchTracker tracker;
+    tracker.addBatch({.lastOpTime = batchTime(1), .batchBytes = 1, .batchOpCount = 1}, 0);
+    tracker.addBatch({.lastOpTime = batchTime(2), .batchBytes = 100, .batchOpCount = 1}, 0);
+    tracker.addBatch({.lastOpTime = batchTime(3), .batchBytes = 1, .batchOpCount = 1}, 0);
+    ASSERT_TRUE(tracker.waitForCapacity(Date_t::now()));
+    ASSERT_TRUE(tracker.popCompletedBatch(Milliseconds(0)));
+    tracker.onBatchPublished();
+    // The op cap clears, but the byte cap must continue blocking admission.
+    const auto deadline = Date_t::now() + Milliseconds(100);
+    const auto reason = tracker.waitForCapacity(deadline);
+    ASSERT_GTE(Date_t::now(), deadline);
+    ASSERT_TRUE(reason);
+    ASSERT_EQ(reason->opsOverThreshold, 0);
+    ASSERT_EQ(reason->bytesOverThreshold, 1);
+    ASSERT_TRUE(tracker.popCompletedBatch(Milliseconds(0)));
+    ASSERT_FALSE(tracker.waitForCapacity(Date_t::max()));
+    tracker.onBatchPublished();
+}
+
+TEST(PipelinedApplierBatchTrackerTest, CapacityReleasedBeforeWaitIsNotLost) {
+    ScopedBackpressureParams params(1, 100);
+    PipelinedApplierBatchTracker tracker;
+    tracker.addBatch({.lastOpTime = batchTime(1), .batchBytes = 100, .batchOpCount = 1}, 0);
+    ASSERT_TRUE(tracker.popCompletedBatch(Milliseconds(0)));
+    ASSERT_FALSE(tracker.waitForCapacity(Date_t::max()));
+    tracker.onBatchPublished();
+}
+
+TEST(PipelinedApplierBatchTrackerTest, AddBatchRegistersWithoutWaitingOverCapacity) {
+    ScopedBackpressureParams params(1, 100);
+    PipelinedApplierBatchTracker tracker;
+    for (uint32_t i = 1; i <= 3; ++i) {
+        ASSERT_TRUE(tracker.addBatch(
+            {.lastOpTime = batchTime(i), .batchBytes = 100, .batchOpCount = 1}, 0));
+    }
+    auto reason = tracker.waitForCapacity(Date_t::now());
+    ASSERT_TRUE(reason);
+    ASSERT_EQ(reason->opsOverThreshold, 2);
+    ASSERT_EQ(reason->bytesOverThreshold, 200);
+}
+
+TEST(PipelinedApplierBatchTrackerTest, CapacityWaitTimesOutAndReloadsLimits) {
+    ScopedBackpressureParams params(1, 100);
+    PipelinedApplierBatchTracker tracker;
+    ASSERT_FALSE(tracker.waitForCapacity(Date_t::max()));
+    tracker.addBatch({.lastOpTime = batchTime(1), .batchBytes = 100, .batchOpCount = 1}, 1);
+    const auto deadline = Date_t::now() + Milliseconds(100);
+    ASSERT_TRUE(tracker.waitForCapacity(deadline));
+    ASSERT_GTE(Date_t::now(), deadline);
+    pipelinedApplierMaxInflightOps.store(2);
+    ASSERT_TRUE(tracker.waitForCapacity(Date_t::now()));
+    pipelinedApplierMaxInflightBytes.store(101);
+    ASSERT_FALSE(tracker.waitForCapacity(Date_t::max()));
 }
 
 TEST(PipelinedApplierBatchTrackerTest, PoppedBatchRecordsItsConstructionTime) {
