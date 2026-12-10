@@ -1,0 +1,232 @@
+{
+  "merge_info": {
+    "target_branch": "master",
+    "target_branch_sha": "46d5dff766fdbd3b59928867e1777732864bcbce",
+    "merge_commit": "562c8821a65567a1811d4a469b302063cddd9210"
+  },
+  "mergai_version": "0.1.dev1+g9f8ddcccc",
+  "merge_context": {
+    "merge_commit": "562c8821a65567a1811d4a469b302063cddd9210",
+    "merged_commits": [
+      "562c8821a65567a1811d4a469b302063cddd9210",
+      "fd7b59c492bfd72c46261344920cfe5c46bc0da3",
+      "56b9dfe4ec0b9c514ef5df954291ad54dc17596a",
+      "b063c193924c99b2155707da6fff64cd06f1b11a",
+      "c99895e4f686f1ad144b412152dc858282a36b99",
+      "9ea14c3ab5d13e8874db78ab4ce4f64a148ff63d",
+      "245ab142fe2487ddc187aa389b4f036d816e01f4",
+      "0df7f389311640040dceb1edda96c2200c71ce65",
+      "8be7671e050fded175e800a9b01b893533350546",
+      "455c28d377929405b4cb9e92445ecd41291f8c91",
+      "cdcc8767e6e55e3f3437913f88533dc4469faeef",
+      "2214edf30d5d0e461195d305c8aa4067e35c2ad3",
+      "1d0de88897abb0380bb4fdbf46c58f97065bde68",
+      "19f4ebcccf7fdadb959e400afe9eea9f8df24580",
+      "ff3f7b7aff69418f82432a1f91674a42a718f69c",
+      "3cec3c62ce66eeae92bcc89fc97aa68dcf91dcad",
+      "5af1b57af2a4405344641976f0ba978a4b646e0a",
+      "1f770c1cafbe37bcdab57a1f9ffab80002f32720",
+      "b56e6a3ad00fd9ff3e54b6ff4394460caf5cf220",
+      "a67bd616c248a14f8a54632dc058c4161f2d8966",
+      "14c1cc2e1a5f05bd993571e5ae1025103e0e59da",
+      "851e9cc1e6e66865d7d304064ef5b7f15280564c",
+      "30f63bc3785cff4e6d36a81862de3da493715775",
+      "da5b2bea88f74d462569db99511738002adbca04",
+      "aaf697ba1a4e6cec61878e580a6e68b1d94b2b25",
+      "529ed6fe32448baa816226cee77a566426eaa266",
+      "7c20578d7b8811adb1f502623ce629f8bc86386a",
+      "b5eb5427d76862d79e134138faf83c1444009bf0",
+      "b2d932aad758dfd1d07c6ad87c92d01f09976344",
+      "319dd7ba0f8643b485300f76142a9695ffaa095c",
+      "d788a690e66c154c6355d6fe1724dd4447b22f00",
+      "8612eaf2077284512ee163a6b30404a7f06fd949",
+      "6971136aa5d8b992bcc5ae7ee0d8600b85c0069d",
+      "a723d6cf2d390cc74abaff4eec370be24e4b3b14",
+      "bf4205c91f62073f28ac06be1736bd6fcbe4098e",
+      "43f6f1d138924e126fd6b627246314a7ce442eb0",
+      "c35b92c9d9ecc042185c25d57af4e1d8437eb791",
+      "342f9a47cbb26175d41674b8a8843224a59e5af4",
+      "52e3e8d75548f47548fa4a53a00f306401b84e6f",
+      "8fa74bc5c958fe1023e0777b35ccf545c194be71",
+      "d80880745a56f889e9745d08c20670ea83f6320e",
+      "ce18fc3df029bf17a6820660e9f32e8cdecc403e",
+      "16fa12cd88a8d4345e542e9605c2bcc70ca01a63",
+      "49ecf03cffce8a6fa7ee16c1b0a6aff4235ed3cb",
+      "1641c19f46ab77ae4d2776ead1e2f68fac0a7aa6",
+      "858ba56a0dc8b16b59c81d67487fb50b8971a142",
+      "67bd1fdabca798a28b93f27bb5fb526152af078f",
+      "41138af8267763d9122258f633de6eb8b5d8c8e1",
+      "da83b25a1b6ce1816f722a564c4e4098f75ba5d8"
+    ],
+    "important_files_modified": [
+      "src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine.cpp",
+      "src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine_test.cpp"
+    ],
+    "auto_merged": {
+      "strategy": "ort",
+      "files": [
+        "src/mongo/db/curop_test.cpp",
+        "src/mongo/db/extension/host/BUILD.bazel",
+        "src/mongo/db/extension/test_examples/BUILD.bazel",
+        "src/mongo/db/op_debug.cpp",
+        "src/mongo/db/pipeline/BUILD.bazel",
+        "src/mongo/db/repl/BUILD.bazel",
+        "src/mongo/db/repl/pipelined_applier_advancer_test.cpp",
+        "src/mongo/db/storage/kv/kv_engine.h",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_global_options.idl",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine.cpp",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine.h",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_util.cpp",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_util_test.cpp",
+        "src/mongo/executor/BUILD.bazel",
+        "src/third_party/wiredtiger/src/conn/conn_api.c",
+        "src/third_party/wiredtiger/src/include/wiredtiger.h.in"
+      ]
+    }
+  },
+  "merge_description": {
+    "status": "success",
+    "is_error": false,
+    "duration_ms": 55120,
+    "num_turns": 5,
+    "stop_reason": "end_turn",
+    "total_cost_usd": 0.37641674999999997,
+    "modelUsage": {
+      "claude-opus-4-8": {
+        "inputTokens": 10,
+        "outputTokens": 4348,
+        "cacheReadInputTokens": 119971,
+        "cacheCreationInputTokens": 33229,
+        "webSearchRequests": 0,
+        "costUSD": 0.37641674999999997,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 64000,
+        "thinkingTokens": 78,
+        "cacheCreationEphemeral5mInputTokens": 33229,
+        "cacheCreationEphemeral1hInputTokens": 0,
+        "canonicalModel": "claude-opus-4-8",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "stats": {
+      "models": {
+        "claude-opus-4-8": {
+          "tokens": {
+            "input": 10,
+            "output": 4348,
+            "cache_read": 119971,
+            "cache_creation": 33229
+          },
+          "cost_usd": 0.37641674999999997
+        }
+      }
+    },
+    "text_result": "I've read the actual `diff base \u2192 merge commit` diffs for each of the 16 auto-merged files and written the JSON description to the response file.\n\nKey findings, all verified against the real diffs:\n\n- **durationMicros slow-log attribute** \u2014 `op_debug.cpp` adds a new `durationMicros` log field alongside `durationMillis`; `curop_test.cpp` adds matching test coverage.\n- **Storage-engine `verify()` hook** \u2014 new virtual method on `kv_engine.h`, implemented in WiredTiger (`wiredtiger_kv_engine.cpp/.h`) to run `verify_internals=true`, gated by a new `wiredTigerVerifyError` fail point.\n- **WiredTiger OTel counters** \u2014 `wiredtiger_util.cpp` drops `,clear`, switching from self-clearing per-read increments to delta-of-totals; tests rewritten accordingly.\n- **`gWiredTigerBlindRemoveEnabled`** default flipped `false \u2192 true`.\n- **Removed** `debug_mode.disagg_stepdown_prepare` internal-testing option in `conn_api.c`.\n- **New per-cursor `prefetch` config** documented in `wiredtiger.h.in`.\n- The four `BUILD.bazel` files plus the advancer test are small dependency/include adjustments.\n\nNone of these files carried Percona conflict markers \u2014 they auto-merged cleanly. I flagged in the review notes that `wiredtiger_kv_engine.cpp` is on the PSMDB-sensitive `important_files_modified` list, so a reviewer should confirm the auto-merge didn't disturb any Percona WiredTiger customizations there.",
+    "response": {
+      "summary": "Upstream MongoDB (mongodb-master) changes merged into the fork. The most notable visible changes in the described files are: (1) the slow-query log now emits a new durationMicros attribute alongside durationMillis in OpDebug::report, preserving sub-millisecond precision; (2) a new engine-wide verify() hook on the storage KVEngine interface, implemented for WiredTiger to run WiredTiger's verify_internals metadata consistency check (gated by a new wiredTigerVerifyError fail point); (3) the WiredTiger otel counter stats are no longer read with 'clear', so the OTel export now reports the delta between successive totals instead of self-clearing increments; (4) the gWiredTigerBlindRemoveEnabled server parameter now defaults to true; (5) removal of the WiredTiger disagg_stepdown_prepare debug_mode testing option; and (6) a new per-cursor 'prefetch' configuration option documented in the WiredTiger public header. Several BUILD.bazel files add new dependencies/sources to support related upstream work.",
+      "auto_merged": {
+        "src/mongo/db/curop_test.cpp": "Updates CurOpTest to cover the new durationMicros slow-log attribute: SlowLogFinishesWithDuration now asserts attrs.size() >= 2 and that the second-to-last attribute is durationMicros (last remains durationMillis). Adds a new test SlowLogDurationMicrosPreservesSubMillisecondPrecision which, using a microsecond TickSourceMock advanced by 1500us, verifies report() emits durationMicros == 1500 and durationMillis == 1.",
+        "src/mongo/db/extension/host/BUILD.bazel": "Adds the source file resolved_collection_target.cpp to the srcs of the extension host mongo_cc_library.",
+        "src/mongo/db/extension/test_examples/BUILD.bazel": "Replaces the three separate signed_mongo_cc_extension_shared_library targets (vector_search_extension, search_extension, search_index_management_extension) with a single list comprehension that generates the same '<name>_extension' targets, now sourcing from the new test_examples/search/ subdirectory (srcs use pkg_name + 'search:' + name + '.cpp').",
+        "src/mongo/db/op_debug.cpp": "OpDebug::report now computes elapsedTimeTotal once and adds a new 'durationMicros' attribute (durationCount<Microseconds>) in addition to the existing 'durationMillis' attribute; the comment is updated to note both should always be present.",
+        "src/mongo/db/pipeline/BUILD.bazel": "Adds two dependencies: //src/mongo/db/replicated_fast_count:replicated_fast_count_manager to a mongo_cc_library and //src/mongo/db/replicated_fast_count:replicated_fast_count_test_helpers to a mongo_cc_unit_test.",
+        "src/mongo/db/repl/BUILD.bazel": "Adds the :oplog_applier_batcher_test_fixture dependency to a mongo_cc_unit_test target (in the pipelined applier batch tracker test's deps).",
+        "src/mongo/db/repl/pipelined_applier_advancer_test.cpp": "Removes the now-unused #include \"mongo/stdx/thread.h\".",
+        "src/mongo/db/storage/kv/kv_engine.h": "Adds a new virtual method Status verify() to the KVEngine interface with a default implementation returning Status::OK(), documented as running any supported engine-wide verification.",
+        "src/mongo/executor/BUILD.bazel": "Adds the rpc_local_timing dependency (:rpc_local_timing) to a mongo_cc_library and (rpc_local_timing) to the mongo_cc_integration_test deps.",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_global_options.idl": "Changes the default of the gWiredTigerBlindRemoveEnabled server parameter from false to true.",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine.cpp": "Adds a new wiredTigerVerifyError fail point and implements WiredTigerKVEngine::verify(): returns FailPointEnabled when the fail point fires, returns OK for ephemeral engines, and otherwise opens a side WiredTigerSession and calls session.verify(nullptr, \"verify_internals=true\") to run WiredTiger's engine-wide metadata consistency check, logging and converting the result via wtRCToStatus.",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine.h": "Declares the new Status verify() override on WiredTigerKVEngine.",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_util.cpp": "In toCursorConfig, the kCounter OTel stat type now returns \"otel_counters\" instead of \"otel_counters,clear\"; the stat cursor no longer resets counters on each read, so the registry receives running totals rather than per-read increments. The associated comment is removed.",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_util_test.cpp": "Rewrites counter-related StatVisitor tests to reflect the no-clear behavior: CounterVisitorAccumulatesIncrements becomes CounterVisitorReportsDeltaBetweenTotals (counter grows by the delta between reported totals), and ExportReportsCounterIncrementsNotTotals becomes ExportStatChangesReflectInOtel (the OTel counter grows by exactly the increase in the WiredTiger total). Comment wording in ExportIncludeStatsOnlyUpdatesOTelForIncludedStats is updated from 'zero increment' to 'zero total'.",
+        "src/third_party/wiredtiger/src/conn/conn_api.c": "Removes the debug_mode.disagg_stepdown_prepare internal-testing config handling in __wti_debug_mode_config (the block that set/cleared WT_CONN_DEBUG_DISAGG_STEPDOWN_PREPARE).",
+        "src/third_party/wiredtiger/src/include/wiredtiger.h.in": "Adds documentation for a new per-cursor 'prefetch' configuration group on WT_SESSION cursor operations, with an 'enabled' sub-option controlling whether pre-fetching of pages from disk into cache is enabled for the cursor (falling back to the session's prefetch setting when unset)."
+      },
+      "review_notes": "All changes described here come from the upstream diff base -> merge commit and auto-merged cleanly; none of the described files contain Percona-specific conflict markers. Behavioral changes worth attention: durationMicros is now always emitted in slow-query/OpDebug logs (log-parsing tooling may need awareness); the WiredTiger OTel counter export switched from self-clearing increments to delta-of-totals semantics (verify downstream metric consumers); gWiredTigerBlindRemoveEnabled now defaults to true; and a new storage-engine verify() path (WiredTiger verify_internals) is introduced. The important_files_modified list flags wiredtiger_kv_engine.cpp and wiredtiger_kv_engine_test.cpp as PSMDB-sensitive, but the incoming changes to wiredtiger_kv_engine.cpp are the upstream verify() addition only; confirm no Percona encryption/audit WiredTiger customizations in these files were disturbed by the auto-merge."
+    },
+    "session": {
+      "messages": [
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "I'll read the diffs for each auto-merged file to describe the merge accurately."
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "Now let me read the specific auto-merged files I need to describe:"
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "All diffs are read. Now let me write the JSON response."
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Write"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "I've read the actual `diff base \u2192 merge commit` diffs for each of the 16 auto-merged files and written the JSON description to the response file.\n\nKey findings, all verified against the real diffs:\n\n- **durationMicros slow-log attribute** \u2014 `op_debug.cpp` adds a new `durationMicros` log field alongside `durationMillis`; `curop_test.cpp` adds matching test coverage.\n- **Storage-engine `verify()` hook** \u2014 new virtual method on `kv_engine.h`, implemented in WiredTiger (`wiredtiger_kv_engine.cpp/.h`) to run `verify_internals=true`, gated by a new `wiredTigerVerifyError` fail point.\n- **WiredTiger OTel counters** \u2014 `wiredtiger_util.cpp` drops `,clear`, switching from self-clearing per-read increments to delta-of-totals; tests rewritten accordingly.\n- **`gWiredTigerBlindRemoveEnabled`** default flipped `false \u2192 true`.\n- **Removed** `debug_mode.disagg_stepdown_prepare` internal-testing option in `conn_api.c`.\n- **New per-cursor `prefetch` config** documented in `wiredtiger.h.in`.\n- The four `BUILD.bazel` files plus the advancer test are small dependency/include adjustments.\n\nNone of these files carried Percona conflict markers \u2014 they auto-merged cleanly. I flagged in the review notes that `wiredtiger_kv_engine.cpp` is on the PSMDB-sensitive `important_files_modified` list, so a reviewer should confirm the auto-merge didn't disturb any Percona WiredTiger customizations there."
+          ],
+          "tools_used": []
+        }
+      ],
+      "metadata": {
+        "lastPrompt": "Read @/home/runner/work/percona-server-mongodb/percona-server-mongodb/.cache/mergai/prompt_20261210_051424_588300.md and write your JSON response to @/home/runner/work/percona-server-mongodb/percona-s\u2026"
+      }
+    },
+    "agent_info": {
+      "agent_type": "claude_cli",
+      "version": "2.1.337 (Claude Code)"
+    }
+  },
+  "merge_pick": {
+    "type": "ai",
+    "sha": "562c8821a65567a1811d4a469b302063cddd9210",
+    "short_sha": "562c8821a65",
+    "strategy": "huge_commit",
+    "summary": "This is the WiredTiger vendoring import commit (position 49 in the window), landing right in the ~50-commit target band. Vendored third-party imports are ideal merge boundaries: they touch a well-isolated set of files (the WT subtree), rarely depend on the commits immediately after them, and are easy to validate post-merge. Cutting here yields a clean, self-contained ~49-commit batch and avoids splitting any of the active server-side work that continues after it, while leaving the freshest ~19 commits (including the SERVER-140262 cross-compile conflict and the hash-aggregator rename series) to settle for the next batch.",
+    "run_url": "https://github.com/percona/percona-server-mongodb/actions/runs/48477576118"
+  }
+}
