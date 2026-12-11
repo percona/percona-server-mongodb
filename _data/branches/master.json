@@ -5,15 +5,15 @@
   "upstream_ref": "mongodb/master",
   "is_up_to_date": false,
   "divergence": {
-    "commits_behind": 48,
-    "days_behind": 7,
-    "unmerged_oldest_age_days": 7.945996105914351,
-    "files_affected": 466,
-    "total_additions": 9487,
-    "total_deletions": 5428,
+    "commits_behind": 63,
+    "days_behind": 8,
+    "unmerged_oldest_age_days": 8.118196657407408,
+    "files_affected": 505,
+    "total_additions": 10938,
+    "total_deletions": 5519,
     "date_range": {
       "first": "2026-12-03T19:16:04+00:00",
-      "last": "2026-12-04T17:14:48+00:00"
+      "last": "2026-12-04T21:10:28+00:00"
     }
   },
   "last_merged_commit": {
@@ -38,9 +38,159 @@
   },
   "gate": {
     "open": true,
-    "reason": "max_age (7.9d >= 2d)"
+    "reason": "min_commits (63 >= 50)"
   },
   "unmerged_commits": [
+    {
+      "sha": "8490fc07160616e82d3fbd00d91de121618882e6",
+      "short_sha": "8490fc07160",
+      "date": "2026-12-04T21:10:28+00:00",
+      "author": {
+        "name": "Andrew Chen",
+        "email": "andrew.chen@mongodb.com"
+      },
+      "summary": "SERVER-140031: Attach error labels to pre-execution command failures (#68504)"
+    },
+    {
+      "sha": "698a39b2bce0a122a99e6605a52852a8c4126491",
+      "short_sha": "698a39b2bce",
+      "date": "2026-12-04T21:08:34+00:00",
+      "author": {
+        "name": "Yuhong Zhang",
+        "email": "yuhong.zhang@mongodb.com"
+      },
+      "summary": "SERVER-140759 Implement stageInsertBatchIntoEligibleBucket() for meta sorted buckets (#68492)"
+    },
+    {
+      "sha": "88cd717dbcd1a68b08a48eba00eaa80f8195c19c",
+      "short_sha": "88cd717dbcd",
+      "date": "2026-12-04T20:15:44+00:00",
+      "author": {
+        "name": "Brett Nawrocki",
+        "email": "90278537+brettnawrocki@users.noreply.github.com"
+      },
+      "summary": "SERVER-139895 Add toggle for resharding pre/post conditions validations (#68428)"
+    },
+    {
+      "sha": "1aa88051121c8e6508893c443b3cfeea7ef8f2d6",
+      "short_sha": "1aa88051121",
+      "date": "2026-12-04T20:13:30+00:00",
+      "author": {
+        "name": "Sean Lyons",
+        "email": "sean.lyons@mongodb.com"
+      },
+      "summary": "SERVER-141030: Do not consider test results with duplicates for flaky test analysis (#68544)"
+    },
+    {
+      "sha": "058aeded35afc5f273a9a9cc5c73d9d44b106257",
+      "short_sha": "058aeded35a",
+      "date": "2026-12-04T19:53:00+00:00",
+      "author": {
+        "name": "Ananya Patil",
+        "email": "106994008+ananyaspatil@users.noreply.github.com"
+      },
+      "summary": "SERVER-136964: Fallback to LIS if unable to open a backup cursor (#66682)"
+    },
+    {
+      "sha": "ef3b387f54318c63228b9af789a6ab09dd717928",
+      "short_sha": "ef3b387f543",
+      "date": "2026-12-04T19:19:52+00:00",
+      "author": {
+        "name": "Yuhong Zhang",
+        "email": "yuhong.zhang@mongodb.com"
+      },
+      "summary": "SERVER-140281 Integrate PartitionedBucketId into bucket catalog (#68358)"
+    },
+    {
+      "sha": "8672d248e9ceca69f54e9611dcca44a352de0c88",
+      "short_sha": "8672d248e9c",
+      "date": "2026-12-04T19:00:27+00:00",
+      "author": {
+        "name": "Yuhong Zhang",
+        "email": "yuhong.zhang@mongodb.com"
+      },
+      "summary": "SERVER-140681 Disable replicated size and count in backup restore tests that can run upgrade/downgrade (#68292)"
+    },
+    {
+      "sha": "17fe007c2a4301f8cc810e6be7b23045ff43a065",
+      "short_sha": "17fe007c2a4",
+      "date": "2026-12-04T18:54:27+00:00",
+      "author": {
+        "name": "Militsa Sotirova",
+        "email": "militsa.sotirova@mongodb.com"
+      },
+      "summary": "SERVER-141024: Fix persistent stats override (#68451)"
+    },
+    {
+      "sha": "b5348726190cf00763fee65c5e079d21a0e75cd4",
+      "short_sha": "b5348726190",
+      "date": "2026-12-04T18:48:11+00:00",
+      "author": {
+        "name": "Benjamin Pearce",
+        "email": "benjamin.pearce@mongodb.com"
+      },
+      "summary": "SERVER-140473 Add prefetching enable to WiredTiger cursors (#68126)"
+    },
+    {
+      "sha": "ea262ab02ca68d62fde04a1879ec7b6b32536be3",
+      "short_sha": "ea262ab02ca",
+      "date": "2026-12-04T18:36:02+00:00",
+      "author": {
+        "name": "Stanislav Lukyanov",
+        "email": "stanislav.lukianov@mongodb.com"
+      },
+      "summary": "SERVER-129358 Test that oplog mayTruncateUpTo is exclusive (#67304)"
+    },
+    {
+      "sha": "75defab05e5da52cd5fd376acd7300eb35d04a47",
+      "short_sha": "75defab05e5",
+      "date": "2026-12-04T18:26:26+00:00",
+      "author": {
+        "name": "Ali Mir",
+        "email": "ali.mir@mongodb.com"
+      },
+      "summary": "SERVER-139050 Remove featureFlagPipelinedOplogApplier_incompatible tag from startup_recovery_for_restore_crash_mid_batch.js (#68540)"
+    },
+    {
+      "sha": "b88704cfb37de60bd3d92d2a4bc006d78391535b",
+      "short_sha": "b88704cfb37",
+      "date": "2026-12-04T18:00:01+00:00",
+      "author": {
+        "name": "Sean Lyons",
+        "email": "sean.lyons@mongodb.com"
+      },
+      "summary": "SERVER-140894: Omit resmoke fixtures from flaky test analysis (#68433)"
+    },
+    {
+      "sha": "cf0dfc9f53709b0fdbd70c89c459a4370d384aab",
+      "short_sha": "cf0dfc9f537",
+      "date": "2026-12-04T17:58:41+00:00",
+      "author": {
+        "name": "Militsa Sotirova",
+        "email": "militsa.sotirova@mongodb.com"
+      },
+      "summary": "SERVER-140991 Change remaining callsites of analyze to use statType (#68511)"
+    },
+    {
+      "sha": "649d761f83a0c7c8802512cabab156b47a82a0dc",
+      "short_sha": "649d761f83a",
+      "date": "2026-12-04T17:36:04+00:00",
+      "author": {
+        "name": "Meryama",
+        "email": "meryama.nadim@mongodb.com"
+      },
+      "summary": "SERVER-133350: Capture the untracked rename target UUID under the critical section (#68529)"
+    },
+    {
+      "sha": "307a295bd103ac9599e5462d5b544720598a7ae8",
+      "short_sha": "307a295bd10",
+      "date": "2026-12-04T17:29:09+00:00",
+      "author": {
+        "name": "Guillaume Racicot",
+        "email": "guillaume.racicot@mongodb.com"
+      },
+      "summary": "SERVER-140687 Make firstElementFieldNameStringData bound safe without assuming eoo (#68291)"
+    },
     {
       "sha": "5b9852fdd2d05274461429b727a046077fce7142",
       "short_sha": "5b9852fdd2d",
@@ -571,7 +721,7 @@
     }
   ],
   "repo_url": "https://github.com/percona/percona-server-mongodb",
-  "generated_at": "2026-12-11 17:57:51",
+  "generated_at": "2026-12-11 22:05:41",
   "branch_name": "master",
   "display_name": "master"
 }
