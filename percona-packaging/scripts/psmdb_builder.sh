@@ -455,6 +455,11 @@ install_deps() {
       if [ x"${DEBIAN}" = "xnoble" ]; then
         INSTALL_LIST="${INSTALL_LIST} libncurses-dev"
       fi
+      # PSMDB-2370: x86_64 clang from the v5 toolchain needs libncurses.so.6,
+      # debian base images don't ship it (RBE workers run this image too)
+      if [ x"${DEBIAN}" = "xbookworm" ] || [ x"${DEBIAN}" = "xtrixie" ]; then
+        INSTALL_LIST="${INSTALL_LIST} libncurses6"
+      fi
       until apt-get -y install dirmngr; do
         sleep 1
         echo "waiting"
