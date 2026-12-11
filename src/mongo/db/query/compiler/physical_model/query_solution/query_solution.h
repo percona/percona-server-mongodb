@@ -502,7 +502,22 @@ public:
         return ss;
     }
 
-    std::string summaryString() const;
+    /**
+     * Returns a one-line summary of the plan's leaves, e.g. "IXSCAN { a: 1 }, IXSCAN { b: 1 }" for
+     * the slow query log. Explain's 'planSummary' sets 'wrapInputs', which makes unions and
+     * intersections wrap their inputs, e.g. "OR(IXSCAN { a: 1 }, IXSCAN { b: 1 })".
+     */
+    std::string summaryString(bool wrapInputs = false) const;
+
+    /**
+     * Returns the lines of explain's 'planSummary'. A join plan is drawn as a tree of its optimized
+     * join prefix, with a line for each join and collection access, e.g.
+     *   HASH_JOIN [prod._id = productId]
+     *   +-- BUILD: COLLSCAN prod
+     *   +-- PROBE: IXSCAN orders { status: 1 }
+     * Other plans are summarized by summaryString() with 'wrapInputs' set.
+     */
+    std::vector<std::string> explainPlanSummary() const;
 
     [[MONGO_MOD_NEEDS_REPLACEMENT]] const QuerySolutionNode* root() const {
         return _root.get();

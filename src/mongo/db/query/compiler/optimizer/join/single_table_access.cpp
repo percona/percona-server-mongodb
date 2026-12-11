@@ -48,8 +48,9 @@ SamplingEstimatorMap makeSamplingEstimators(
         const auto& node = graph.getNode(i);
         const auto& nss = node.accessPath->nss();
         if (samplingEstimators.find(nss) == samplingEstimators.end()) {
-            cost_based_ranker::CardinalityType numRecords{static_cast<double>(
-                collections.lookupCollection(nss)->getRecordStore()->approximateNumRecords())};
+            const auto& collection = collections.lookupCollection(nss);
+            cost_based_ranker::CardinalityType numRecords{
+                static_cast<double>(collection->getRecordStore()->approximateNumRecords())};
 
             const auto& cq = node.accessPath;
             const auto& qkc = cq->getExpCtx()->getQueryKnobConfiguration();
@@ -59,7 +60,7 @@ SamplingEstimatorMap makeSamplingEstimators(
                     collections,
                     cq->nss(),
                     yieldPolicy,
-                    qkc.getInternalJoinPlanSamplingSize(),
+                    ce::calculateJoinSampleSize(qkc, collection),
                     qkc.getInternalJoinOptimizationSamplingCEMethod(),
                     qkc.getNumChunksForChunkBasedSampling(),
                     ce::CardinalityEstimate{numRecords,
@@ -67,8 +68,8 @@ SamplingEstimatorMap makeSamplingEstimators(
                     joinExpCtx,
                     SamplingSourceEnum::kPersistentSample);
 
-            // Generate a sample for the fields relevant to this join.
-            // TODO SERVER-112233: figure out based on join predicates which fields exactly we need.
+            // Sample whole documents. Projecting to the fields this join needs was measured as a
+            // net regression (see SERVER-112233).
             estimator->generateSample(ce::ProjectionParams{ce::NoProjection{}});
             ++metrics.numSamplingCalls;
             if (estimator->getSamplingMetadata().isPersisted) {
