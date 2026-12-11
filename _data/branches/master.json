@@ -5,15 +5,15 @@
   "upstream_ref": "mongodb/master",
   "is_up_to_date": false,
   "divergence": {
-    "commits_behind": 29,
+    "commits_behind": 48,
     "days_behind": 7,
-    "unmerged_oldest_age_days": 7.761770492326389,
-    "files_affected": 378,
-    "total_additions": 6957,
-    "total_deletions": 3294,
+    "unmerged_oldest_age_days": 7.945996105914351,
+    "files_affected": 466,
+    "total_additions": 9487,
+    "total_deletions": 5428,
     "date_range": {
       "first": "2026-12-03T19:16:04+00:00",
-      "last": "2026-12-04T11:53:15+00:00"
+      "last": "2026-12-04T17:14:48+00:00"
     }
   },
   "last_merged_commit": {
@@ -38,9 +38,199 @@
   },
   "gate": {
     "open": true,
-    "reason": "max_age (7.8d >= 2d)"
+    "reason": "max_age (7.9d >= 2d)"
   },
   "unmerged_commits": [
+    {
+      "sha": "5b9852fdd2d05274461429b727a046077fce7142",
+      "short_sha": "5b9852fdd2d",
+      "date": "2026-12-04T17:14:48+00:00",
+      "author": {
+        "name": "Sean Lyons",
+        "email": "sean.lyons@mongodb.com"
+      },
+      "summary": "SERVER-140990: Suffix ValidateCollection testcase names with the fixture being checked (#68442)"
+    },
+    {
+      "sha": "afd6c3fca53b27e8c52aae46ee9f04e68762aa58",
+      "short_sha": "afd6c3fca53",
+      "date": "2026-12-04T17:06:01+00:00",
+      "author": {
+        "name": "Ian Boros",
+        "email": "87138302+borosaurus@users.noreply.github.com"
+      },
+      "summary": "SERVER-139018 Support getField through makeObj rewrite on makeBson (#68109)"
+    },
+    {
+      "sha": "ceedf56f2a24cc377f0ed6eee7c2cdbb615884eb",
+      "short_sha": "ceedf56f2a2",
+      "date": "2026-12-04T16:14:33+00:00",
+      "author": {
+        "name": "Yuhong Zhang",
+        "email": "yuhong.zhang@mongodb.com"
+      },
+      "summary": "SERVER-140503 Add BSON encoding interface for PartitionedBucketId (#68158)"
+    },
+    {
+      "sha": "0916be9c144890e69a9162fdca87805f6906772b",
+      "short_sha": "0916be9c144",
+      "date": "2026-12-04T16:14:13+00:00",
+      "author": {
+        "name": "Aitor Esteve Alvarado",
+        "email": "aitor.esteve@mongodb.com"
+      },
+      "summary": "SERVER-137613 Fix chunk history holes in auth metadata clone (#66601)"
+    },
+    {
+      "sha": "b8dc48d207175a1dc1b3edb3d41e3bdb074922ba",
+      "short_sha": "b8dc48d2071",
+      "date": "2026-12-04T16:12:17+00:00",
+      "author": {
+        "name": "kmznam",
+        "email": "97981975+kmznam@users.noreply.github.com"
+      },
+      "summary": "SERVER-140107 Create minimal in-memory time-series metadata index allocation (#68319)"
+    },
+    {
+      "sha": "56bf80b9128c7ef16b189c64770f7674399a66b8",
+      "short_sha": "56bf80b9128",
+      "date": "2026-12-04T16:08:00+00:00",
+      "author": {
+        "name": "Max Verbinnen",
+        "email": "64088654+Max-Verbinnen@users.noreply.github.com"
+      },
+      "summary": "SERVER-140447 Show join node IDs in detailed join explain (#68025)"
+    },
+    {
+      "sha": "b392433a90b2a081dc239a7da5f4c9c23bff3cc9",
+      "short_sha": "b392433a90b",
+      "date": "2026-12-04T16:03:10+00:00",
+      "author": {
+        "name": "mongo-pr-bot[bot]",
+        "email": "230616009+mongo-pr-bot[bot]@users.noreply.github.com"
+      },
+      "summary": "SERVER-129061 Auto-generated SBOM files [master] (#68496)"
+    },
+    {
+      "sha": "ad78d79efdef287f1c5fbf1bd4afa438c953786b",
+      "short_sha": "ad78d79efde",
+      "date": "2026-12-04T15:50:00+00:00",
+      "author": {
+        "name": "Henri Nikku",
+        "email": "henri.nikku@mongodb.com"
+      },
+      "summary": "SERVER-140837: Use explicit batch size in clustered_collscan_multi_range_profiler.js (#68377)"
+    },
+    {
+      "sha": "e59464ec077e7e60fdb5d14b755a1ee605786306",
+      "short_sha": "e59464ec077",
+      "date": "2026-12-04T15:44:22+00:00",
+      "author": {
+        "name": "Max Verbinnen",
+        "email": "64088654+Max-Verbinnen@users.noreply.github.com"
+      },
+      "summary": "SERVER-139764 Add planSummary to explain rejectedPlans (#68267)"
+    },
+    {
+      "sha": "b3a14f2db381aef55d276125a532523c7d5ae407",
+      "short_sha": "b3a14f2db38",
+      "date": "2026-12-04T15:42:33+00:00",
+      "author": {
+        "name": "Brad Cater",
+        "email": "152920274+brad-cater-mongodb@users.noreply.github.com"
+      },
+      "summary": "SERVER-140143 Wrap the OplogCapMaintainerThread for better concurrency control (#67729)"
+    },
+    {
+      "sha": "6a2f9dd9ec09210729d3e71a8daae6f7e4d7ac09",
+      "short_sha": "6a2f9dd9ec0",
+      "date": "2026-12-04T15:40:13+00:00",
+      "author": {
+        "name": "mongodb-sage-bot[bot]",
+        "email": "247496174+mongodb-sage-bot[bot]@users.noreply.github.com"
+      },
+      "summary": "SERVER-138684: Check markers exist before distributing remainder (#66849)"
+    },
+    {
+      "sha": "b7f91b78fd123a9e27ba3870c6202b603189fb6d",
+      "short_sha": "b7f91b78fd1",
+      "date": "2026-12-04T15:25:08+00:00",
+      "author": {
+        "name": "Yujin Kang Park",
+        "email": "36410031+ykangpark@users.noreply.github.com"
+      },
+      "summary": "SERVER-140663 Fix ddl_stress_test_fuzz creating routing table gaps in MergeChunkDDL (#68370)"
+    },
+    {
+      "sha": "1b4950fd37ae7f8d241ca81a87a4736372726619",
+      "short_sha": "1b4950fd37a",
+      "date": "2026-12-04T15:21:42+00:00",
+      "author": {
+        "name": "Will Buerger",
+        "email": "59492746+wbuerger46@users.noreply.github.com"
+      },
+      "summary": "SERVER-139692 Port remaining mocked $search coverage to e2e and delete six search_mocked tests (#67743)"
+    },
+    {
+      "sha": "7825ab453876fe0bdd69d79a580982d00300af57",
+      "short_sha": "7825ab45387",
+      "date": "2026-12-04T14:58:35+00:00",
+      "author": {
+        "name": "lmestres",
+        "email": "90823901+lmestres@users.noreply.github.com"
+      },
+      "summary": "SERVER-139257 Extract concurrency limited queue into its own class (#67666)"
+    },
+    {
+      "sha": "8fd3a2c49066f90a6e99f3855433377d1bf9b824",
+      "short_sha": "8fd3a2c4906",
+      "date": "2026-12-04T14:52:11+00:00",
+      "author": {
+        "name": "Max Verbinnen",
+        "email": "64088654+Max-Verbinnen@users.noreply.github.com"
+      },
+      "summary": "SERVER-138708 Rework join optimizer rejectedPlans in explain (#68023)"
+    },
+    {
+      "sha": "cec2e6fb1729a3aeb04709ea4af18b90374a9a64",
+      "short_sha": "cec2e6fb172",
+      "date": "2026-12-04T14:42:00+00:00",
+      "author": {
+        "name": "Cedric Sirianni",
+        "email": "cedric.sirianni@mongodb.com"
+      },
+      "summary": "SERVER-138877 Instrument SizeCountCheckpointValidator::_intervals (#68348)"
+    },
+    {
+      "sha": "93d0a9de1444c3efde57565e9a153f5f62bad101",
+      "short_sha": "93d0a9de144",
+      "date": "2026-12-04T14:17:47+00:00",
+      "author": {
+        "name": "Nick Zolnierz",
+        "email": "nicholas.zolnierz@mongodb.com"
+      },
+      "summary": "SERVER-139209 Do not build parallel plan if singleBatch is true (#67859)"
+    },
+    {
+      "sha": "43152994bb54bd4587f7a4e1cdd5d84cc4e38e2d",
+      "short_sha": "43152994bb5",
+      "date": "2026-12-04T14:09:56+00:00",
+      "author": {
+        "name": "Anja Kalaba",
+        "email": "anja.kalaba@mongodb.com"
+      },
+      "summary": "SERVER-140566 [DSC] Make restartServerReplication reliably end the replication stall (#68180)"
+    },
+    {
+      "sha": "375a049833febc928dcfe6ca7ddfdf8e26bbc3e8",
+      "short_sha": "375a049833f",
+      "date": "2026-12-04T14:08:16+00:00",
+      "author": {
+        "name": "Anja Kalaba",
+        "email": "anja.kalaba@mongodb.com"
+      },
+      "summary": "SERVER-140569 [DSC] Wait for replication before secondary majority read in txn_two_phase_commit_coordinator_shutdown_and_restart.js (#68178)"
+    },
     {
       "sha": "760f680433b7d9d00725f6fd6fb9e1faedd923bd",
       "short_sha": "760f680433b",
@@ -381,7 +571,7 @@
     }
   ],
   "repo_url": "https://github.com/percona/percona-server-mongodb",
-  "generated_at": "2026-12-11 13:32:46",
+  "generated_at": "2026-12-11 17:57:51",
   "branch_name": "master",
   "display_name": "master"
 }
