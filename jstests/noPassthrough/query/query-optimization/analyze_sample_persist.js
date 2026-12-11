@@ -1,5 +1,6 @@
 /**
- * Tests that the analyze command with mode: "sample" persists a sample with the right attributes
+ * Tests that the analyze command with statType: "sample" persists a sample with the right
+ * attributes.
  *
  * @tags: [
  *   # Requires featureFlagPersistentStats for persisted samples.
@@ -47,8 +48,8 @@ function insertDocs(n) {
 }
 
 // Returns how many persisted samples hit no write conflict and how many hit at least one.
-function getWriteConflictCounts() {
-    const [noConflicts, ...someConflicts] = getAnalyzeMetrics(db).histograms.writeConflicts;
+function getWriteConflictCounts(histogramName = "writeConflicts") {
+    const [noConflicts, ...someConflicts] = getAnalyzeMetrics(db).histograms[histogramName];
     return {
         none: Number(noConflicts.count),
         some: someConflicts.reduce((sum, bucket) => sum + Number(bucket.count), 0),
@@ -142,7 +143,7 @@ insertDocs(20);
 cleanup();
 insertDocs(20);
 {
-    const analyzeCmd = {analyze: collName, mode: "sample"};
+    const analyzeCmd = {analyze: collName, statType: "sample"};
     const expectedSample = {
         sampledCollName: collName,
         samplingMethod: "random",
@@ -202,7 +203,7 @@ insertDocs(20);
 cleanup();
 insertDocs(20);
 {
-    const analyzeCmd = {analyze: collName, mode: "sample"};
+    const analyzeCmd = {analyze: collName, statType: "sample"};
     const writeConflictsBefore = getWriteConflictCounts();
 
     const fp = configureFailPoint(conn, "hangAfterFindingMaxPersistentSampleGenId");
@@ -252,6 +253,217 @@ insertDocs(20);
     );
 }
 
+// Two concurrent analyze commands find the same previous generation: the one that deletes it last
+// skips the pages that the other one already deleted.
+cleanup();
+insertDocs(20);
+{
+    const analyzeCmd = {analyze: collName, mode: "sample"};
+    assert.commandWorked(PersistentSamplesUtils.runAnalyzeSampleWithKnobs(db, collName));
+    const writeConflictsBefore = getWriteConflictCounts();
+    const deleteWriteConflictsBefore = getWriteConflictCounts("deleteWriteConflicts");
+
+    const startAnalyze = () =>
+        startParallelShell(
+            funWithArgs(
+                (dbName, cmd) => {
+                    assert.commandWorked(db.getSiblingDB(dbName).runCommand(cmd));
+                },
+                db.getName(),
+                analyzeCmd,
+            ),
+            conn.port,
+        );
+
+    const hangBeforeDeleting = configureFailPoint(
+        conn,
+        "hangBeforeDeletingPreviousPersistentSampleGenerations",
+    );
+    const awaitFirstAnalyze = startAnalyze();
+    hangBeforeDeleting.wait();
+
+    const hangAfterFindingMaxGenId = configureFailPoint(
+        conn,
+        "hangAfterFindingMaxPersistentSampleGenId",
+    );
+    const awaitSecondAnalyze = startAnalyze();
+    hangAfterFindingMaxGenId.wait();
+
+    hangBeforeDeleting.off();
+    awaitFirstAnalyze();
+    hangAfterFindingMaxGenId.off();
+    awaitSecondAnalyze();
+
+    PersistentSamplesUtils.validatePersistentSample(db, {
+        sampledCollName: collName,
+        samplingMethod: "random",
+        requestedSampleSize: defaultPersistedSampleSize,
+        actualSampleSize: 20,
+        expectedSchemaVersion: expectedSchemaVersion,
+        expectedFields: sourceDocFields,
+        expectedGenId: PersistentSamplesUtils.kFirstPersistentSampleGenId + 2,
+    });
+    assert.docEq(
+        {none: writeConflictsBefore.none + 2, some: writeConflictsBefore.some},
+        getWriteConflictCounts(),
+        "neither analyze should have hit a write conflict writing its generation",
+    );
+    assert.docEq(
+        {none: deleteWriteConflictsBefore.none + 2, some: deleteWriteConflictsBefore.some},
+        getWriteConflictCounts("deleteWriteConflicts"),
+        "neither analyze should have hit a write conflict deleting the previous generations",
+    );
+}
+
+// Two concurrent analyze commands find the same previous generation, and one deletes a page after
+// the other has read it but before the other deletes it: the other skips that page instead of
+// persisting its whole sample again.
+cleanup();
+insertDocs(20);
+{
+    const analyzeCmd = {analyze: collName, mode: "sample"};
+    assert.commandWorked(PersistentSamplesUtils.runAnalyzeSampleWithKnobs(db, collName));
+    const writeConflictsBefore = getWriteConflictCounts();
+    const deleteWriteConflictsBefore = getWriteConflictCounts("deleteWriteConflicts");
+
+    const hangAfterFindingPageToDelete = configureFailPoint(
+        conn,
+        "hangAfterFindingPersistentSamplePageToDelete",
+        {genId: PersistentSamplesUtils.kFirstPersistentSampleGenId + 1},
+    );
+    const awaitFirstAnalyze = startParallelShell(
+        funWithArgs(
+            (dbName, cmd) => {
+                assert.commandWorked(db.getSiblingDB(dbName).runCommand(cmd));
+            },
+            db.getName(),
+            analyzeCmd,
+        ),
+        conn.port,
+    );
+    hangAfterFindingPageToDelete.wait();
+
+    assert.commandWorked(db.runCommand(analyzeCmd));
+
+    hangAfterFindingPageToDelete.off();
+    awaitFirstAnalyze();
+
+    PersistentSamplesUtils.validatePersistentSample(db, {
+        sampledCollName: collName,
+        samplingMethod: "random",
+        requestedSampleSize: defaultPersistedSampleSize,
+        actualSampleSize: 20,
+        expectedSchemaVersion: expectedSchemaVersion,
+        expectedFields: sourceDocFields,
+        expectedGenId: PersistentSamplesUtils.kFirstPersistentSampleGenId + 2,
+    });
+    assert.docEq(
+        {none: writeConflictsBefore.none + 2, some: writeConflictsBefore.some},
+        getWriteConflictCounts(),
+        "neither analyze should have hit a write conflict writing its generation",
+    );
+    assert.docEq(
+        {none: deleteWriteConflictsBefore.none + 1, some: deleteWriteConflictsBefore.some + 1},
+        getWriteConflictCounts("deleteWriteConflicts"),
+        "only the analyze whose delete lost the race should have hit a write conflict deleting",
+    );
+}
+
+// Two concurrent analyze commands persist a multi-page sample, and one writes its whole generation
+// after the other has written only its first page: both succeed, the overtaken generation is left
+// without its first page, and the next analyze deletes it.
+cleanup();
+{
+    const kNumDocs = 20;
+    const kDocSize = 1024 * 1024;
+    assert.commandWorked(
+        coll.insertMany(
+            Array.from({length: kNumDocs}, (_, i) =>
+                PersistentSamplesUtils.makeDocOfSize(kDocSize, i),
+            ),
+        ),
+    );
+    const analyzeCmd = {analyze: collName, mode: "sample"};
+    assert.commandWorked(db.runCommand(analyzeCmd));
+
+    const uuid = PersistentSamplesUtils.getCollUUID(db, collName);
+    const sampleFilter = PersistentSamplesUtils.getSampleLookupFilter(uuid, expectedSchemaVersion);
+    const sampleIds = () =>
+        samplesColl
+            .find(sampleFilter, {_id: 1})
+            .toArray()
+            .map((page) => page._id);
+    const numPages = sampleIds().length;
+    assert.gte(numPages, 2, "expected the sample to span multiple pages", {numPages});
+    const pageIds = (genId, firstPageNo) =>
+        Array.from({length: numPages - firstPageNo}, (_, i) =>
+            PersistentSamplesUtils.getExpectedId(
+                uuid,
+                expectedSchemaVersion,
+                firstPageNo + i,
+                genId,
+            ),
+        );
+
+    const writeConflictsBefore = getWriteConflictCounts();
+    const deleteWriteConflictsBefore = getWriteConflictCounts("deleteWriteConflicts");
+
+    const hangAfterInsertingPage = configureFailPoint(
+        conn,
+        "hangAfterInsertingPersistentSamplePage",
+        {
+            genId: PersistentSamplesUtils.kFirstPersistentSampleGenId + 1,
+        },
+    );
+    const awaitFirstAnalyze = startParallelShell(
+        funWithArgs(
+            (dbName, cmd) => {
+                assert.commandWorked(db.getSiblingDB(dbName).runCommand(cmd));
+            },
+            db.getName(),
+            analyzeCmd,
+        ),
+        conn.port,
+    );
+    hangAfterInsertingPage.wait();
+
+    assert.commandWorked(db.runCommand(analyzeCmd));
+
+    hangAfterInsertingPage.off();
+    awaitFirstAnalyze();
+
+    assert.sameMembers(
+        sampleIds(),
+        [
+            ...pageIds(PersistentSamplesUtils.kFirstPersistentSampleGenId + 2, /*firstPageNo=*/ 0),
+            ...pageIds(PersistentSamplesUtils.kFirstPersistentSampleGenId + 1, /*firstPageNo=*/ 1),
+        ],
+        "the last generation written should be complete and the overtaken one missing its first page",
+    );
+
+    assert.commandWorked(db.runCommand(analyzeCmd));
+    PersistentSamplesUtils.validatePersistentSample(db, {
+        sampledCollName: collName,
+        samplingMethod: "random",
+        requestedSampleSize: defaultPersistedSampleSize,
+        actualSampleSize: kNumDocs,
+        expectedSchemaVersion: expectedSchemaVersion,
+        expectedFields: ["pad"],
+        expectedNumPages: numPages,
+        expectedGenId: PersistentSamplesUtils.kFirstPersistentSampleGenId + 3,
+    });
+    assert.docEq(
+        {none: writeConflictsBefore.none + 3, some: writeConflictsBefore.some},
+        getWriteConflictCounts(),
+        "no analyze should have hit a write conflict writing its generation",
+    );
+    assert.docEq(
+        {none: deleteWriteConflictsBefore.none + 3, some: deleteWriteConflictsBefore.some},
+        getWriteConflictCounts("deleteWriteConflicts"),
+        "no analyze should have hit a write conflict deleting the previous generations",
+    );
+}
+
 // Analyze fails if the source collection is dropped and recreated before the sample is generated.
 cleanup();
 insertDocs(20);
@@ -261,7 +473,7 @@ insertDocs(20);
         funWithArgs(
             (dbName, collName) => {
                 assert.commandFailedWithCode(
-                    db.getSiblingDB(dbName).runCommand({analyze: collName, mode: "sample"}),
+                    db.getSiblingDB(dbName).runCommand({analyze: collName, statType: "sample"}),
                     ErrorCodes.CollectionUUIDMismatch,
                 );
             },
@@ -290,7 +502,7 @@ insertDocs(20);
         funWithArgs(
             (dbName, collName) => {
                 assert.commandFailedWithCode(
-                    db.getSiblingDB(dbName).runCommand({analyze: collName, mode: "sample"}),
+                    db.getSiblingDB(dbName).runCommand({analyze: collName, statType: "sample"}),
                     ErrorCodes.CollectionUUIDMismatch,
                 );
             },
@@ -326,10 +538,11 @@ assert.commandWorked(db.createCollection(collName));
     });
 }
 
-// Non-existent collection: analyze with sample mode fails with a "collection not found" uassert
+// Non-existent collection: analyze with statType: "sample" fails with a "collection not found"
+// uassert
 cleanup();
 assert.commandFailedWithCode(
-    db.runCommand({analyze: "no_such_coll", mode: "sample"}),
+    db.runCommand({analyze: "no_such_coll", statType: "sample"}),
     13786900,
     "analyze on a non-existent collection should fail with 13786900",
 );
@@ -438,35 +651,35 @@ for (const enableJoinOptimization of [true, false]) {
     }
 }
 
-// Invalid mode values/types fail to parse.
+// Invalid statType values/types fail to parse.
 cleanup();
 insertDocs(20);
 {
-    // Unknown enum string for mode.
+    // Unknown enum string for statType.
     assert.commandFailedWithCode(
-        db.runCommand({analyze: collName, mode: "bogus"}),
+        db.runCommand({analyze: collName, statType: "bogus"}),
         ErrorCodes.BadValue,
-        "unknown mode should fail to parse",
+        "unknown statType should fail to parse",
     );
-    // Wrong BSON type for mode (expects a string).
+    // Wrong BSON type for statType (expects a string).
     assert.commandFailedWithCode(
-        db.runCommand({analyze: collName, mode: 1}),
+        db.runCommand({analyze: collName, statType: 1}),
         ErrorCodes.TypeMismatch,
-        "non-string mode should fail to parse",
+        "non-string statType should fail to parse",
     );
 }
 
 // =============================================================================
-// sampleSize parameter is rejected in sample mode
+// sampleSize parameter is rejected with statType: "sample"
 // =============================================================================
 
 cleanup();
 insertDocs(20);
 {
     assert.commandFailedWithCode(
-        db.runCommand({analyze: collName, mode: "sample", sampleSize: 10}),
+        db.runCommand({analyze: collName, statType: "sample", sampleSize: 10}),
         ErrorCodes.InvalidOptions,
-        'analyze with mode: "sample" and sampleSize should fail with InvalidOptions',
+        'analyze with statType: "sample" and sampleSize should fail with InvalidOptions',
     );
     assert.eq(
         0,
@@ -486,7 +699,7 @@ const tsCollName = jsTestName() + "_ts";
 db[tsCollName].drop();
 assert.commandWorked(db.createCollection(tsCollName, {timeseries: {timeField: "timestamp"}}));
 assert.commandFailedWithCode(
-    db.runCommand({analyze: tsCollName, mode: "sample"}),
+    db.runCommand({analyze: tsCollName, statType: "sample"}),
     ErrorCodes.IllegalOperation,
     "analyze on a timeseries collection should fail with IllegalOperation",
 );
@@ -578,7 +791,8 @@ MongoRunner.stopMongod(conn);
 // featureFlagPersistentStats disabled
 // =============================================================================
 
-// When the feature flag is disabled, analyze with sample mode fails with CommandNotSupported.
+// When the feature flag is disabled, analyze with statType: "sample" fails with
+// CommandNotSupported.
 // Skip in environments where the flag is force-enabled for all mongods (e.g. all-feature-flags
 // suites, or suites passing --additionalFeatureFlags=featureFlagPersistentStats):
 // MongoRunner.runMongod() inherits such settings from TestData.setParameters, so the flag cannot
@@ -590,7 +804,7 @@ const db2 = conn2.getDB(jsTestName());
 if (!FeatureFlagUtil.isEnabled(db2, "PersistentStats")) {
     assert.commandWorked(db2[collName].insert({a: 1}));
     assert.commandFailedWithCode(
-        db2.runCommand({analyze: collName, mode: "sample"}),
+        db2.runCommand({analyze: collName, statType: "sample"}),
         ErrorCodes.CommandNotSupported,
     );
 }

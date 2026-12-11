@@ -23,15 +23,14 @@ namespace mongo {
 namespace sbe {
 using namespace std::literals::string_view_literals;
 
-CompactHashAggStage::CompactHashAggStage(
-    std::unique_ptr<PlanStage> input,
-    value::SlotVector gbs,
-    value::SlotVector gbsOut,
-    std::vector<std::unique_ptr<CompactHashAggAccumulator>> accumulators,
-    boost::optional<value::SlotId> collatorSlot,
-    PlanYieldPolicySBE* yieldPolicy,
-    PlanNodeId planNodeId,
-    bool participateInTrialRunTracking)
+CompactHashAggStage::CompactHashAggStage(std::unique_ptr<PlanStage> input,
+                                         value::SlotVector gbs,
+                                         value::SlotVector gbsOut,
+                                         std::vector<std::unique_ptr<AggAccumulator>> accumulators,
+                                         boost::optional<value::SlotId> collatorSlot,
+                                         PlanYieldPolicySBE* yieldPolicy,
+                                         PlanNodeId planNodeId,
+                                         bool participateInTrialRunTracking)
     : HashAggBaseStage("compact_group"sv,
                        yieldPolicy,
                        planNodeId,
@@ -51,7 +50,7 @@ CompactHashAggStage::CompactHashAggStage(
 }
 
 std::unique_ptr<PlanStage> CompactHashAggStage::clone() const {
-    std::vector<std::unique_ptr<CompactHashAggAccumulator>> accumulators;
+    std::vector<std::unique_ptr<AggAccumulator>> accumulators;
     for (const auto& accumulator : _accumulators) {
         accumulators.push_back(accumulator->clone());
     }
@@ -165,7 +164,7 @@ void CompactHashAggStage::open(bool reOpen) {
         }
 
         for (const auto& accumulator : _accumulators) {
-            accumulator->accumulate(*_bytecode, _htIt->second);
+            accumulator->accumulate(*_bytecode, _htIt->second, _opCtx);
         }
 
         // If the group-by key is empty we will only ever aggregate into a single row so no

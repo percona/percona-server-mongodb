@@ -1,7 +1,7 @@
 // Copyright (c) MongoDB, Inc.
 // SPDX-License-Identifier: SSPL-1.0
 
-#include "mongo/db/exec/sbe/stages/compact_hash_agg_accumulator.h"
+#include "mongo/db/exec/sbe/stages/agg_accumulator.h"
 
 #include "mongo/db/exec/sbe/size_estimator.h"
 
@@ -25,8 +25,7 @@ value::TagValueView countResult(uint64_t count) {
 
 }  // namespace
 
-CompactStateLayout buildLayout(
-    const std::vector<std::unique_ptr<CompactHashAggAccumulator>>& accumulators) {
+CompactStateLayout buildLayout(const std::vector<std::unique_ptr<AggAccumulator>>& accumulators) {
     CompactStateLayout layout;
     for (auto&& accumulator : accumulators) {
         accumulator->addState(layout);
@@ -34,21 +33,22 @@ CompactStateLayout buildLayout(
     return layout;
 }
 
-void CompactHashAggAccumulator::prepare(CompileCtx& ctx) {
+void AggAccumulator::prepare(CompileCtx& ctx) {
     if (_inputExpr) {
         _inputCode = _inputExpr->compile(ctx);
     }
 }
 
-value::TagValueMaybeOwned CompactHashAggAccumulator::runInput(vm::ByteCode& bytecode) const {
-    return bytecode.run(_inputCode.get());
+value::TagValueMaybeOwned AggAccumulator::runInput(vm::ByteCode& bytecode,
+                                                   Interruptible* interruptible) const {
+    return bytecode.run(_inputCode.get(), interruptible);
 }
 
-size_t CompactHashAggAccumulator::estimateSizeWithInput(size_t objectSize) const {
+size_t AggAccumulator::estimateSizeWithInput(size_t objectSize) const {
     return objectSize + size_estimator::estimate(_inputExpr);
 }
 
-std::vector<DebugPrinter::Block> CompactHashAggAccumulator::debugPrint() const {
+std::vector<DebugPrinter::Block> AggAccumulator::debugPrint() const {
     std::vector<DebugPrinter::Block> blocks;
     DebugPrinter::addKeyword(blocks, getDebugName());
     blocks.emplace_back("`(`");
@@ -60,8 +60,9 @@ std::vector<DebugPrinter::Block> CompactHashAggAccumulator::debugPrint() const {
 }
 
 void CompactSumHashAggAccumulatorBase::accumulateState(vm::ByteCode& bytecode,
-                                                       value::DoubleDoubleSumState& state) const {
-    auto input = runInput(bytecode);
+                                                       value::DoubleDoubleSumState& state,
+                                                       Interruptible* interruptible) const {
+    auto input = runInput(bytecode, interruptible);
     state.add(input.tag(), input.value());
 }
 
@@ -91,8 +92,9 @@ value::TagValueMaybeOwned CompactCountHashAggAccumulatorPartial::finalizeState(
 }
 
 void CompactPushHashAggAccumulator::accumulateState(vm::ByteCode& bytecode,
-                                                    CompactPushState& state) const {
-    auto input = runInput(bytecode);
+                                                    CompactPushState& state,
+                                                    Interruptible* interruptible) const {
+    auto input = runInput(bytecode, interruptible);
     vm::ByteCode::addToArrayCapped(state.values, state.valuesSize, std::move(input), _sizeCap);
 }
 

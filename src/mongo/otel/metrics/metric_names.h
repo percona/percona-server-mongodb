@@ -700,18 +700,18 @@ public:
     static constexpr MetricName kReplicatedFastCountTailerWatermarksSeen = MetricNameMaker::make(
         "mongodb.serverStatus.metrics.replicatedFastCount.tailer.watermarksSeen");
     static constexpr MetricName kReplicatedFastCountWatermarksRecorded = MetricNameMaker::make(
-        "mongodb.serverStatus.metrics.replicatedFastCount.watermarksRecorded");
-    static constexpr MetricName kReplicatedFastCountWatermarksEvicted =
-        MetricNameMaker::make("mongodb.serverStatus.metrics.replicatedFastCount.watermarksEvicted");
+        "mongodb.serverStatus.metrics.replicatedFastCount.validation.watermarksRecorded");
+    static constexpr MetricName kReplicatedFastCountWatermarksEvicted = MetricNameMaker::make(
+        "mongodb.serverStatus.metrics.replicatedFastCount.validation.watermarksEvicted");
     static constexpr MetricName kReplicatedFastCountCheckpointsSkipped = MetricNameMaker::make(
-        "mongodb.serverStatus.metrics.replicatedFastCount.checkpointsSkipped");
+        "mongodb.serverStatus.metrics.replicatedFastCount.validation.checkpointsSkipped");
     static constexpr MetricName kReplicatedFastCountWatermarkAwaitTimeMsTotal =
         MetricNameMaker::make(
             "mongodb.serverStatus.metrics.replicatedFastCount.flush.watermarkAwaitTime.total");
     static constexpr MetricName kReplicatedFastCountValidatorCallCount = MetricNameMaker::make(
-        "mongodb.serverStatus.metrics.replicatedFastCount.validator.callCount");
+        "mongodb.serverStatus.metrics.replicatedFastCount.validation.callCount");
     static constexpr MetricName kReplicatedFastCountValidatorTimeMsTotal = MetricNameMaker::make(
-        "mongodb.serverStatus.metrics.replicatedFastCount.validator.validationTime.total");
+        "mongodb.serverStatus.metrics.replicatedFastCount.validation.validationTime.total");
 
     static constexpr MetricName kInternodeConsistencyHashMismatchInsert = MetricNameMaker::make(
         "mongodb.serverStatus.metrics.repl.internodeConsistency.hashMismatch.insert");
@@ -896,6 +896,10 @@ public:
         "mongodb.serverStatus.metrics.repl.pipelinedApply.advancerMultikeyMicros");
     static constexpr MetricName kPipelinedApplyBatchPublishMicros = MetricNameMaker::make(
         "mongodb.serverStatus.metrics.repl.pipelinedApply.batchPublishMicros");
+    static constexpr MetricName kPipelinedApplyOpsReceived =
+        MetricNameMaker::make("mongodb.serverStatus.metrics.repl.pipelinedApply.opsReceived");
+    static constexpr MetricName kPipelinedApplyReceivedBytesApplied = MetricNameMaker::make(
+        "mongodb.serverStatus.metrics.repl.pipelinedApply.receivedBytesApplied");
 
 
     // DB Integration & Observability Team Metrics

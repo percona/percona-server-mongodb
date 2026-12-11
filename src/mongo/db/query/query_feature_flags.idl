@@ -9,7 +9,7 @@ feature_flags:
     featureFlagSbeArraySetExpressions:
         description: "Use array-result SBE set expression builtins instead of ArraySet results."
         cpp_varname: gFeatureFlagSbeArraySetExpressions
-        default: false
+        default: true
         fcv_gated: false
 
     featureFlagBatchedIndexScanFetch:
@@ -60,7 +60,7 @@ feature_flags:
         cpp_varname: gFeatureFlagSbeStreamingGroup
         default: false
         fcv_gated: false
-        incremental_rollout_phase: in_development
+        incremental_rollout_phase: rollout
 
     featureFlagSbeCompactHashAgg:
         description: "Feature flag to enable compact hash $group in SBE."

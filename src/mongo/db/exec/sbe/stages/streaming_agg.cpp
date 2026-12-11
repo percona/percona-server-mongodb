@@ -14,15 +14,14 @@
 namespace mongo::sbe {
 using namespace std::literals::string_view_literals;
 
-StreamingAggStage::StreamingAggStage(
-    std::unique_ptr<PlanStage> input,
-    value::SlotVector keySlots,
-    value::SlotVector keyOutSlots,
-    value::SlotVector clusterKeySlots,
-    boost::optional<value::SlotId> collatorSlot,
-    std::vector<std::unique_ptr<CompactHashAggAccumulator>> accumulators,
-    PlanNodeId planNodeId,
-    bool participateInTrialRunTracking)
+StreamingAggStage::StreamingAggStage(std::unique_ptr<PlanStage> input,
+                                     value::SlotVector keySlots,
+                                     value::SlotVector keyOutSlots,
+                                     value::SlotVector clusterKeySlots,
+                                     boost::optional<value::SlotId> collatorSlot,
+                                     std::vector<std::unique_ptr<AggAccumulator>> accumulators,
+                                     PlanNodeId planNodeId,
+                                     bool participateInTrialRunTracking)
     : PlanStage("streaming_group"sv,
                 /*yieldPolicy=*/nullptr,
                 planNodeId,
@@ -53,7 +52,7 @@ StreamingAggStage::StreamingAggStage(
 }
 
 std::unique_ptr<PlanStage> StreamingAggStage::clone() const {
-    std::vector<std::unique_ptr<CompactHashAggAccumulator>> accumulators;
+    std::vector<std::unique_ptr<AggAccumulator>> accumulators;
     accumulators.reserve(_accumulatorList.size());
     for (const auto& accumulator : _accumulatorList) {
         accumulators.emplace_back(accumulator->clone());
@@ -240,7 +239,7 @@ bool StreamingAggStage::prepareGroup() {
 void StreamingAggStage::accumulate() {
     tassert(13625708, "Current group must reference an allocated value", _curGroup < _groups.end());
     for (const auto& accumulator : _accumulatorList) {
-        accumulator->accumulate(*_bytecode, _curGroup->second);
+        accumulator->accumulate(*_bytecode, _curGroup->second, _opCtx);
     }
 }
 

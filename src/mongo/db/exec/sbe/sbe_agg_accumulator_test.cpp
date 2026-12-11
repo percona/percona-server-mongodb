@@ -3,10 +3,13 @@
 
 #include "mongo/bson/bsonobjbuilder.h"
 #include "mongo/db/exec/sbe/expressions/compile_ctx.h"
+#include "mongo/db/exec/sbe/expressions/expression.h"
 #include "mongo/db/exec/sbe/expressions/runtime_environment.h"
+#include "mongo/db/exec/sbe/expressions/sbe_fn_names.h"
+#include "mongo/db/exec/sbe/expressions/sbe_test_interruptible.h"
 #include "mongo/db/exec/sbe/sbe_plan_stage_test.h"
 #include "mongo/db/exec/sbe/size_estimator.h"
-#include "mongo/db/exec/sbe/stages/compact_hash_agg_accumulator.h"
+#include "mongo/db/exec/sbe/stages/agg_accumulator.h"
 #include "mongo/db/exec/sbe/stages/compact_hash_agg_state.h"
 #include "mongo/db/exec/sbe/values/bson.h"
 #include "mongo/db/exec/sbe/values/value_size.h"
@@ -131,7 +134,7 @@ BSONObj toBson(TagValueView view) {
     return builder.obj();
 }
 
-class CompactHashAggAccumulatorTest : public unittest::Test {
+class AggAccumulatorTest : public unittest::Test {
 protected:
     TagValueOwned vmSum(const Sequence& inputs, bool partial) {
         auto state = TagValueOwned::fromRaw(vm::ByteCode::genericInitializeDoubleDoubleSumState());
@@ -190,14 +193,14 @@ protected:
         return run(accumulator, inputs);
     }
 
-    static CompactStateLayout layoutOf(CompactHashAggAccumulator& accumulator) {
+    static CompactStateLayout layoutOf(AggAccumulator& accumulator) {
         CompactStateLayout layout;
         accumulator.addState(layout);
         return layout;
     }
 
     template <class Body>
-    auto withState(CompactHashAggAccumulator& accumulator, Body body) {
+    auto withState(AggAccumulator& accumulator, Body body) {
         accumulator.prepare(_ctx);
         auto layout = layoutOf(accumulator);
         CompactStateTable table{std::move(layout)};
@@ -208,13 +211,11 @@ protected:
         return table.findOrInsert(value::MaterializedRow{})->second;
     }
 
-    void accumulate(const CompactHashAggAccumulator& accumulator,
-                    std::byte* buffer,
-                    const Sequence& inputs) {
+    void accumulate(const AggAccumulator& accumulator, std::byte* buffer, const Sequence& inputs) {
         vm::ByteCode bytecode;
         for (const auto& input : inputs) {
             _ctx.getRuntimeEnvAccessor(_inSlot)->reset(input.view());
-            accumulator.accumulate(bytecode, buffer);
+            accumulator.accumulate(bytecode, buffer, Interruptible::notInterruptible());
         }
     }
 
@@ -232,8 +233,8 @@ protected:
         vm::ByteCode bytecode;
         for (const auto& input : inputs) {
             _ctx.getRuntimeEnvAccessor(_inSlot)->reset(input.view());
-            first.accumulate(bytecode, buffer);
-            second.accumulate(bytecode, buffer);
+            first.accumulate(bytecode, buffer, Interruptible::notInterruptible());
+            second.accumulate(bytecode, buffer, Interruptible::notInterruptible());
         }
         value::OwnedValueAccessor firstResult;
         value::OwnedValueAccessor secondResult;
@@ -244,7 +245,7 @@ protected:
 
     static constexpr int32_t kNoCap = std::numeric_limits<int32_t>::max();
 
-    TagValueOwned run(CompactHashAggAccumulator& accumulator, const Sequence& inputs) {
+    TagValueOwned run(AggAccumulator& accumulator, const Sequence& inputs) {
         return withState(accumulator, [&](std::byte* buffer) {
             accumulate(accumulator, buffer, inputs);
             value::OwnedValueAccessor result;
@@ -261,7 +262,7 @@ private:
     CompileCtx _ctx{std::move(_env)};
 };
 
-TEST_F(CompactHashAggAccumulatorTest, Sum) {
+TEST_F(AggAccumulatorTest, Sum) {
     auto sum = sumAccumulator<CompactSumHashAggAccumulatorTerminal>();
     ASSERT_TRUE(layoutOf(sum).triviallyDestructible());
     ASSERT_BSONOBJ_EQ(BSON("" << 0), toBson(compactSum({}, false).view()));
@@ -281,14 +282,14 @@ TEST_F(CompactHashAggAccumulatorTest, Sum) {
     ASSERT_BSONOBJ_EQ(BSON("" << Decimal128("3.5")), toBson(compactSum(withDecimal, false).view()));
 }
 
-TEST_F(CompactHashAggAccumulatorTest, SumEstimateSizeCountsTheConcreteAccumulator) {
+TEST_F(AggAccumulatorTest, SumEstimateSizeCountsTheConcreteAccumulator) {
     auto terminal = sumAccumulator<CompactSumHashAggAccumulatorTerminal>();
     ASSERT_EQ(sizeof(CompactSumHashAggAccumulatorTerminal) + inputSize(), terminal.estimateSize());
     auto partial = sumAccumulator<CompactSumHashAggAccumulatorPartial>();
     ASSERT_EQ(sizeof(CompactSumHashAggAccumulatorPartial) + inputSize(), partial.estimateSize());
 }
 
-TEST_F(CompactHashAggAccumulatorTest, AccumulatorsSharingABufferKeepSeparateStates) {
+TEST_F(AggAccumulatorTest, AccumulatorsSharingABufferKeepSeparateStates) {
     auto [inputSum, constantSum] =
         sumInputsAndConstantInOneBuffer(sequence({TagValueView::numberInt32(1),
                                                   TagValueView::numberInt32(2),
@@ -298,7 +299,7 @@ TEST_F(CompactHashAggAccumulatorTest, AccumulatorsSharingABufferKeepSeparateStat
     ASSERT_BSONOBJ_EQ(BSON("" << 30), toBson(constantSum.view()));
 }
 
-TEST_F(CompactHashAggAccumulatorTest, PartialSum) {
+TEST_F(AggAccumulatorTest, PartialSum) {
     ASSERT_BSONOBJ_EQ(BSON("" << BSON_ARRAY(16 << 0.0 << 0.0)),
                       toBson(compactSum({}, true).view()));
     ASSERT_BSONOBJ_EQ(
@@ -312,7 +313,7 @@ TEST_F(CompactHashAggAccumulatorTest, PartialSum) {
                       toBson(compactSum(withDecimal, true).view()));
 }
 
-TEST_F(CompactHashAggAccumulatorTest, SumMatchesVm) {
+TEST_F(AggAccumulatorTest, SumMatchesVm) {
     for (const auto& inputs : sequences()) {
         for (bool partial : {false, true}) {
             auto expected = vmSum(inputs, partial);
@@ -323,7 +324,32 @@ TEST_F(CompactHashAggAccumulatorTest, SumMatchesVm) {
     }
 }
 
-TEST_F(CompactHashAggAccumulatorTest, Count) {
+TEST_F(AggAccumulatorTest, SumInputCanBeInterrupted) {
+    auto values = TagValueOwned::fromRaw(value::makeNewArray());
+    auto* array = value::getArrayViewChecked(values);
+    for (int i = 0; i < 2048; ++i) {
+        array->push_back(TagValueOwned::numberInt32(0));
+    }
+    auto arrayExpr = makeE<EConstant>(values.tag(), values.value());
+    values.releaseToRaw();
+    auto isMember =
+        makeE<EFunction>(EFn::kIsMember, makeEs(makeInt32Constant(1), std::move(arrayExpr)));
+    CompactSumHashAggAccumulatorTerminal sum{
+        0, makeE<EIf>(std::move(isMember), makeInt32Constant(0), makeInt32Constant(1))};
+
+    withState(sum, [&](std::byte* buffer) {
+        vm::ByteCode bytecode;
+        CountingInterruptible interruptible{1};
+        ASSERT_THROWS_CODE(
+            sum.accumulate(bytecode, buffer, &interruptible), DBException, ErrorCodes::Interrupted);
+        sum.accumulate(bytecode, buffer, &interruptible);
+        value::OwnedValueAccessor result;
+        sum.finalize(buffer, result);
+        ASSERT_TRUE(identical(result.getViewOfValue(), TagValueView::numberInt32(1)));
+    });
+}
+
+TEST_F(AggAccumulatorTest, Count) {
     auto terminal = countAccumulator<CompactCountHashAggAccumulatorTerminal>();
     auto partial = countAccumulator<CompactCountHashAggAccumulatorPartial>();
     ASSERT_EQ(layoutOf(terminal).size(), sizeof(uint64_t));
@@ -336,15 +362,15 @@ TEST_F(CompactHashAggAccumulatorTest, Count) {
                       toBson(run(partial, inputs).view()));
 }
 
-TEST_F(CompactHashAggAccumulatorTest, CountPromotesResult) {
+TEST_F(AggAccumulatorTest, CountPromotesResult) {
     auto terminal = countAccumulator<CompactCountHashAggAccumulatorTerminal>();
     auto partial = countAccumulator<CompactCountHashAggAccumulatorPartial>();
     const auto position = CompactStateLayout{}.add<uint64_t>();
-    auto afterIncrement = [&](CompactHashAggAccumulator& accumulator, uint64_t initialCount) {
+    auto afterIncrement = [&](AggAccumulator& accumulator, uint64_t initialCount) {
         return withState(accumulator, [&](std::byte* buffer) {
             position(buffer) = initialCount;
             vm::ByteCode bytecode;
-            accumulator.accumulate(bytecode, buffer);
+            accumulator.accumulate(bytecode, buffer, Interruptible::notInterruptible());
             value::OwnedValueAccessor result;
             accumulator.finalize(buffer, result);
             return result.copyOrMoveValue();
@@ -360,7 +386,7 @@ TEST_F(CompactHashAggAccumulatorTest, CountPromotesResult) {
                           TagValueView::numberDouble(std::ldexp(1.0, 63))));
 }
 
-TEST_F(CompactHashAggAccumulatorTest, Push) {
+TEST_F(AggAccumulatorTest, Push) {
     auto push = pushAccumulator();
     ASSERT_FALSE(layoutOf(push).triviallyDestructible());
     ASSERT_BSONOBJ_EQ(BSON("" << BSONArray()), toBson(compactPush({}).view()));
@@ -373,7 +399,7 @@ TEST_F(CompactHashAggAccumulatorTest, Push) {
                       toBson(compactPush(inputs).view()));
 }
 
-TEST_F(CompactHashAggAccumulatorTest, PushMatchesVm) {
+TEST_F(AggAccumulatorTest, PushMatchesVm) {
     for (const auto& inputs : sequences()) {
         if (inputs.empty()) {
             continue;
@@ -385,7 +411,7 @@ TEST_F(CompactHashAggAccumulatorTest, PushMatchesVm) {
     }
 }
 
-TEST_F(CompactHashAggAccumulatorTest, PushSizeCap) {
+TEST_F(AggAccumulatorTest, PushSizeCap) {
     auto inputs = sequence({TagValueView::numberInt32(1), TagValueView::numberInt32(2)});
     int32_t cap = 2 * value::getApproximateSize(value::TypeTags::NumberInt32, 0);
     ASSERT_THROWS_CODE(vmPush(inputs, cap), DBException, ErrorCodes::ExceededMemoryLimit);
@@ -393,7 +419,7 @@ TEST_F(CompactHashAggAccumulatorTest, PushSizeCap) {
     ASSERT_BSONOBJ_EQ(BSON("" << BSON_ARRAY(1 << 2)), toBson(compactPush(inputs, cap + 1).view()));
 }
 
-TEST_F(CompactHashAggAccumulatorTest, PushHeapMemUsage) {
+TEST_F(AggAccumulatorTest, PushHeapMemUsage) {
     auto accumulator = pushAccumulator();
     withState(accumulator, [&](std::byte* buffer) {
         CompactStateLayout single;
@@ -420,7 +446,7 @@ TEST_F(CompactHashAggAccumulatorTest, PushHeapMemUsage) {
     });
 }
 
-TEST_F(CompactHashAggAccumulatorTest, PushHeapMemUsageIsZeroAfterFinalize) {
+TEST_F(AggAccumulatorTest, PushHeapMemUsageIsZeroAfterFinalize) {
     auto accumulator = pushAccumulator();
     withState(accumulator, [&](std::byte* buffer) {
         accumulate(accumulator, buffer, sequence({TagValueView::numberInt32(1)}));
@@ -430,12 +456,12 @@ TEST_F(CompactHashAggAccumulatorTest, PushHeapMemUsageIsZeroAfterFinalize) {
     });
 }
 
-TEST_F(CompactHashAggAccumulatorTest, PushEstimateSizeCountsTheConcreteAccumulator) {
+TEST_F(AggAccumulatorTest, PushEstimateSizeCountsTheConcreteAccumulator) {
     auto push = pushAccumulator();
     ASSERT_EQ(sizeof(CompactPushHashAggAccumulator) + inputSize(), push.estimateSize());
 }
 
-TEST_F(CompactHashAggAccumulatorTest, SumAndPushLayout) {
+TEST_F(AggAccumulatorTest, SumAndPushLayout) {
     CompactStateLayout layout;
     // Derive the expected offsets from sizeof/alignof, since the size of the standard library types
     // inside these states (e.g. std::vector) varies by platform and build mode.

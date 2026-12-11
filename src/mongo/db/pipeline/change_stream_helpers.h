@@ -45,35 +45,15 @@ Document makeChangeStreamErrorEvent(const DBException& ex,
 namespace mongo::change_stream {
 
 /**
- * Determines how the change stream synthesizes 'endOfTransaction' events for unprepared
- * (single-shard or replica-set) transactions. It is resolved once, when the change stream stage
- * that needs it is created, so that all of its transaction iterators observe the same behavior
- * even if the feature flags or the 'allowEndOfTransaction' server parameter change while the stream
- * is open. The 'featureFlagEndOfTransactionChangeEventSynthesis' behavior takes precedence over the
- * legacy behavior.
+ * Returns whether the change stream synthesizes 'endOfTransaction' events for unprepared
+ * (single-shard or replica-set) transactions, i.e. whether the
+ * 'featureFlagEndOfTransactionChangeEventSynthesis' feature flag and the 'allowEndOfTransaction'
+ * server parameter are both enabled and the stream opted in via 'showEndOfTransaction'. It is
+ * resolved once, when the change stream stage that needs it is created, so that all of its
+ * transaction iterators observe the same value even if the feature flag or the server parameter
+ * change while the stream is open.
  */
-enum class EndOfTransactionBehavior {
-    // No endOfTransaction events are synthesized: neither the legacy path nor the
-    // 'featureFlagEndOfTransactionChangeEventSynthesis' path is enabled.
-    kNone,
-    // The legacy path is used when 'featureFlagEndOfTransactionChangeEvent' is enabled and the
-    // stream requests expanded events, and the 'featureFlagEndOfTransactionChangeEventSynthesis'
-    // path is not enabled. The event is synthesized with the index after the last operation.
-    // TODO SERVER-138462 Remove feature flag for legacy endOfTransaction behavior.
-    kLegacy,
-    // Used when 'featureFlagEndOfTransactionChangeEventSynthesis' is enabled, the
-    // 'allowEndOfTransaction' server parameter is enabled, and the stream opts in via
-    // 'showEndOfTransaction'. It takes precedence over the legacy path. The event is synthesized
-    // with the reserved 'kEndOfTransactionTxnOpIndex'.
-    kNew,
-};
-
-/**
- * Resolves the endOfTransaction synthesis behavior from the feature flags, the
- * 'allowEndOfTransaction' server parameter and the change stream opt-in.
- */
-EndOfTransactionBehavior determineEndOfTransactionBehavior(
-    const boost::intrusive_ptr<ExpressionContext>& expCtx);
+bool isEndOfTransactionSynthesisEnabled(const boost::intrusive_ptr<ExpressionContext>& expCtx);
 
 /**
  * Returns whether the user requested endOfTransaction events, i.e. whether the
@@ -154,6 +134,29 @@ inline bool changeStreamShowsErrorsAsEvents(const boost::intrusive_ptr<Expressio
  */
 void recordActiveEventIdentity(const boost::intrusive_ptr<ExpressionContext>& expCtx,
                                const Document& doc);
+
+/**
+ * Clears the identity and the error source recorded on 'expCtx'. The two describe the same
+ * in-flight event, so they are always cleared together: a stale source would label a later failure
+ * wrongly, and a stale identity would attribute it to the wrong event.
+ */
+void clearActiveErrorState(const boost::intrusive_ptr<ExpressionContext>& expCtx);
+
+// Returns true if 'doc' is an operationType:"error" change stream event.
+bool isErrorEvent(const Document& doc);
+
+/**
+ * Builds an operationType:"error" resume-gap event under the client's requested resume token
+ * 'requested', which it also uses as the sort key, so the gap is itself a valid resume point. The
+ * event names the skipped span in 'error.skippedClusterTimeRange', from the token's clusterTime to
+ * 'skippedTo'. 'earliestOplogTimestamp' and 'shardId' are recorded when set.
+ */
+Document makeResumeGapEvent(const ResumeTokenData& requested,
+                            ErrorCodes::Error code,
+                            std::string_view message,
+                            Timestamp skippedTo,
+                            boost::optional<Timestamp> earliestOplogTimestamp = boost::none,
+                            boost::optional<ShardId> shardId = boost::none);
 
 // Builds an operationType:"error" event for a recoverable failure, using the identity and error
 // source recorded on 'expCtx'. Returns boost::none when the stream is not opted in, no identity is
