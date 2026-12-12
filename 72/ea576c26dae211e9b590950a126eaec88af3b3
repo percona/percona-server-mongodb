@@ -1,0 +1,235 @@
+{
+  "merge_info": {
+    "target_branch": "master",
+    "target_branch_sha": "5175726bcca270e37165aed777533bae6419ef2e",
+    "merge_commit": "b392433a90b2a081dc239a7da5f4c9c23bff3cc9"
+  },
+  "mergai_version": "0.1.dev1+g9f8ddcccc",
+  "merge_context": {
+    "merge_commit": "b392433a90b2a081dc239a7da5f4c9c23bff3cc9",
+    "merged_commits": [
+      "b392433a90b2a081dc239a7da5f4c9c23bff3cc9",
+      "ad78d79efdef287f1c5fbf1bd4afa438c953786b",
+      "e59464ec077e7e60fdb5d14b755a1ee605786306",
+      "b3a14f2db381aef55d276125a532523c7d5ae407",
+      "6a2f9dd9ec09210729d3e71a8daae6f7e4d7ac09",
+      "b7f91b78fd123a9e27ba3870c6202b603189fb6d",
+      "1b4950fd37ae7f8d241ca81a87a4736372726619",
+      "7825ab453876fe0bdd69d79a580982d00300af57",
+      "8fd3a2c49066f90a6e99f3855433377d1bf9b824",
+      "cec2e6fb1729a3aeb04709ea4af18b90374a9a64",
+      "93d0a9de1444c3efde57565e9a153f5f62bad101",
+      "43152994bb54bd4587f7a4e1cdd5d84cc4e38e2d",
+      "375a049833febc928dcfe6ca7ddfdf8e26bbc3e8",
+      "760f680433b7d9d00725f6fd6fb9e1faedd923bd",
+      "b18db5ba673adec049cca140088c7a67bc5881eb",
+      "b58f394ed1fa968db4886d523d320b81da96c63d",
+      "5b6370bdeb254e74f513cbff826357fad3b6a316",
+      "7075ab1d47b32b71bc38155f40af825128bef87c",
+      "66469d1e4ab493f4fc93ad245a1eee8b695bdb60",
+      "64d20a18bd1709e8599eed0c2e37683a362fc574",
+      "03b58f30a8d114781ca0dccc280b96ac7240ad29",
+      "c6de522f932418f72b08b25f758c473cca67d316",
+      "909bd9f70bf2bc07cc30960a6d03f4c75e31c8cf",
+      "282fffddd27d76e2da9378a7e797be97bc62b40f",
+      "4d156d45b309f71ec9679ed303bcb65ae2cd2010",
+      "d82484ed81b4dd1c990d930b5099ea4b015829ea",
+      "6e0db584d0d498d836a34b6a31ef02289ba5dfae",
+      "61c9dcf2b6062649162d17a039c262c10d196336",
+      "b89d20afb3a17840b46d99bf8abedd5aba4bf2a4",
+      "a637b1b2d4b0d65d6511457eabbef71b39cb9677",
+      "da64cc12a1a2bf95fc309c59962b672462736d74",
+      "bc360c86b2c5e128f60704fbeb3b07939b312b89",
+      "3e6b45aef8a33d7f44ddf1b8bdf2da383a9af3a9",
+      "85e282f94f5a8b85a00ee2fea64d1c2f6d0b6bab",
+      "4762e2183f6a6246c13e18a879516988e444cb28",
+      "d2e34c9be4a20363a94c43ba67a9372478359948",
+      "7f749ee4be531b001079f755d4983bac86c75f2f",
+      "cb1e5d1bcab744c41e652f8e47c3d48d383aced2",
+      "e4b19805c21547f74623b7dcd97eb11ac325b707",
+      "fc980f4b93beaa6f21f375b8e2b4b17a2a021af0",
+      "8d718ef42938f5c319aa8da6da58fd6d7877747a",
+      "427ef9a6edaace7ebe10977d3e724e10b1cf964e"
+    ],
+    "important_files_modified": [
+      "buildscripts/resmokeconfig/suites/aggregation_ese.yml",
+      "buildscripts/resmokeconfig/suites/core_ese.yml"
+    ],
+    "auto_merged": {
+      "strategy": "ort",
+      "files": [
+        "jstests/core/catalog/views/views_all_commands.js",
+        "jstests/libs/write_concern_all_commands.js",
+        "jstests/replsets/all_commands_downgrading_to_upgraded.js",
+        "jstests/replsets/db_reads_while_recovering_all_commands.js",
+        "jstests/sharding/all_commands_direct_shard_connection_auth.js",
+        "jstests/sharding/database_versioning_all_commands.js",
+        "jstests/sharding/read_write_concern_defaults_application.js",
+        "jstests/sharding/safe_secondary_reads_drop_recreate.js",
+        "jstests/sharding/safe_secondary_reads_single_migration_suspend_range_deletion.js",
+        "jstests/sharding/safe_secondary_reads_single_migration_waitForDelete.js",
+        "src/mongo/db/pipeline/BUILD.bazel",
+        "src/mongo/db/repl/BUILD.bazel",
+        "src/mongo/db/repl/replication_coordinator_impl.cpp",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_util.cpp",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_util.h",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_util_test.cpp",
+        "src/mongo/s/BUILD.bazel"
+      ]
+    }
+  },
+  "merge_description": {
+    "status": "success",
+    "is_error": false,
+    "duration_ms": 49831,
+    "num_turns": 5,
+    "stop_reason": "end_turn",
+    "total_cost_usd": 0.2981045,
+    "modelUsage": {
+      "claude-opus-4-8": {
+        "inputTokens": 10,
+        "outputTokens": 3902,
+        "cacheReadInputTokens": 95384,
+        "cacheCreationInputTokens": 24450,
+        "webSearchRequests": 0,
+        "costUSD": 0.2981045,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 64000,
+        "thinkingTokens": 51,
+        "cacheCreationEphemeral5mInputTokens": 24450,
+        "cacheCreationEphemeral1hInputTokens": 0,
+        "canonicalModel": "claude-opus-4-8",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "stats": {
+      "models": {
+        "claude-opus-4-8": {
+          "tokens": {
+            "input": 10,
+            "output": 3902,
+            "cache_read": 95384,
+            "cache_creation": 24450
+          },
+          "cost_usd": 0.2981045
+        }
+      }
+    },
+    "text_result": "I've read the actual `diff base \u2192 merge commit` diff for all 17 auto-merged files and written the JSON response.\n\nSummary of what this merge pulls in from upstream:\n\n- **`_flushReshardingStateChange` command removal** \u2014 the dominant change. Its entry is dropped from ten \"all commands\" / command-map test files, and its generated-IDL dependency (`flush_resharding_state_change_gen`) is removed from `src/mongo/s/BUILD.bazel`.\n- **Consistency-markers API rename** in `replication_coordinator_impl.cpp`: `createInternalCollections` \u2192 `initInternalCollections`.\n- **New WiredTiger packed-record-id helpers**: `encodePackedRecordId`/`decodePackedRecordId` + `kMaxPackedRecordIdSize` (declared in `wiredtiger_util.h`, implemented in `wiredtiger_util.cpp`), with three new round-trip/error-checking tests in `wiredtiger_util_test.cpp`.\n- **New Bazel targets/deps**: `oplog_connection_stats` library and test in `db/repl`, plus OpenTelemetry metrics and search id-lookup view-applier additions in `db/pipeline/BUILD.bazel`.\n\nAll diffs were clean (ort auto-merge), no conflict markers, and no Percona-specific lines appeared in any of them.",
+    "response": {
+      "summary": "Upstream merge that removes the internal `_flushReshardingStateChange` command from the codebase (dropping its entries from all the 'all commands' test command maps and its generated-IDL dependency from src/mongo/s/BUILD.bazel), renames the replication consistency-markers call `createInternalCollections` to `initInternalCollections`, adds WiredTiger packed-record-id encode/decode helpers (`encodePackedRecordId`/`decodePackedRecordId`) with tests, and adds new Bazel build targets/dependencies (oplog_connection_stats library and test, OpenTelemetry metrics deps, search id-lookup view applier source).",
+      "auto_merged": {
+        "jstests/core/catalog/views/views_all_commands.js": "Removes the `_flushReshardingStateChange: {skip: isUnrelated}` entry from the viewsCommandTests command map, reflecting removal of that internal command upstream.",
+        "jstests/libs/write_concern_all_commands.js": "Removes the `_flushReshardingStateChange: {skip: \"internal command\"}` entry from both the wcCommandsTests and wcTimeseriesCommandsTests command maps.",
+        "jstests/replsets/all_commands_downgrading_to_upgraded.js": "Removes the `_flushReshardingStateChange: {skip: isAnInternalCommand}` entry from the allCommands map.",
+        "jstests/replsets/db_reads_while_recovering_all_commands.js": "Removes the `_flushReshardingStateChange: {skip: isPrimaryOnly}` entry from the allCommands map.",
+        "jstests/sharding/all_commands_direct_shard_connection_auth.js": "Removes the `_flushReshardingStateChange: {skip: isAnInternalCommand}` entry from the allCommands map.",
+        "jstests/sharding/database_versioning_all_commands.js": "Removes the `_flushReshardingStateChange: {skip: \"TODO\"}` entry from the allTestCases map.",
+        "jstests/sharding/read_write_concern_defaults_application.js": "Removes the `_flushReshardingStateChange: {skip: \"internal command\"}` entry from the testCases map.",
+        "jstests/sharding/safe_secondary_reads_drop_recreate.js": "Removes the `_flushReshardingStateChange: {skip: \"does not return user data\"}` entry from the testCases map.",
+        "jstests/sharding/safe_secondary_reads_single_migration_suspend_range_deletion.js": "Removes the `_flushReshardingStateChange: {skip: \"does not return user data\"}` entry from the testCases map.",
+        "jstests/sharding/safe_secondary_reads_single_migration_waitForDelete.js": "Removes the `_flushReshardingStateChange: {skip: \"does not return user data\"}` entry from the testCases map.",
+        "src/mongo/db/pipeline/BUILD.bazel": "Adds `internal_search_id_lookup_view_applier.cpp` to the search id-lookup library srcs and `//src/mongo/otel/metrics:otel_metrics_service` to its deps; adds `query_test_service_context`, `collator_factory_icu`, and `//src/mongo/otel/metrics:metrics_test_util` to a unit test's deps.",
+        "src/mongo/db/repl/BUILD.bazel": "Adds two new Bazel targets: the `oplog_connection_stats` mongo_cc_library (srcs oplog_connection_stats.cpp, hdrs oplog_connection_stats.h, deps //src/mongo:base and //src/mongo/otel/metrics:otel_metrics_service) and the `oplog_connection_stats_test` mongo_cc_unit_test.",
+        "src/mongo/db/repl/replication_coordinator_impl.cpp": "In `_startLoadLocalConfig`, renames the consistency-markers call from `createInternalCollections(opCtx)` to `initInternalCollections(opCtx)` inside the existing `fassert(50708, ...)`.",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_util.cpp": "Adds `<bit>` and `<limits>` includes and implements the new `WiredTigerUtil::decodePackedRecordId`/`encodePackedRecordId` methods (plus an anonymous-namespace `getBits` helper and format marker/max constants) that encode and decode a non-negative int64 record id using WiredTiger's struct packing (intpack) format.",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_util.h": "Declares the new static methods `decodePackedRecordId(std::span<const char>)` and `encodePackedRecordId(int64_t, std::span<char>)` and the `kMaxPackedRecordIdSize = 9` constant on WiredTigerUtil.",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_util_test.cpp": "Adds an `assert_util.h` include and three new tests (DecodePackedRecordIdRoundTrips, DecodePackedRecordIdErrorChecking, DecodePackedRecordIdLeadingBytes) plus a `wtPackInt` helper that verify the new packed-record-id encode/decode helpers round-trip against WiredTiger's own `wiredtiger_struct_pack` and reject invalid/negative/overflowing inputs.",
+        "src/mongo/s/BUILD.bazel": "Removes the `//src/mongo/s/request_types:flush_resharding_state_change_gen` dependency, matching the removal of the `_flushReshardingStateChange` command."
+      },
+      "review_notes": "This is a clean upstream merge via the ort strategy; all listed files show only the upstream changes with no conflict markers. The dominant theme is the removal of the internal `_flushReshardingStateChange` command (test-map entries and the generated-IDL build dependency in src/mongo/s/BUILD.bazel). Separately note the consistency-markers API rename createInternalCollections -> initInternalCollections in replication_coordinator_impl.cpp (verify the marker interface's new name is available), and the new WiredTiger packed-record-id helpers with tests. No Percona-specific lines appear in these diffs."
+    },
+    "session": {
+      "messages": [
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "I'll read the actual diffs for each auto-merged file to describe what this merge introduces."
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "Clear pattern \u2014 removal of `_flushReshardingStateChange` command entries. Let me check the remaining files."
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "Now the remaining C++ files for wiredtiger and the replication_coordinator_impl."
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "I have all the diffs. Now I'll write the response JSON."
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Write"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "I've read the actual `diff base \u2192 merge commit` diff for all 17 auto-merged files and written the JSON response.\n\nSummary of what this merge pulls in from upstream:\n\n- **`_flushReshardingStateChange` command removal** \u2014 the dominant change. Its entry is dropped from ten \"all commands\" / command-map test files, and its generated-IDL dependency (`flush_resharding_state_change_gen`) is removed from `src/mongo/s/BUILD.bazel`.\n- **Consistency-markers API rename** in `replication_coordinator_impl.cpp`: `createInternalCollections` \u2192 `initInternalCollections`.\n- **New WiredTiger packed-record-id helpers**: `encodePackedRecordId`/`decodePackedRecordId` + `kMaxPackedRecordIdSize` (declared in `wiredtiger_util.h`, implemented in `wiredtiger_util.cpp`), with three new round-trip/error-checking tests in `wiredtiger_util_test.cpp`.\n- **New Bazel targets/deps**: `oplog_connection_stats` library and test in `db/repl`, plus OpenTelemetry metrics and search id-lookup view-applier additions in `db/pipeline/BUILD.bazel`.\n\nAll diffs were clean (ort auto-merge), no conflict markers, and no Percona-specific lines appeared in any of them."
+          ],
+          "tools_used": []
+        }
+      ],
+      "metadata": {
+        "lastPrompt": "Read @/home/runner/work/percona-server-mongodb/percona-server-mongodb/.cache/mergai/prompt_20261212_051316_282682.md and write your JSON response to @/home/runner/work/percona-server-mongodb/percona-s\u2026"
+      }
+    },
+    "agent_info": {
+      "agent_type": "claude_cli",
+      "version": "2.1.346 (Claude Code)"
+    }
+  },
+  "merge_pick": {
+    "type": "ai",
+    "sha": "b392433a90b2a081dc239a7da5f4c9c23bff3cc9",
+    "short_sha": "b392433a90b",
+    "strategy": null,
+    "summary": "This is the 42nd commit in the window, well within the comfortable 30-65 band, and it is an auto-generated SBOM artifact commit (mongo-pr-bot) that touches a single isolated file. Regenerated/auto-generated artifacts are ideal merge boundaries: they are atomic, do not depend on the commits after them, and are trivial to validate post-merge. Cutting here also stops short of the active resharding pre/post-transition validator churn at the tail (88cd717d toggle, 3678bdb0 coordinator post-transition validators, 3d7d2e60 recipient pre-transition check) and the fresh time-series bucket-catalog work, leaving those still-settling series for the next batch. The earlier auto-generated candidate (b18db5ba profiling data, ~28) would make too small a batch, and there is no cleaner artifact boundary between here and the window edge, so this is the best cut point.",
+    "run_url": "https://github.com/percona/percona-server-mongodb/actions/runs/48934657802"
+  }
+}
