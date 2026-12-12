@@ -55,7 +55,6 @@
 #include "mongo/s/resharding/resharding_feature_flag_gen.h"
 #include "mongo/stdx/unordered_set.h"
 #include "mongo/util/assert_util.h"
-#include "mongo/util/fail_point.h"
 #include "mongo/util/future_util.h"
 #include "mongo/util/str.h"
 
@@ -73,8 +72,6 @@
 #include <fmt/format.h>
 
 #define MONGO_LOGV2_DEFAULT_COMPONENT ::mongo::logv2::LogComponent::kResharding
-
-MONGO_FAIL_POINT_DEFINE(reshardingDonorReadPreferenceOverride);
 
 namespace mongo {
 namespace resharding {
@@ -307,6 +304,13 @@ std::vector<ReshardingZoneType> getZonesFromExistingCollection(OperationContext*
     return zones;
 }
 
+bool sourceCollectionHasZones(OperationContext* opCtx, const NamespaceString& sourceNss) {
+    const auto tags = uassertStatusOK(
+        ShardingCatalogManager::get(opCtx)->localCatalogClient()->getTagsForCollection(
+            opCtx, sourceNss, 1));
+    return !tags.empty();
+}
+
 std::vector<ReshardingZoneType> selectZonesForParticipantShardsAndChunks(
     OperationContext* opCtx,
     const boost::optional<ReshardingProvenanceEnum>& provenance,
@@ -478,14 +482,6 @@ NamespaceString getLocalOplogBufferNamespace(UUID existingUUID, ShardId donorSha
 NamespaceString getLocalConflictStashNamespace(UUID existingUUID, ShardId donorShardId) {
     return NamespaceString::makeReshardingLocalConflictStashNSS(existingUUID,
                                                                 donorShardId.toString());
-}
-
-ReadPreferenceSetting getDonorReadPreference(ReadPreferenceSetting defaultReadPref) {
-    if (auto fp = reshardingDonorReadPreferenceOverride.scoped(); fp.isActive()) {
-        return uassertStatusOK(ReadPreferenceSetting::fromInnerBSON(fp.getData()));
-    }
-
-    return defaultReadPref;
 }
 
 void doNoopWrite(OperationContext* opCtx, std::string_view opStr, const NamespaceString& nss) {
@@ -704,13 +700,6 @@ void validatePerformVerification(const boost::optional<ForwardableOperationMetad
         performVerification);
 }
 
-void validatePerformVerification(const VersionContext& vCtx, OptionalBool performVerification) {
-    validatePerformVerificationImpl(
-        resharding::gFeatureFlagReshardingVerification.isEnabled(
-            vCtx, serverGlobalParams.featureCompatibility.acquireFCVSnapshot()),
-        performVerification);
-}
-
 namespace {
 void uassertUnsetOrZeroForDemoMode(std::string_view name, const boost::optional<int>& value) {
     uassert(ErrorCodes::InvalidOptions,
@@ -821,9 +810,7 @@ ReshardingCoordinatorDocument createReshardingCoordinatorDoc(
     const auto fcv = serverGlobalParams.featureCompatibility.acquireFCVSnapshot();
 
     ForwardableOperationMetadata fom(opCtx);
-    if (!fom.getVersionContext() &&
-        feature_flags::gSnapshotFCVInDDLCoordinators.isEnabled(kVersionContextIgnored_UNSAFE,
-                                                               fcv)) {
+    if (!fom.getVersionContext()) {
         fom.setVersionContext(VersionContext{fcv});
     }
 
@@ -1098,56 +1085,16 @@ CancelableOperationContext makeReshardingOperationContext(
     });
 }
 
-VersionContext getVersionContextOrDefault(
-    const boost::optional<ForwardableOperationMetadata>& fom) {
-    // TODO(SERVER-99655): Simplify when 9.0 is last LTS and we always have a FOM with
-    // VersionContext. Remove the default computation below and assert
-    // VersionContext::hasOperationFCV.
-    if (fom) {
-        if (auto vc = fom->getVersionContext()) {
-            return *vc;
-        }
-    }
-
-    // When the ForwardableOperationMetadata carries no pinned FCV, we supply a default so that
-    // participants resolve to the same FCV as the coordinator. This happens in two cases, keyed off
-    // the FCV that resharding started in (resharding can never start in a transitional FCV):
-    //
-    // (1) Started in FCV v8.0 (so global FCV is v8.0 or v8.0 -> v9.0): the coordinator never pinned
-    // an FCV in its FOM, and neither did the participants, so we default to v8.0 (kLastLTS).
-    // (2) Started in FCV v8.3 (so global FCV is v8.3 or v8.3 -> v9.0): the coordinator pinned v8.3
-    // in its FOM, but the participants don't have it because the coordinator reaches them via the
-    //     refresh path, so we default to v8.3 (kLastContinuous).
-    //
-    // At FCV 9.0, the coordinator doc is always created with forwardable op metadata containing a
-    // pinned FCV which is also propagated to the participants.
-    using GenericFCV = multiversion::GenericFCV;
-    const auto fcv = serverGlobalParams.featureCompatibility.acquireFCVSnapshot().getVersion();
-
-    // we can't replace the ifs with a switch case, as it is possible that lastLTS ==
-    // lastContinuous; when this happens, kUpgradingFromLastLTSToLatest ==
-    // kUpgradingFromLastContinuousToLatest
-
-    // (Generic FCV reference): these generic references are used to determine the default
-    // FCV when no VersionContext is set in ForwardableOperationMetadata.
-    // Case (1): resharding started in kLastLTS.
-    if (fcv == GenericFCV::kLastLTS || fcv == GenericFCV::kUpgradingFromLastLTSToLatest) {
-        return VersionContext{GenericFCV::kLastLTS};
-    }
-    // Case (2): resharding started in kLastContinuous.
-    if (fcv == GenericFCV::kLastContinuous ||
-        fcv == GenericFCV::kUpgradingFromLastContinuousToLatest) {
-        return VersionContext{GenericFCV::kLastContinuous};
-    }
-    tasserted(13001300,
-              "Expected global FCV to be kLastLTS or kLastContinuous (or upgrading from "
-              "those to kLatest) when no VersionContext is set in "
-              "ForwardableOperationMetadata");
+VersionContext getVersionContext(const boost::optional<ForwardableOperationMetadata>& fom) {
+    tassert(13001300,
+            "Resharding requires a ForwardableOperationMetadata with a pinned VersionContext",
+            fom && fom->getVersionContext());
+    return *fom->getVersionContext();
 }
 
 bool isEnabledWithPinnedVersion(const boost::optional<ForwardableOperationMetadata>& fom,
                                 const FCVGatedFeatureFlag& flag) {
-    return flag.isEnabled(getVersionContextOrDefault(fom),
+    return flag.isEnabled(getVersionContext(fom),
                           serverGlobalParams.featureCompatibility.acquireFCVSnapshot());
 }
 

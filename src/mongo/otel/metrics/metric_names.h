@@ -360,6 +360,16 @@ public:
     static constexpr MetricName kSearchIdLookupEnrichBatchesStarted =
         MetricNameMaker::make("mongodb.serverStatus.metrics.search.idLookup.enrichBatchesStarted");
 
+    // Number of documents that $_internalSearchIdLookup passed through a view after looking them
+    // up. Does not include views that the local-read executor applies during the lookup.
+    static constexpr MetricName kSearchIdLookupViewApplied =
+        MetricNameMaker::make("mongodb.serverStatus.metrics.search.idLookup.view.applied");
+    // Time, in microseconds, that $_internalSearchIdLookup spent passing one document through a
+    // view after looking it up. Recorded once for each document counted in
+    // kSearchIdLookupViewApplied.
+    static constexpr MetricName kSearchIdLookupViewLatency =
+        MetricNameMaker::make("mongodb.serverStatus.metrics.search.idLookup.view.latencyMicros");
+
     // Per-(consumer x engine) single-document lookup metrics for change stream updateLookup.
     static constexpr MetricName kChangeStreamUpdateLookupExpressFound = MetricNameMaker::make(
         "mongodb.serverStatus.metrics.changeStreams.updateLookup.express.found");
@@ -597,6 +607,10 @@ public:
         MetricNameMaker::make(
             "mongodb.serverStatus.metrics.changeStreams.endOfTransaction."
             "synthesis.transactions.tracked");
+    static constexpr MetricName kChangeStreamEndOfTransactionSynthesisTransactionsTrackedBytes =
+        MetricNameMaker::make(
+            "mongodb.serverStatus.metrics.changeStreams.endOfTransaction."
+            "synthesis.transactions.trackedBytes");
     static constexpr MetricName kChangeStreamEndOfTransactionCompletedWithRemovedShards =
         MetricNameMaker::make(
             "mongodb.serverStatus.metrics.changeStreams.endOfTransaction."
@@ -683,6 +697,12 @@ public:
     static constexpr MetricName kReplicatedFastCountValidationHashesValidated =
         MetricNameMaker::make(
             "mongodb.serverStatus.metrics.replicatedFastCount.validation.hashesValidated");
+    static constexpr MetricName kReplicatedFastCountValidationPendingIntervals =
+        MetricNameMaker::make(
+            "mongodb.serverStatus.metrics.replicatedFastCount.validation.pendingIntervals");
+    static constexpr MetricName kReplicatedFastCountValidationIntervalLagSecs =
+        MetricNameMaker::make(
+            "mongodb.serverStatus.metrics.replicatedFastCount.validation.intervalLagSecs");
     static constexpr MetricName kReplicatedFastCountOplogLagSecs =
         MetricNameMaker::make("mongodb.serverStatus.metrics.replicatedFastCount.oplogLagSecs");
     static constexpr MetricName kReplicatedFastCountTailerIsRunning =
@@ -852,6 +872,11 @@ public:
         MetricNameMaker::make("mongodb.serverStatus.metrics.repl.network.bytes");
     static constexpr MetricName kReplNetworkBytesSent =
         MetricNameMaker::make("mongodb.serverStatus.metrics.repl.network.bytesSent");
+    static constexpr MetricName kReplNetworkOplogConnectionResets =
+        MetricNameMaker::make("mongodb.serverStatus.metrics.repl.network.oplogConnectionResets");
+    static constexpr MetricName kReplNetworkOplogConnectionDisconnectedMillis =
+        MetricNameMaker::make(
+            "mongodb.serverStatus.metrics.repl.network.oplogConnectionDisconnectedMillis");
     static constexpr MetricName kGetLastErrorWtimeNum =
         MetricNameMaker::make("mongodb.serverStatus.metrics.getLastError.wtime.num");
     static constexpr MetricName kGetLastErrorWtimeTotalMillis =

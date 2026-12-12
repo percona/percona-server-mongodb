@@ -93,14 +93,6 @@ struct [[MONGO_MOD_NEEDS_REPLACEMENT]] ShardingStatistics {
     // deletion, retries, and the majority wait.
     Atomic<long long> rangeDeleterRunningWorkers{0};
 
-    // Number of tasks waiting on the ready queue to be processed. Reset to 0 when the processor
-    // stops, since its queue is no longer processed.
-    Atomic<long long> rangeDeleterReadyQueueSize{0};
-
-    // Configured maximum number of range-deleter worker threads. This
-    // remains set while the service is down.
-    Atomic<long long> rangeDeleterMaxThreads{1};
-
     // Cumulative counter of range-deletion tasks for which the guard preserved (did not delete)
     // MaxKey-prefixed documents. One increment per task; the number of preserved documents may be
     // higher.
@@ -154,14 +146,6 @@ struct [[MONGO_MOD_NEEDS_REPLACEMENT]] ShardingStatistics {
     // Total number of times the _configsvrTransitionFromDedicatedConfigServer command has
     // completed.
     Atomic<long long> countTransitionFromDedicatedConfigServerCompleted{0};
-
-    // Cumulative, always-increasing total number of sharding metadata refreshes that have been
-    // kicked off by the _flushReshardingStateChange command.
-    Atomic<long long> countFlushReshardingStateChangeTotalShardingMetadataRefreshes{0};
-    // Cumulative, always-increasing number of successful and failed sharding metadata refreshes
-    // that have been kicked off by the _flushReshardingStateChange command.
-    Atomic<long long> countFlushReshardingStateChangeSuccessfulShardingMetadataRefreshes{0};
-    Atomic<long long> countFlushReshardingStateChangeFailedShardingMetadataRefreshes{0};
 
     // Total number of times a compound wildcard index prefixed by shard key has been detected
     // during a moveChunk, range deleter or any other operation which needs to fetch a valid shard

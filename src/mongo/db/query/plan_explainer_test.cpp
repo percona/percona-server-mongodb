@@ -343,6 +343,7 @@ TEST_F(PlanExplainerTest, GetPlanEntriesMultiPlanner) {
     auto&& [winningPlan, _] =
         explainer.getWinningPlanStats(ExplainOptions::Verbosity::kQueryPlanner);
     ASSERT_BSONOBJ_EQ(entries[0].planStatsTree, winningPlan);
+    ASSERT_EQ(std::vector<std::string>{"IXSCAN { b: 1 }"}, entries[1].planSummary);
 }
 
 TEST_F(PlanExplainerTest, GetPlanEntriesMultiPlannerExecStats) {
@@ -968,6 +969,9 @@ TEST_F(PlanExplainerTest, GetPlanEntriesLegacyVerbosities) {
                 // The 'statistics' grouping is a kV3 behavior and must not appear here.
                 assertNoStatistics(entry.planStatsTree);
 
+                // Only the rejected plans carry their summary.
+                ASSERT_EQ(entry.planSummary.empty(), i == 0) << verbosityName << " entry " << i;
+
                 // A summary is collected exactly when the policy asks for execution statistics.
                 ASSERT_EQ(entry.summary.has_value(), policy.hasExecStats())
                     << verbosityName << " entry " << i;
@@ -1038,6 +1042,7 @@ TEST_F(PlanExplainerTest, SBEGetPlanEntriesLegacyMultiPlanner) {
         ASSERT_FALSE(entries[i].planStatsTree.hasField("slotBasedPlan"))
             << entries[i].planStatsTree;
         ASSERT_BSONOBJ_NE(entries[i].planStatsTree, entries[0].planStatsTree);
+        ASSERT_EQ(std::vector<std::string>{"IXSCAN { b: 1 }"}, entries[i].planSummary);
     }
 }
 
@@ -1361,6 +1366,45 @@ BSONObj callStatsToBSON(const QuerySolutionNode* node) {
     return bob.obj();
 }
 }  // namespace
+
+TEST_F(PlanExplainerTest, StatsToBSONIncludesStaleKeyFilterForBatchedFetch) {
+    auto root = std::make_unique<FetchNode>(
+        makeCollScanNode("testdb.explain"), kNss, FetchNode::BatchingHint::kAllowBatching);
+    const auto residualFilter = fromjson("{b: 2}");
+    const auto staleKeyFilter = fromjson("{a: 1, b: 2}");
+    root->filter = uassertStatusOK(MatchExpressionParser::parse(residualFilter, expCtx));
+    root->staleKeyFilter = uassertStatusOK(MatchExpressionParser::parse(staleKeyFilter, expCtx));
+
+    const auto legacy = callStatsToBSON(root.get());
+    BSONObjBuilder v3Builder;
+    statsToBsonV3(
+        root.get(), ExplainPolicy{ExplainSettings::kCostBasedStats}, {}, &v3Builder, &v3Builder);
+    for (const auto& explain : {legacy, v3Builder.obj()}) {
+        ASSERT_BSONOBJ_EQ(explain.getObjectField("filter"), root->filter->serialize());
+        ASSERT_BSONOBJ_EQ(explain.getObjectField("staleKeyFilter"),
+                          root->staleKeyFilter->serialize());
+    }
+}
+
+TEST_F(PlanExplainerTest, StatsToBSONOmitsStaleKeyFilterExceedingExplainSizeThreshold) {
+    auto root = std::make_unique<FetchNode>(
+        makeCollScanNode("testdb.explain"), kNss, FetchNode::BatchingHint::kAllowBatching);
+
+    // Measure the size of the FETCH node's explain output without the filter, then lower the
+    // explain size threshold to just above it so that only the filter pushes the output over the
+    // limit.
+    const auto baseSize = callStatsToBSON(root.get()).objsize();
+    const auto staleKeyFilter = BSON("a" << std::string(4096, 'x'));
+    root->staleKeyFilter = uassertStatusOK(MatchExpressionParser::parse(staleKeyFilter, expCtx));
+
+    unittest::ServerParameterGuard thresholdGuard("internalQueryExplainSizeThresholdBytes",
+                                                  baseSize + 100);
+
+    const auto result = callStatsToBSON(root.get());
+    ASSERT_FALSE(result.hasField("staleKeyFilter"));
+    ASSERT_STRING_CONTAINS(result["warning"].str(),
+                           "stale key filter omitted due to BSON size limit for explain");
+}
 
 TEST_F(PlanExplainerTest, StatsToBSONTruncatesPlanExceedingMaxBSONDepth) {
     // Build a plan tree that is deeper than the max BSON depth allowed for user storage.

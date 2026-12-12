@@ -52,7 +52,6 @@
 #include "mongo/util/cancellation.h"
 #include "mongo/util/concurrency/thread_pool.h"
 #include "mongo/util/duration.h"
-#include "mongo/util/fail_point.h"
 #include "mongo/util/scopeguard.h"
 #include "mongo/util/uuid.h"
 
@@ -150,23 +149,6 @@ private:
     const std::string _shardKey = "x";
     const ShardKeyPattern _shardKeyPattern = ShardKeyPattern(BSON("x" << "hashed"));
 };
-
-TEST(SimpleReshardingUtilTest, DonorReadPreferenceOverride) {
-    const ReadPreferenceSetting defaultReadPref{ReadPreference::Nearest, Seconds(90)};
-    const auto notOverridden = getDonorReadPreference(defaultReadPref);
-    ASSERT_EQ(ReadPreference::Nearest, notOverridden.pref);
-    ASSERT_EQ(Seconds(90), notOverridden.maxStalenessSeconds);
-
-    FailPointEnableBlock fp("reshardingDonorReadPreferenceOverride",
-                            BSON("mode" << "secondary"
-                                        << "tags" << BSON_ARRAY(BSON("role" << "frozen"))));
-    const auto overridden = getDonorReadPreference(defaultReadPref);
-    ASSERT_EQ(ReadPreference::SecondaryOnly, overridden.pref);
-    ASSERT_BSONOBJ_EQ(BSON_ARRAY(BSON("role" << "frozen")), overridden.tags.getTagBSON());
-
-    // The override replaces the default in full, including maxStalenessSeconds.
-    ASSERT_EQ(Seconds(0), overridden.maxStalenessSeconds);
-}
 
 // Confirm the highest minFetchTimestamp is properly computed.
 TEST(SimpleReshardingUtilTest, HighestMinFetchTimestampSucceeds) {
@@ -609,24 +591,6 @@ TEST_F(ReshardingUtilTest, ValidatePerformVerification) {
                                                              false);
         ASSERT_THROWS_CODE(
             validatePerformVerification(fom, true), DBException, ErrorCodes::InvalidOptions);
-    }
-
-    // The VersionContext overload (used by the refresh path) behaves the same as the FOM overload.
-    const auto& vCtx = VersionContext::getDecoration(operationContext());
-    {
-        unittest::ServerParameterGuard featureFlagController("featureFlagReshardingVerification",
-                                                             true);
-        unittest::ServerParameterGuard serverParamController("reshardingDocumentVerification",
-                                                             true);
-        ASSERT_DOES_NOT_THROW(validatePerformVerification(vCtx, true));
-    }
-    {
-        unittest::ServerParameterGuard featureFlagController("featureFlagReshardingVerification",
-                                                             false);
-        unittest::ServerParameterGuard serverParamController("reshardingDocumentVerification",
-                                                             true);
-        ASSERT_THROWS_CODE(
-            validatePerformVerification(vCtx, true), DBException, ErrorCodes::InvalidOptions);
     }
 }
 
@@ -1472,6 +1436,19 @@ TEST_F(ReshardingUtilTest, CoordinatorDocTempNssExcludesSourceNameWhenFlagDisabl
 
     ASSERT_EQ(doc.getTempReshardingNss(),
               constructLegacyTemporaryReshardingNss(nss(), collEntry.getUuid()));
+}
+
+TEST_F(ReshardingUtilTest, SourceCollectionHasZonesIsFalseWithoutTags) {
+    ASSERT_FALSE(resharding::sourceCollectionHasZones(operationContext(), nss()));
+}
+
+TEST_F(ReshardingUtilTest, SourceCollectionHasZonesIsTrueWithTags) {
+    TagsType existingTag(
+        nss(), "zoneA", ChunkRange(BSON(shardKey() << MINKEY), BSON(shardKey() << MAXKEY)));
+    DBDirectClient client(operationContext());
+    client.insert(TagsType::ConfigNS, existingTag.toBSON());
+
+    ASSERT_TRUE(resharding::sourceCollectionHasZones(operationContext(), nss()));
 }
 
 class ReshardingTxnCloningPipelineTest : public AggregationContextFixture {
