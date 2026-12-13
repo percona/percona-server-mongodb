@@ -1,15 +1,26 @@
 #!/usr/bin/env python3
-"""Convert an Evergreen report.json to JUnit XML.
+"""Convert an Evergreen report.json to JUnit XML for upload to Trunk Flaky Tests.
 
 USAGE
-  evergreen_report_to_junit.py --suite <suite> report.json > junit.xml
+  evergreen_report_to_trunk_junit.py --suite <suite> report.json > junit.xml
 """
 
 import argparse
+import collections
 import datetime
 import json
+import re
 import sys
 from xml.sax.saxutils import quoteattr
+
+# Resmoke reports fixture setup, teardown and abort as tests named
+# "{job_name}_fixture_{phase}". These will be duplicates across execution tasks for
+# the same resmoke suite, and are not quarantinable.
+_FIXTURE_TEST_RE = re.compile(r"^job\d+_fixture_(setup|teardown|abort)(_\d+)?$")
+
+
+def is_fixture_result(row: dict) -> bool:
+    return bool(_FIXTURE_TEST_RE.match(row.get("test_file") or ""))
 
 
 def iso(ts):
@@ -20,15 +31,25 @@ def iso(ts):
     )
 
 
+def without_duplicates(rows: list[dict]) -> list[dict]:
+    counts = collections.Counter(r.get("test_file") or "" for r in rows)
+    return [r for r in rows if counts[r.get("test_file") or ""] == 1]
+
+
 def convert(report, suite):
     out = ['<?xml version="1.0" encoding="UTF-8"?>', "<testsuites>"]
-    out += convert_suite(report.get("results", []), suite)
+
+    # Duplicate test names are omitted. Two tests that have the same name will
+    # confuse flaky test detection, since it will look like the same test passes
+    # and fails, as if retried.
+    out += convert_suite(without_duplicates(report.get("results", [])), suite)
+
     out.append("</testsuites>")
     return "\n".join(out) + "\n"
 
 
 def convert_suite(rows, suite):
-    indexed = enumerate(rows)
+    indexed = ((i, r) for i, r in enumerate(rows) if not is_fixture_result(r))
     results = [r for _, r in sorted(indexed, key=lambda p: (p[1].get("start") or 0, p[0]))]
     cases = []
     for r in results:
