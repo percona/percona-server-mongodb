@@ -1,0 +1,164 @@
+{
+  "merge_info": {
+    "target_branch": "master",
+    "target_branch_sha": "72ea576c26dae211e9b590950a126eaec88af3b3",
+    "merge_commit": "3d7d2e6056942d87d5e9216ba3b74b8826092ea3"
+  },
+  "mergai_version": "0.1.dev1+g9f8ddcccc",
+  "merge_context": {
+    "merge_commit": "3d7d2e6056942d87d5e9216ba3b74b8826092ea3",
+    "merged_commits": [
+      "3d7d2e6056942d87d5e9216ba3b74b8826092ea3",
+      "3678bdb0a7b8cf0a45bdf9c094bba0dbc8c7946f",
+      "30501a75b6aedb6d1375a229fdcd9ccc19185a74",
+      "40ec48ead0d8cf0f19db27a6401372f8feed04c8",
+      "b0b0bb2492bd7ab49be593c5f9e9fff278b55458",
+      "8490fc07160616e82d3fbd00d91de121618882e6",
+      "698a39b2bce0a122a99e6605a52852a8c4126491",
+      "88cd717dbcd1a68b08a48eba00eaa80f8195c19c",
+      "1aa88051121c8e6508893c443b3cfeea7ef8f2d6",
+      "058aeded35afc5f273a9a9cc5c73d9d44b106257",
+      "ef3b387f54318c63228b9af789a6ab09dd717928",
+      "8672d248e9ceca69f54e9611dcca44a352de0c88",
+      "17fe007c2a4301f8cc810e6be7b23045ff43a065",
+      "b5348726190cf00763fee65c5e079d21a0e75cd4",
+      "ea262ab02ca68d62fde04a1879ec7b6b32536be3",
+      "75defab05e5da52cd5fd376acd7300eb35d04a47",
+      "b88704cfb37de60bd3d92d2a4bc006d78391535b",
+      "cf0dfc9f53709b0fdbd70c89c459a4370d384aab",
+      "649d761f83a0c7c8802512cabab156b47a82a0dc",
+      "307a295bd103ac9599e5462d5b544720598a7ae8",
+      "5b9852fdd2d05274461429b727a046077fce7142",
+      "afd6c3fca53b27e8c52aae46ee9f04e68762aa58",
+      "ceedf56f2a24cc377f0ed6eee7c2cdbb615884eb",
+      "0916be9c144890e69a9162fdca87805f6906772b",
+      "b8dc48d207175a1dc1b3edb3d41e3bdb074922ba",
+      "56bf80b9128c7ef16b189c64770f7674399a66b8"
+    ],
+    "important_files_modified": [],
+    "auto_merged": {
+      "strategy": "ort",
+      "files": [
+        "buildscripts/resmokelib/testing/fixtures/replicaset.py",
+        "buildscripts/resmokelib/testing/fixtures/shardedcluster.py",
+        "src/mongo/db/repl/replication_coordinator_impl.cpp"
+      ]
+    }
+  },
+  "merge_description": {
+    "status": "success",
+    "is_error": false,
+    "duration_ms": 21996,
+    "num_turns": 5,
+    "stop_reason": "end_turn",
+    "total_cost_usd": 0.13033375,
+    "modelUsage": {
+      "claude-opus-4-8": {
+        "inputTokens": 6,
+        "outputTokens": 1744,
+        "cacheReadInputTokens": 39620,
+        "cacheCreationInputTokens": 10703,
+        "webSearchRequests": 0,
+        "costUSD": 0.13033375,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 64000,
+        "thinkingTokens": 37,
+        "cacheCreationEphemeral5mInputTokens": 10703,
+        "cacheCreationEphemeral1hInputTokens": 0,
+        "canonicalModel": "claude-opus-4-8",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "stats": {
+      "models": {
+        "claude-opus-4-8": {
+          "tokens": {
+            "input": 6,
+            "output": 1744,
+            "cache_read": 39620,
+            "cache_creation": 10703
+          },
+          "cost_usd": 0.13033375
+        }
+      }
+    },
+    "text_result": "I read the incoming diffs for all three auto-merged files and wrote the JSON response.\n\nSummary of what the merge introduces:\n\n- **`replicaset.py`** \u2014 adds a `get_label()` method to `ReplicaSetFixture` returning `replicaset_logging_prefix`.\n- **`shardedcluster.py`** \u2014 adds a `get_label()` method to `ShardedClusterFixture` returning `cluster_logging_prefix` with a trailing `:` stripped (or `None`).\n- **`replication_coordinator_impl.cpp`** \u2014 broadens the FCBIS fallback-to-logical condition in `_initialSyncerCompletionFunction` via a new `shouldFallbackToLogical` flag that also triggers on error code `5973001` (backup cursor could not be opened), not just `InvalidSyncSource`.\n\nAll three merged cleanly with no conflict markers.",
+    "response": {
+      "summary": "Upstream merge adding a get_label() helper to the replica-set and sharded-cluster resmoke fixtures (returning a short label identifying the fixture within a MultiClusterFixture), and broadening the FCBIS fallback-to-logical initial sync condition in the replication coordinator to also trigger when a backup cursor cannot be opened on the sync source (error 5973001), in addition to the existing InvalidSyncSource case.",
+      "auto_merged": {
+        "buildscripts/resmokelib/testing/fixtures/replicaset.py": "Adds a get_label() method to ReplicaSetFixture that returns self.replicaset_logging_prefix (or None) as a short label identifying the fixture within a MultiClusterFixture.",
+        "buildscripts/resmokelib/testing/fixtures/shardedcluster.py": "Adds a get_label() method to ShardedClusterFixture that returns self.cluster_logging_prefix with a trailing ':' stripped (or None if empty) as a short label identifying the fixture within a MultiClusterFixture.",
+        "src/mongo/db/repl/replication_coordinator_impl.cpp": "In ReplicationCoordinatorImpl::_initialSyncerCompletionFunction, introduces a shouldFallbackToLogical flag that is true when opTimeStatus is ErrorCodes::InvalidSyncSource or has code 5973001 (FCBIS could not open a backup cursor on the sync source). The branch that falls back to logical initial sync now checks shouldFallbackToLogical instead of only InvalidSyncSource (still requiring the initial sync method is not already 'logical')."
+      },
+      "review_notes": "All three files merged cleanly with no conflict markers. The changes are small upstream additions (two Python helper methods and one C++ condition broadening). The C++ change aligns with PSMDB-2278 FCBIS fallback behavior; verify no Percona-specific FCBIS logic surrounding _initialSyncerCompletionFunction was affected."
+    },
+    "session": {
+      "messages": [
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "All three diffs are clear. Writing the response."
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Write"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "I read the incoming diffs for all three auto-merged files and wrote the JSON response.\n\nSummary of what the merge introduces:\n\n- **`replicaset.py`** \u2014 adds a `get_label()` method to `ReplicaSetFixture` returning `replicaset_logging_prefix`.\n- **`shardedcluster.py`** \u2014 adds a `get_label()` method to `ShardedClusterFixture` returning `cluster_logging_prefix` with a trailing `:` stripped (or `None`).\n- **`replication_coordinator_impl.cpp`** \u2014 broadens the FCBIS fallback-to-logical condition in `_initialSyncerCompletionFunction` via a new `shouldFallbackToLogical` flag that also triggers on error code `5973001` (backup cursor could not be opened), not just `InvalidSyncSource`.\n\nAll three merged cleanly with no conflict markers."
+          ],
+          "tools_used": []
+        }
+      ],
+      "metadata": {
+        "lastPrompt": "Read @/home/runner/work/percona-server-mongodb/percona-server-mongodb/.cache/mergai/prompt_20261213_051022_419797.md and write your JSON response to @/home/runner/work/percona-server-mongodb/percona-s\u2026"
+      }
+    },
+    "agent_info": {
+      "agent_type": "claude_cli",
+      "version": "2.1.346 (Claude Code)"
+    }
+  },
+  "merge_pick": {
+    "type": "ai",
+    "sha": "3d7d2e6056942d87d5e9216ba3b74b8826092ea3",
+    "short_sha": "3d7d2e60569",
+    "strategy": null,
+    "summary": "The window holds only 27 commits (below the ~50 target but the whole available range), so I take nearly all of it while respecting the rule to stop short of the freshest, unsettled commit. The newest candidate 7b778fdc is flagged most_recent and is an unrelated standalone SBE explain change, so leaving it for the next batch lets any churn settle. Cutting at 3d7d2e6 ends cleanly on the resharding transition-validation work: 3678bdb (coordinator post-transition validators) and 3d7d2e6 (recipient pre-transition check) are the stacked completion of that series, so ending right after it keeps that coherent unit together rather than splitting it. This yields a coherent 26-commit batch with a clean logical boundary.",
+    "run_url": "https://github.com/percona/percona-server-mongodb/actions/runs/49070048189"
+  }
+}
