@@ -5,15 +5,15 @@
   "upstream_ref": "mongodb/master",
   "is_up_to_date": false,
   "divergence": {
-    "commits_behind": 27,
-    "days_behind": 7,
-    "unmerged_oldest_age_days": 7.921678109699075,
-    "files_affected": 112,
-    "total_additions": 3899,
-    "total_deletions": 484,
+    "commits_behind": 29,
+    "days_behind": 9,
+    "unmerged_oldest_age_days": 9.586131298483796,
+    "files_affected": 125,
+    "total_additions": 4828,
+    "total_deletions": 653,
     "date_range": {
       "first": "2026-12-04T16:08:00+00:00",
-      "last": "2026-12-04T22:16:08+00:00"
+      "last": "2026-12-06T23:49:43+00:00"
     }
   },
   "last_merged_commit": {
@@ -38,9 +38,29 @@
   },
   "gate": {
     "open": true,
-    "reason": "max_age (7.9d >= 2d)"
+    "reason": "max_age (9.6d >= 2d)"
   },
   "unmerged_commits": [
+    {
+      "sha": "84c31d23b9e37da0dce432b4f164b80059c85278",
+      "short_sha": "84c31d23b9e",
+      "date": "2026-12-06T23:49:43+00:00",
+      "author": {
+        "name": "wt-vendoring-bot[bot]",
+        "email": "169275211+wt-vendoring-bot[bot]@users.noreply.github.com"
+      },
+      "summary": "Import wiredtiger: 4e663e37cc867450ed23d9161aa8329756e80c05 from branch mongodb-master (#68587)"
+    },
+    {
+      "sha": "8500881c4468f258ff40c9cdaff2d6f42058d5c1",
+      "short_sha": "8500881c446",
+      "date": "2026-12-06T04:26:09+00:00",
+      "author": {
+        "name": "auto-revert-app[bot]",
+        "email": "166078896+auto-revert-app[bot]@users.noreply.github.com"
+      },
+      "summary": "Revert \"SERVER-139018 Support getField through makeObj rewrite on makeBson (#68109)\" (#68585)"
+    },
     {
       "sha": "7b778fdc14885bfae5d9d569a529fd010e9970c6",
       "short_sha": "7b778fdc148",
@@ -315,23 +335,27 @@
   "merge_picks": [
     {
       "commit": {
-        "sha": "7b778fdc14885bfae5d9d569a529fd010e9970c6",
-        "short_sha": "7b778fdc148",
-        "date": "2026-12-04T22:16:08+00:00",
+        "sha": "3d7d2e6056942d87d5e9216ba3b74b8826092ea3",
+        "short_sha": "3d7d2e60569",
+        "date": "2026-12-04T22:03:04+00:00",
         "author": {
-          "name": "Ian Boros",
-          "email": "87138302+borosaurus@users.noreply.github.com"
+          "name": "nandinibhartiyaMDB",
+          "email": "104035932+nandinibhartiyaMDB@users.noreply.github.com"
         },
-        "summary": "SERVER-140415 Add SBE blueprint rewrite counts to explain (#67991)"
+        "summary": "SERVER-139806: Wire the recipient pre-transition check (#67542)"
       },
-      "strategy_name": "most_recent",
+      "strategy_name": "branching_point",
       "result": {
-        "fallback": true
+        "branches": [
+          "master",
+          "mergai/master-3d7d2e60569/main",
+          "mongodb"
+        ]
       }
     }
   ],
   "repo_url": "https://github.com/percona/percona-server-mongodb",
-  "generated_at": "2026-12-12 14:14:59",
+  "generated_at": "2026-12-14 06:11:43",
   "branch_name": "master",
   "display_name": "master"
 }
