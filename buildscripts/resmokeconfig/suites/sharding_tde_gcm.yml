@@ -12,6 +12,7 @@ selector:
     - jstests/sharding/**/libs/**/*.js
   exclude_with_any_tags:
     - does_not_support_encrypted_storage_engine
+    - assumes_change_streams_v1
 executor:
   config:
     shell_options:
