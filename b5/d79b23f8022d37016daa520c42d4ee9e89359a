@@ -1,0 +1,227 @@
+{
+  "merge_info": {
+    "target_branch": "master",
+    "target_branch_sha": "dd59bb3b79f176f7ffae34ffb7ead66b7388ad7d",
+    "merge_commit": "a4d487b99581646eeee299745bc7db4a199aac8a"
+  },
+  "mergai_version": "0.1.dev1+g9f8ddcccc",
+  "merge_context": {
+    "merge_commit": "a4d487b99581646eeee299745bc7db4a199aac8a",
+    "merged_commits": [
+      "a4d487b99581646eeee299745bc7db4a199aac8a",
+      "f42e8b81f6ca47913553ffe7660e10cb3f453a9a",
+      "fe3467c5e6fa28937e5e42207ced5e59138b950b",
+      "77db6b75e9598856b745f9095dea218bac36a8e9",
+      "588cfa35b1590b85223bbfb81762dddf17e1f0e2",
+      "c9647700a149fb1ff233c83a26020dc4123f3919",
+      "161efcf5ebb0084513ab550b3015f12f49667075",
+      "413153211c1c11cd0ac151bb66860a2059be1ba5",
+      "4536eb82e659d1da686e94ad28757bea2ab1ec9e",
+      "30fabf13842c6a1040924659cf84a94ec11d0579",
+      "2adfb348742345a5bebe010e3cf849bb9305af23",
+      "0002a50a879189bff8095b552a5649f15ba96ab7",
+      "79a66b63c381d4f966680b21264e4179ad6a39a9",
+      "e4bcb4dd59b5e7b036915f42ad33f72bfabdf85a",
+      "9e1ff71ade753c08788930b64b0ce34a484821e6",
+      "17efe693512d7de27d298802197df5e677848b17",
+      "8a67a5057fdad09a6cb6004db6d7cfc8ac437e20",
+      "2af35e88a1f1bf94d888683632b23d3c552d5ee4",
+      "b3ee86a86941e27fe691da1ab1a39a5422a1ab28",
+      "aa10c5502d150a74fb6047e97f38aeb752e532bf",
+      "752faa883fa9142e8b5e48bcf527fd91da755b28",
+      "e20ff3f6391cde0bae9cd35d83f13f747bfcf0e5",
+      "d85c207eed737a62c46b7ff824af03f05a79238b",
+      "e6c282b12ed5ddef7baf2c90018b9805ecbe363e",
+      "69c47a44dc6f1d0f090ecb3ca4c5784f45947c51",
+      "ec1827ca898cfdde6ca62dcce807a6e03fa915b6",
+      "6ce070adbecfc840fa2a9f14331b4167bf4acdbf",
+      "ff310115726acc96762ffbd0973bc74ba8c8d635",
+      "05568077213103c7290f00208365419f4777e1e9",
+      "08ebf54ac02bc37fae712e8a43fbb7cde38216dc",
+      "8240d5c62f0ed37d743bfb09609ce4a981efd934",
+      "6158cbac620e0ddb7bf9b6f04a50690865862254",
+      "4b1c1490bc74eb2e13cec64e0ea5210f230fd9be",
+      "4761bdda3e5404c928eb4721752f2676c023c2ba",
+      "47acf7de1c4c653f6ef9a1eee3f6d0be740929c4",
+      "35969d3538985e2ffae43ddb2f707189a5295097",
+      "0e958d60ddc4cb8a692eb3b366c0f7b07845c85b",
+      "eea7b4b2e67128b7021d6158e3d68f7552133847",
+      "75ff136be78f2c3c70c80aa82337ac4a8a1f2574",
+      "ae065dd49bd81bffb01722c15598bcbb773d8ada",
+      "98e0c56d30c135468141e8160d0947dbf8fc63b8",
+      "83f76bfb58028a0d6609cbbc8d76613c6f3a9340",
+      "e311a11d11a4598227fb5a1c21c02bc69c7e5204",
+      "eba4b87be957440d097d939c53e0eac3ba9cf54b",
+      "d4d29f66f9f0e300662a0167e4aa8c8773123292",
+      "1378fc99340ceaa28dab97ba495049af039734b8",
+      "3441747fd8cc152186675e0efeb02503892266b1",
+      "052a7f7f3f7fd5b41dc7edd582035117e19bdda1",
+      "dcd100b23fb9bd64722c2ed4da9b6e7a37ef2823",
+      "f2b8d0783193bfcbc3dae644f68d4c75a16ea3fb",
+      "440b585e4238e0c97f217d151745162a71ce26bc",
+      "ad520a7246818045ae6b75c2e773573ec2d760e0",
+      "11edb4dc438ce0d73fafd1353178aa0ad7d96db7",
+      "7b5bd412479805230020c1ed99bc329b91462539",
+      "430c3ef1a59adef7698b4c45936f0b2eae08a142",
+      "595bad26f281552bd93e5865fb8f28d2e55c68b7",
+      "c7c4ec5620457a0489b769dc00f97d7eebcddd81",
+      "9666a26b135cefd695bc9ed529ee5da191d36925",
+      "2a3956736d566e253e54d1a5eba6af352742ccc8",
+      "ac2e020d99a5e18b3bd3a516d1e37f2cc2a5198f",
+      "886e0b86896f0e1aafd70b5309c0cd2aca565a79",
+      "418e13f24f5aab0497fa5b506a1cddb832a30d14",
+      "84c31d23b9e37da0dce432b4f164b80059c85278",
+      "8500881c4468f258ff40c9cdaff2d6f42058d5c1",
+      "7b778fdc14885bfae5d9d569a529fd010e9970c6"
+    ],
+    "important_files_modified": [],
+    "auto_merged": {
+      "strategy": "ort",
+      "files": [
+        "MODULE.bazel.lock",
+        "buildscripts/resmokelib/testing/fixtures/replicaset.py",
+        "jstests/auth/lib/commands_lib.js",
+        "src/mongo/db/BUILD.bazel",
+        "src/mongo/db/auth/action_type.idl",
+        "src/mongo/db/pipeline/BUILD.bazel",
+        "src/mongo/db/repl/BUILD.bazel",
+        "src/mongo/db/storage/BUILD.bazel",
+        "src/mongo/db/storage/wiredtiger/BUILD.bazel",
+        "src/third_party/wiredtiger/src/conn/conn_api.c",
+        "src/third_party/wiredtiger/src/include/wiredtiger.h.in"
+      ]
+    }
+  },
+  "merge_description": {
+    "status": "success",
+    "is_error": false,
+    "duration_ms": 46272,
+    "num_turns": 4,
+    "stop_reason": "end_turn",
+    "total_cost_usd": 0.25400575,
+    "modelUsage": {
+      "claude-opus-4-8": {
+        "inputTokens": 8,
+        "outputTokens": 3523,
+        "cacheReadInputTokens": 70444,
+        "cacheCreationInputTokens": 20907,
+        "webSearchRequests": 0,
+        "costUSD": 0.25400575,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 64000,
+        "thinkingTokens": 191,
+        "cacheCreationEphemeral5mInputTokens": 20907,
+        "cacheCreationEphemeral1hInputTokens": 0,
+        "canonicalModel": "claude-opus-4-8",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "stats": {
+      "models": {
+        "claude-opus-4-8": {
+          "tokens": {
+            "input": 8,
+            "output": 3523,
+            "cache_read": 70444,
+            "cache_creation": 20907
+          },
+          "cost_usd": 0.25400575
+        }
+      }
+    },
+    "text_result": "I've read the actual `diff base \u2192 merge commit` diff for all 11 auto-merged files and written the JSON description.\n\nKey changes this merge pulls in from upstream:\n\n- **New `$persistedStats` aggregation stage** \u2014 the bulk of the merge. It adds a `persistedStats` auth action type, wires the document source / exec stage / IDL generator / unit test into the `db`, `pipeline` BUILD files, and adds an auth-commands test case (`aggregate_persistedStats`, gated on `featureFlagPersistentStats`).\n- **Oplog truncation stats refactor** \u2014 a new `oplog_truncation_stats` bazel library, now depended on by `repl`, `storage` (`oplog_truncation`) and `wiredtiger`.\n- **WiredTiger base-config recovery** \u2014 `conn_api.c` now renames an invalid base config file aside (`WT_BASECONFIG` \u2192 `WT_BASECONFIG_BAD`) and advises the user to recover, instead of flagging `WT_CONN_DATA_CORRUPTION`.\n- **replicaset.py** \u2014 removes a `disaggregatedStorageEnabled` early-return workaround so it always waits for stable recovery timestamps.\n- **wiredtiger.h.in** \u2014 generated stat-constant renumbering (drops `WT_STAT_CONN_CURSOR_INSERT`).\n- **MODULE.bazel.lock** \u2014 regenerated weaver binary extension specs.\n\nEvery file merged cleanly with no conflict markers, and none of the diffs touch Percona-specific code.",
+    "response": {
+      "summary": "Upstream merge that introduces a new $persistedStats aggregation stage (with its IDL/exec wiring, a new 'persistedStats' auth action type, and an auth-commands test), splits oplog truncation statistics into a new 'oplog_truncation_stats' bazel library consumed by repl, storage oplog_truncation and wiredtiger, changes WiredTiger to rename an invalid base configuration file aside and tell the user how to recover instead of flagging data corruption, removes a disaggregated-storage early-return workaround in the replica set fixture, and regenerates build lock/stat artifacts.",
+      "auto_merged": {
+        "MODULE.bazel.lock": "Regenerated lock file. The weaver_binary_extension entry's bzlTransitiveDigest changes and generatedRepoSpecs now enumerate per-platform weaver binary repositories (e.g. weaver_binary_linux_aarch64, weaver_binary_linux_x86_64). Machine-generated; no manual logic.",
+        "buildscripts/resmokelib/testing/fixtures/replicaset.py": "Removes a TODO(SERVER-132991) workaround in the stable-recovery-timestamp wait path: the block that read mongod_options, checked the disaggregatedStorageEnabled set parameter, and returned early when disaggregated storage was enabled is deleted, so the fixture now always proceeds to wait for every node to report a stable recovery timestamp.",
+        "jstests/auth/lib/commands_lib.js": "Adds a new authorization test case 'aggregate_persistedStats' exercising an aggregate with a {$persistedStats: {statType: \"samples\"}} pipeline stage. It is skipSharded (TODO SERVER-124352), gated on the featureFlagPersistentStats feature flag, sets up/tears down a 'foo' collection, and asserts the required roles (dbOwner, root, __system) and privileges (the new 'persistedStats' action on the db plus 'find' on the collection).",
+        "src/mongo/db/BUILD.bazel": "Adds the //src/mongo/db/exec/agg:persisted_stats_stage.cpp source to the library's srcs list, wiring in the execution stage for the new $persistedStats aggregation stage.",
+        "src/mongo/db/auth/action_type.idl": "Adds a new 'persistedStats' value to the ActionType enum (commented 'view persisted stats'), inserted between oidReset and planCacheIndexFilter.",
+        "src/mongo/db/pipeline/BUILD.bazel": "Wires up the new $persistedStats document source: adds a document_source_persisted_stats_gen idl_generator (from document_source_persisted_stats.idl, depending on basic_types_gen), adds document_source_persisted_stats_gen and document_source_persisted_stats.cpp to the pipeline library srcs, and adds document_source_persisted_stats_test.cpp to the unit test srcs.",
+        "src/mongo/db/repl/BUILD.bazel": "Adds a dependency on //src/mongo/db/storage:oplog_truncation_stats to the library deps (inserted next to the existing storage:checkpointer dep).",
+        "src/mongo/db/storage/BUILD.bazel": "Introduces a new mongo_cc_library 'oplog_truncation_stats' (srcs oplog_truncation_stats.cpp, dep //src/mongo:base) and makes the existing 'oplog_truncation' library depend on the new :oplog_truncation_stats target.",
+        "src/mongo/db/storage/wiredtiger/BUILD.bazel": "Adds //src/mongo/db/storage:oplog_truncation_stats to the WiredTiger library deps (inserted next to storage:index_entry_comparison).",
+        "src/third_party/wiredtiger/src/conn/conn_api.c": "Adds a new static helper __conn_rename_bad_base_config that, for non-readonly connections, renames WT_BASECONFIG to WT_BASECONFIG_BAD (reporting it was renamed) and signals via *renamedp. In __conn_config_file, the handling of an EINVAL from the base configuration file is changed: instead of setting WT_CONN_DATA_CORRUPTION and returning WT_ERROR, it now calls the new helper and returns WT_ERROR with a message telling the user to correct the file or reopen with config_base=false.",
+        "src/third_party/wiredtiger/src/include/wiredtiger.h.in": "Generated WiredTiger stat header update. Removes the WT_STAT_CONN_CURSOR_INSERT connection statistic (previously 1530) and renumbers the subsequent WT_STAT_CONN_CURSOR_* connection statistic constants down by one accordingly."
+      },
+      "review_notes": "All files auto-merged cleanly with no conflict markers. The dominant theme is the new $persistedStats aggregation stage plus the 'persistedStats' auth action, spread across the IDL, BUILD.bazel files and the auth test. A second theme factors oplog truncation stats into a dedicated bazel library. None of these diffs touch Percona-specific code paths; the BUILD.bazel edits are additive dependency/src entries. The wiredtiger.h.in change is purely mechanical stat-constant renumbering from upstream code generation. Verify the new persisted-stats sources referenced in BUILD files (persisted_stats_stage.cpp, document_source_persisted_stats.{cpp,idl}, tests) are present in the tree so the build resolves."
+    },
+    "session": {
+      "messages": [
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "I'll read the actual diffs for each file in the changeset to describe the merge accurately."
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "Now the wiredtiger third_party files and MODULE.bazel.lock:"
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "I have enough to write the description."
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Write"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "I've read the actual `diff base \u2192 merge commit` diff for all 11 auto-merged files and written the JSON description.\n\nKey changes this merge pulls in from upstream:\n\n- **New `$persistedStats` aggregation stage** \u2014 the bulk of the merge. It adds a `persistedStats` auth action type, wires the document source / exec stage / IDL generator / unit test into the `db`, `pipeline` BUILD files, and adds an auth-commands test case (`aggregate_persistedStats`, gated on `featureFlagPersistentStats`).\n- **Oplog truncation stats refactor** \u2014 a new `oplog_truncation_stats` bazel library, now depended on by `repl`, `storage` (`oplog_truncation`) and `wiredtiger`.\n- **WiredTiger base-config recovery** \u2014 `conn_api.c` now renames an invalid base config file aside (`WT_BASECONFIG` \u2192 `WT_BASECONFIG_BAD`) and advises the user to recover, instead of flagging `WT_CONN_DATA_CORRUPTION`.\n- **replicaset.py** \u2014 removes a `disaggregatedStorageEnabled` early-return workaround so it always waits for stable recovery timestamps.\n- **wiredtiger.h.in** \u2014 generated stat-constant renumbering (drops `WT_STAT_CONN_CURSOR_INSERT`).\n- **MODULE.bazel.lock** \u2014 regenerated weaver binary extension specs.\n\nEvery file merged cleanly with no conflict markers, and none of the diffs touch Percona-specific code."
+          ],
+          "tools_used": []
+        }
+      ],
+      "metadata": {
+        "lastPrompt": "Read @/home/runner/work/percona-server-mongodb/percona-server-mongodb/.cache/mergai/prompt_20261215_051404_058182.md and write your JSON response to @/home/runner/work/percona-server-mongodb/percona-s\u2026"
+      }
+    },
+    "agent_info": {
+      "agent_type": "claude_cli",
+      "version": "2.1.347 (Claude Code)"
+    }
+  },
+  "merge_pick": {
+    "type": "ai",
+    "sha": "a4d487b99581646eeee299745bc7db4a199aac8a",
+    "short_sha": "a4d487b9958",
+    "strategy": "huge_commit",
+    "summary": "Taking the full 65-commit window because it is the only boundary that keeps every revert paired with its original so they cancel inside one merge. The window contains four revert pairs whose originals sit deep in range: streams-preview (ad520a7 -> ae065dd), Cross-build IBM SERVER-140904 (75ff136 -> 0002a50), SERVER-139511 addend (aa10c55 -> fe3467c5), and crucially the huge_commit SERVER-134633 samplingCE (3441747, 35 files/946 lines -> revert a4d487b, the newest candidate). samplingCE's original is at position 19, far too deep to stop before, so any boundary short of the end would import a 946-line huge commit into the fork, resolve its conflicts, and then revert it in the very next batch - exactly the wasted conflict-resolution effort the rules warn against. The wiredtiger import at 588cfa35 is an attractive atomic boundary but would split both the samplingCE and SERVER-139511 revert pairs. Ending on a4d487b is clean: it is itself a self-contained revert (a settled outcome, not an unsettled fresh feature), it completes the pairing so this merge is a net no-op for the reverted work, it leaves zero omitted tail, and it resets the full divergence (gate forced on conflict, 65 behind, oldest 10 days). The only cost is pulling in the fresh SERVER-136357 JS-to-log feature at the edge, which is outweighed by avoiding the certain waste of importing then reverting a huge commit across two batches.",
+    "run_url": "https://github.com/percona/percona-server-mongodb/actions/runs/49468665547"
+  }
+}
