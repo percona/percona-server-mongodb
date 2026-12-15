@@ -8,9 +8,7 @@
  *   cannot_run_during_upgrade_downgrade,
  *   # "Explain of a resolved view must be executed by mongos"
  *   directly_against_shardsvrs_incompatible,
- *   # Some suites use mixed-binary cluster setup where some nodes might have the flag enabled while
- *   # others -- not. For this test we need control over whether the flag is set on the node that
- *   # ends up executing the query.
+ *   # The test sets the spilling parameter on the node that executes the query.
  *   assumes_standalone_mongod,
  * ]
  */
@@ -25,12 +23,7 @@ import {
     blockProcessingTestCases,
     generateMetaVals,
 } from "jstests/libs/query/block_processing_test_cases.js";
-import {
-    checkSbeFullFeatureFlagEnabled,
-    checkSbeStatus,
-    kSbeDisabled,
-    kSbeFullyEnabled,
-} from "jstests/libs/query/sbe_util.js";
+import {checkSbeFullyEnabled, checkSbeRestricted} from "jstests/libs/query/sbe_util.js";
 
 TimeseriesTest.run((insert) => {
     const datePrefix = 1680912440;
@@ -128,16 +121,10 @@ TimeseriesTest.run((insert) => {
         insert(collNotTs, documents);
     }
 
-    // Block based $group is guarded behind (SbeFull || SbeBlockHashAgg).
-    const sbeStatus = checkSbeStatus(db);
-
-    const sbeFullyEnabled = checkSbeFullFeatureFlagEnabled(db);
-    const featureFlagsAllowBlockHashAgg =
-        // SBE can't be disabled altogether.
-        sbeStatus != kSbeDisabled &&
-        // Either we have SBE full or the SBE BlockHashAgg flag.
-        (sbeStatus == kSbeFullyEnabled ||
-            FeatureFlagUtil.isPresentAndEnabled(db.getMongo(), "SbeBlockHashAgg"));
+    const sbeFullyEnabled = checkSbeFullyEnabled(db);
+    const sbeEnabled = sbeFullyEnabled || checkSbeRestricted(db);
+    const allowsUnprunedPushdown =
+        sbeFullyEnabled && FeatureFlagUtil.isPresentAndEnabled(db, "SbeDisableUnpackBucketPruning");
 
     function runTests(allowDiskUse, forceIncreasedSpilling) {
         assert.commandWorked(
@@ -164,8 +151,8 @@ TimeseriesTest.run((insert) => {
             datePrefix,
             dateUpperBound,
             dateLowerBound,
-            featureFlagsAllowBlockHashAgg,
-            sbeFullyEnabled,
+            sbeEnabled,
+            allowsUnprunedPushdown,
         );
 
         for (let testcase of testcases) {

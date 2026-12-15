@@ -1592,6 +1592,8 @@ static const StringDataMap<AccumOpInfo> accumOpInfoMap = {
     {AccumulatorFirst::kName,
      AccumOpInfo{.buildSinglePurposeAccum =
                      makeBuildFn(&buildSinglePurposeAccum<sbe::FirstHashAggAccumulator>),
+                 .buildCompactAccum =
+                     makeBuildFn(&buildSinglePurposeAccum<sbe::CompactFirstHashAggAccumulator>),
                  .buildAddExprs = makeBuildFn(&buildAccumExprsFirstLast),
                  .buildAddAggs = makeBuildFn(&buildAccumAggsFirst),
                  .buildCombineAggs = makeBuildFn(&buildCombineAggsFirst)}},
@@ -1605,7 +1607,9 @@ static const StringDataMap<AccumOpInfo> accumOpInfoMap = {
 
     // Last
     {AccumulatorLast::kName,
-     AccumOpInfo{.buildAddExprs = makeBuildFn(&buildAccumExprsFirstLast),
+     AccumOpInfo{.buildCompactAccum =
+                     makeBuildFn(&buildSinglePurposeAccum<sbe::CompactLastHashAggAccumulator>),
+                 .buildAddExprs = makeBuildFn(&buildAccumExprsFirstLast),
                  .buildAddAggs = makeBuildFn(&buildAccumAggsLast),
                  .buildCombineAggs = makeBuildFn(&buildCombineAggsLast)}},
 

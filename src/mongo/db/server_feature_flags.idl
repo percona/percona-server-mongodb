@@ -67,7 +67,7 @@ feature_flags:
             Enable standby startup oplog recovery from the Object Read Proxy
             when the required logs have been truncated from the Log Service.
         cpp_varname: gFeatureFlagPaliORPFallback
-        default: false
+        default: true
         fcv_gated: false
     featureFlagPaliGetPageV2:
         description: >-
@@ -428,7 +428,7 @@ feature_flags:
     featureFlagPipelinedOplogApplier:
         description: "Enable pipelined oplog applier."
         cpp_varname: gFeatureFlagPipelinedOplogApplier
-        default: false
+        default: true
         fcv_gated: false
     featureFlagAllocationTimeMemoryTracking:
         description: "Enable allocation time memory tracking."

@@ -428,7 +428,7 @@ struct QuerySolutionNodeWithSortSet : public QuerySolutionNode {
  *   - kCollectionSize: the collection does not exist or is below the minimum size
  *     (internalQueryParallelQueryMinCollectionSizeBytes).
  *   - kUnsupportedNode: the plan contains a node or access path that is not parallel eligible.
- *   - kRequestedNaturalOrder: the query asks for the natural scan order, with a '$natural' hint or
+ *   - kRequiresNaturalOrder: the query requires a natural scan order, with a '$natural' hint or
  *     sort, which a parallel plan would not preserve. Query settings index hints may do so too, so
  *     any applied query settings report this reason as well, as do capped collections, which
  *     return documents in insertion order without a sort.
@@ -436,12 +436,12 @@ struct QuerySolutionNodeWithSortSet : public QuerySolutionNode {
  *     the cost of starting parallel workers is not worth paying for it.
  *   - kPassedHeuristicGates: every gate passed, so the parallel plan was built.
  */
-#define PARALLEL_PLAN_REASON_TABLE(X)                  \
-    X(kQueryKnob, "queryKnob")                         \
-    X(kCollectionSize, "collectionSize")               \
-    X(kUnsupportedNode, "unsupportedNode")             \
-    X(kRequestedNaturalOrder, "requestedNaturalOrder") \
-    X(kSingleBatch, "singleBatch")                     \
+#define PARALLEL_PLAN_REASON_TABLE(X)                 \
+    X(kQueryKnob, "queryKnob")                        \
+    X(kCollectionSize, "collectionSize")              \
+    X(kUnsupportedNode, "unsupportedNode")            \
+    X(kRequiresNaturalOrder, "requestedNaturalOrder") \
+    X(kSingleBatch, "singleBatch")                    \
     X(kPassedHeuristicGates, "passedHeuristicGates")
 
 QUERY_UTIL_NAMED_ENUM_DEFINE(ParallelPlanReason, PARALLEL_PLAN_REASON_TABLE)
@@ -1403,6 +1403,7 @@ struct SortNode : public QuerySolutionNodeWithSortSet {
     LimitSkipParameterization canBeParameterized = LimitSkipParameterization::Disabled;
 
     bool addSortKeyMetadata = false;
+    bool sortIsCovered = false;
 
     // The maximum number of bytes of memory we're willing to use during execution of the sort. If
     // this limit is exceeded and we're not allowed to spill to disk, the query will fail at

@@ -2100,6 +2100,33 @@ export const authCommandsLib = {
             ],
         },
         {
+            testname: "aggregate_persistedStats",
+            command: {
+                aggregate: "foo",
+                pipeline: [{$persistedStats: {statType: "samples"}}],
+                cursor: {},
+            },
+            // TODO SERVER-124352: update this when $persistedStats supports mongos
+            skipSharded: true,
+            skipTest: (conn) => !isFeatureEnabled(conn, "featureFlagPersistentStats"),
+            setup: function (db) {
+                assert.commandWorked(db.createCollection("foo"));
+            },
+            teardown: function (db) {
+                db.foo.drop();
+            },
+            testcases: [
+                {
+                    runOnDb: firstDbName,
+                    roles: {dbOwner: 1, root: 1, __system: 1},
+                    privileges: [
+                        {resource: {db: firstDbName, collection: ""}, actions: ["persistedStats"]},
+                        {resource: {db: firstDbName, collection: "foo"}, actions: ["find"]},
+                    ],
+                },
+            ],
+        },
+        {
             testname: "aggregate_planCacheStats",
             command: {aggregate: "foo", pipeline: [{$planCacheStats: {}}], cursor: {}},
             skipSharded: true,
