@@ -3,9 +3,177 @@
   "upstream_branch": "master",
   "fork_ref": "HEAD",
   "upstream_ref": "mongodb/master",
-  "is_up_to_date": true,
+  "is_up_to_date": false,
+  "divergence": {
+    "commits_behind": 11,
+    "days_behind": 7,
+    "unmerged_oldest_age_days": 7.248321039293982,
+    "files_affected": 74,
+    "total_additions": 4298,
+    "total_deletions": 956,
+    "date_range": {
+      "first": "2026-12-08T09:56:20+00:00",
+      "last": "2026-12-08T15:39:09+00:00"
+    }
+  },
+  "last_merged_commit": {
+    "sha": "a4d487b99581646eeee299745bc7db4a199aac8a",
+    "short_sha": "a4d487b9958",
+    "date": "2026-12-08T03:26:09+00:00",
+    "author": {
+      "name": "auto-revert-app[bot]",
+      "email": "166078896+auto-revert-app[bot]@users.noreply.github.com"
+    },
+    "summary": "Revert \"SERVER-134633 Add partial index support to samplingCE (#64243)\" (#68717)"
+  },
+  "first_unmerged_commit": {
+    "sha": "7b9620970c49e490bbd25c9555b28251da5ae1c4",
+    "short_sha": "7b9620970c4",
+    "date": "2026-12-08T09:56:20+00:00",
+    "author": {
+      "name": "fotiniAlvanaki",
+      "email": "78495594+fotiniAlvanaki@users.noreply.github.com"
+    },
+    "summary": "SERVER-140934 Charge and release the memory of the stored key in the SBE lookup hash table (#68501)"
+  },
+  "gate": {
+    "open": true,
+    "reason": "force:conflict"
+  },
+  "unmerged_commits": [
+    {
+      "sha": "13013a3c18187f4a662d43369d241f292ab8a320",
+      "short_sha": "13013a3c181",
+      "date": "2026-12-08T15:39:09+00:00",
+      "author": {
+        "name": "mongo-pr-bot[bot]",
+        "email": "230616009+mongo-pr-bot[bot]@users.noreply.github.com"
+      },
+      "summary": "SERVER-110427 Update profiling data (#68719)"
+    },
+    {
+      "sha": "57fc3e19f369d1d8b580e7b7fb82bf5098b63cd8",
+      "short_sha": "57fc3e19f36",
+      "date": "2026-12-08T15:17:59+00:00",
+      "author": {
+        "name": "Vadim Piven",
+        "email": "vadim@piven.tech"
+      },
+      "summary": "SERVER-138602 Add default paths to analyze command for single field stats (#68268)"
+    },
+    {
+      "sha": "d694a02aa936bd644d71fe581b5fde69372023b2",
+      "short_sha": "d694a02aa93",
+      "date": "2026-12-08T15:16:30+00:00",
+      "author": {
+        "name": "Anja Kalaba",
+        "email": "anja.kalaba@mongodb.com"
+      },
+      "summary": "SERVER-141162 Set fail point on config shard secondaries in resharding_disallow_drop.js (#68679)"
+    },
+    {
+      "sha": "f0ac087520469dd07a7095ebadd8fdc7d8c2fd70",
+      "short_sha": "f0ac0875204",
+      "date": "2026-12-08T15:09:00+00:00",
+      "author": {
+        "name": "Marco Bizzarri",
+        "email": "marco.bizzarri@mongodb.com"
+      },
+      "summary": "SERVER-141178 Cached FCV document stays stale when rollback leaves the effective FCV unchanged (#68724)"
+    },
+    {
+      "sha": "e2020cc6814386b8c0c2a9dcec745410967a1b58",
+      "short_sha": "e2020cc6814",
+      "date": "2026-12-08T14:43:46+00:00",
+      "author": {
+        "name": "nicola cabiddu",
+        "email": "nicolacabiddu@gmail.com"
+      },
+      "summary": "SERVER-139246: Retarget change stream across error resume gaps (#66747)"
+    },
+    {
+      "sha": "ddc2a957287d18223459bbe12e051480b4078d93",
+      "short_sha": "ddc2a957287",
+      "date": "2026-12-08T13:46:11+00:00",
+      "author": {
+        "name": "Zack Winter",
+        "email": "3457246+zackwintermdb@users.noreply.github.com"
+      },
+      "summary": "SERVER-140757: Upgrade to Bazel 9.3.3 (#68353)"
+    },
+    {
+      "sha": "b4eff65bc42ae76417bf560585abd035bba42a63",
+      "short_sha": "b4eff65bc42",
+      "date": "2026-12-08T13:07:57+00:00",
+      "author": {
+        "name": "Jan",
+        "email": "jsteemann@users.noreply.github.com"
+      },
+      "summary": "SERVER-140994: Test overriding end-of-transaction params via query settings (#68510)"
+    },
+    {
+      "sha": "381eb1be444c958b9b29d796f234dff81f607a31",
+      "short_sha": "381eb1be444",
+      "date": "2026-12-08T11:49:13+00:00",
+      "author": {
+        "name": "Meryama",
+        "email": "meryama.nadim@mongodb.com"
+      },
+      "summary": "SERVER-138962: re-enable transactions_error_labels.js in disagg sharded suite (#68383)"
+    },
+    {
+      "sha": "4759fcea132ec9bd5ec00162ca56d7cd2935cd3f",
+      "short_sha": "4759fcea132",
+      "date": "2026-12-08T11:23:47+00:00",
+      "author": {
+        "name": "Jan",
+        "email": "jsteemann@users.noreply.github.com"
+      },
+      "summary": "SERVER-141196: Add test for resuming from EOT event (#68722)"
+    },
+    {
+      "sha": "86e4e666e4a4e9ad9e852c3be1100ec77d14046a",
+      "short_sha": "86e4e666e4a",
+      "date": "2026-12-08T10:45:13+00:00",
+      "author": {
+        "name": "Jack Keenan",
+        "email": "jack.keenan@mongodb.com"
+      },
+      "summary": "SERVER-130301 Count records read past the end bound in SBE scan numReads (#68288)"
+    },
+    {
+      "sha": "7b9620970c49e490bbd25c9555b28251da5ae1c4",
+      "short_sha": "7b9620970c4",
+      "date": "2026-12-08T09:56:20+00:00",
+      "author": {
+        "name": "fotiniAlvanaki",
+        "email": "78495594+fotiniAlvanaki@users.noreply.github.com"
+      },
+      "summary": "SERVER-140934 Charge and release the memory of the stored key in the SBE lookup hash table (#68501)"
+    }
+  ],
+  "merge_picks": [
+    {
+      "commit": {
+        "sha": "ddc2a957287d18223459bbe12e051480b4078d93",
+        "short_sha": "ddc2a957287",
+        "date": "2026-12-08T13:46:11+00:00",
+        "author": {
+          "name": "Zack Winter",
+          "email": "3457246+zackwintermdb@users.noreply.github.com"
+        },
+        "summary": "SERVER-140757: Upgrade to Bazel 9.3.3 (#68353)"
+      },
+      "strategy_name": "conflict",
+      "result": {
+        "conflicting_files": [
+          "MODULE.bazel.lock"
+        ]
+      }
+    }
+  ],
   "repo_url": "https://github.com/percona/percona-server-mongodb",
-  "generated_at": "2026-12-15 06:52:30",
+  "generated_at": "2026-12-15 15:53:50",
   "branch_name": "master",
   "display_name": "master"
 }
