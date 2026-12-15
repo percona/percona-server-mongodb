@@ -85,27 +85,27 @@
 
 PSMDB_REMOTE_EXECUTION_CONTAINERS = {
     "amazon_linux_2023": {
-        "container-url": "docker://docker.io/perconalab/psmdb-rbe:amazonlinux-2023-8.3-2d593e6f8e85df6f1865ceff13993a02a595d856",
+        "container-url": "docker://docker.io/perconalab/psmdb-rbe:amazonlinux-2023-8.3-00bc8395a4ee2d606b04b47a32c2bd96bb8132ef",
     },
     "debian12": {
-        "container-url": "docker://docker.io/perconalab/psmdb-rbe:debian-bookworm-8.3-2d593e6f8e85df6f1865ceff13993a02a595d856",
+        "container-url": "docker://docker.io/perconalab/psmdb-rbe:debian-bookworm-8.3-00bc8395a4ee2d606b04b47a32c2bd96bb8132ef",
     },
     "debian13": {
-        "container-url": "docker://docker.io/perconalab/psmdb-rbe:debian-trixie-8.3-2d593e6f8e85df6f1865ceff13993a02a595d856",
+        "container-url": "docker://docker.io/perconalab/psmdb-rbe:debian-trixie-8.3-00bc8395a4ee2d606b04b47a32c2bd96bb8132ef",
     },
     "rhel8": {
-        "container-url": "docker://docker.io/perconalab/psmdb-rbe:oraclelinux-8-8.3-2d593e6f8e85df6f1865ceff13993a02a595d856",
+        "container-url": "docker://docker.io/perconalab/psmdb-rbe:oraclelinux-8-8.3-00bc8395a4ee2d606b04b47a32c2bd96bb8132ef",
     },
     "rhel9": {
-        "container-url": "docker://docker.io/perconalab/psmdb-rbe:oraclelinux-9-8.3-2d593e6f8e85df6f1865ceff13993a02a595d856",
+        "container-url": "docker://docker.io/perconalab/psmdb-rbe:oraclelinux-9-8.3-00bc8395a4ee2d606b04b47a32c2bd96bb8132ef",
     },
     "rhel10": {
-        "container-url": "docker://docker.io/perconalab/psmdb-rbe:oraclelinux-10-8.3-2d593e6f8e85df6f1865ceff13993a02a595d856",
+        "container-url": "docker://docker.io/perconalab/psmdb-rbe:oraclelinux-10-8.3-00bc8395a4ee2d606b04b47a32c2bd96bb8132ef",
     },
     "ubuntu22": {
-        "container-url": "docker://docker.io/perconalab/psmdb-rbe:ubuntu-jammy-8.3-2d593e6f8e85df6f1865ceff13993a02a595d856",
+        "container-url": "docker://docker.io/perconalab/psmdb-rbe:ubuntu-jammy-8.3-00bc8395a4ee2d606b04b47a32c2bd96bb8132ef",
     },
     "ubuntu24": {
-        "container-url": "docker://docker.io/perconalab/psmdb-rbe:ubuntu-noble-8.3-2d593e6f8e85df6f1865ceff13993a02a595d856",
+        "container-url": "docker://docker.io/perconalab/psmdb-rbe:ubuntu-noble-8.3-00bc8395a4ee2d606b04b47a32c2bd96bb8132ef",
     },
 }
