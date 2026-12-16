@@ -158,6 +158,39 @@ function _verifySearchIndexDropped(coll, indexName) {
     );
 }
 
+/**
+ * mongot-community acknowledges dropSearchIndex (and stops listing the index) before its query
+ * catalog forgets the index; it syncs about once a second (PS4M-38). Until then a query of the
+ * other index type fails with a type or mapping error, so wait until that error stops.
+ */
+function _waitForDroppedIndexUnresolvable(coll, name, type) {
+    const pipeline =
+        type === "vectorSearch"
+            ? [{$search: {index: name, exists: {path: "_id"}}}]
+            : [
+                  {
+                      $vectorSearch: {
+                          index: name,
+                          path: "__dropProbe",
+                          queryVector: [1],
+                          limit: 1,
+                          exact: true,
+                      },
+                  },
+              ];
+    // Over a live search index the $vectorSearch probe fails the field-mapping check instead.
+    const mismatch = /Cannot execute \$(search|vectorSearch) over|must be indexed as "vector"/;
+    let res;
+    assert.soon(
+        () => {
+            res = coll.getDB().runCommand({aggregate: coll.getName(), pipeline, cursor: {}});
+            return res.ok === 1 || !mismatch.test(res.errmsg);
+        },
+        () => "Dropped search index '" + name + "' is still resolvable: " + tojson(res),
+        30 * 1000,
+    );
+}
+
 function _runAndReplicateSearchIndexCommand(coll, userCmd, indexName, latestDefinition = null) {
     let response = assert.commandWorked(coll.getDB().runCommand(userCmd));
     // Please see block comment at the top of this file to understand the sharded implementation.
@@ -232,11 +265,15 @@ export function dropSearchIndex(coll, keys) {
         throw new Error("dropSearchIndex library helper only accepts a search index name");
     }
     let name = keys["name"];
+    const dropped = coll.aggregate([{$listSearchIndexes: {name}}]).toArray();
     let userCmd = {dropSearchIndex: coll.getName(), name};
     let res = _runAndReplicateSearchIndexCommand(coll, userCmd, name);
 
     // Verify the index was properly dropped by running $listSearchIndexes.
     _verifySearchIndexDropped(coll, name);
+    if (dropped.length > 0) {
+        _waitForDroppedIndexUnresolvable(coll, name, dropped[0].type);
+    }
 
     return res;
 }
