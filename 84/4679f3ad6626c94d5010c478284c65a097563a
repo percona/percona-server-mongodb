@@ -1,0 +1,159 @@
+{
+  "merge_info": {
+    "target_branch": "master",
+    "target_branch_sha": "20f478e9a5be644079594051f0dd377cadd353c0",
+    "merge_commit": "9d0f6a385779e6a5829d127cd906138bd6a04e0c"
+  },
+  "mergai_version": "0.1.dev1+g9f8ddcccc",
+  "solutions": [
+    {
+      "status": "success",
+      "is_error": false,
+      "duration_ms": 69502,
+      "num_turns": 8,
+      "stop_reason": "end_turn",
+      "total_cost_usd": 0.2310975,
+      "modelUsage": {
+        "claude-opus-4-8": {
+          "inputTokens": 16,
+          "outputTokens": 2669,
+          "cacheReadInputTokens": 141735,
+          "cacheCreationInputTokens": 14948,
+          "webSearchRequests": 0,
+          "costUSD": 0.2310975,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 64000,
+          "thinkingTokens": 226,
+          "cacheCreationEphemeral5mInputTokens": 14948,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-opus-4-8",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "stats": {
+        "models": {
+          "claude-opus-4-8": {
+            "tokens": {
+              "input": 16,
+              "output": 2669,
+              "cache_read": 141735,
+              "cache_creation": 14948
+            },
+            "cost_usd": 0.2310975
+          }
+        }
+      },
+      "text_result": "Resolved the single conflict in `MODULE.bazel.lock`.\n\nFollowing the project's Conflict Hint for this file (it cannot be merged by hand):\n\n1. **Removed both conflict blocks** by accepting the HEAD/ours `bzlTransitiveDigest` values in the two affected sections (`setup_mongo_python_toolchains` and `setup_mongo_toolchains`).\n2. **Regenerated the file** with `bazel query //... >/dev/null` \u2014 exited 0.\n3. **Verified**: zero conflict markers remaining and the file parses as valid JSON.\n\nThe JSON response was written to the specified response file.",
+      "response": {
+        "summary": "Resolved the merge conflict in MODULE.bazel.lock, which is a bazel-generated lock file that cannot be merged manually. Per the project conflict hints, I first removed all conflict markers by accepting the HEAD (ours) side of both conflicting bzlTransitiveDigest entries, then ran 'bazel query //... >/dev/null' to correctly regenerate the lock file.",
+        "resolved": {
+          "MODULE.bazel.lock": "Removed the two conflict blocks (in '//bazel:bzlmod.bzl%setup_mongo_python_toolchains' and '//bazel:bzlmod.bzl%setup_mongo_toolchains') by accepting the HEAD/ours bzlTransitiveDigest values, then regenerated the file via 'bazel query //... >/dev/null'. The command exited 0, no conflict markers remain, and the result is valid JSON."
+        },
+        "unresolved": {},
+        "modified": {},
+        "review_notes": "MODULE.bazel.lock was resolved last and regenerated with bazel as instructed by the Conflict Hints. The bazel query completed successfully (exit 0); the botocore NoCredentialsError in the log is an unrelated, non-fatal S3 upload-credentials warning during pre-build generation and did not affect lock regeneration or the query result. Verified: zero conflict markers remaining and the file parses as valid JSON."
+      },
+      "session": {
+        "messages": [
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Bash"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Read"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Edit"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Edit"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [
+              "Now regenerate the lock file with bazel per the hint:"
+            ],
+            "tools_used": []
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Bash"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [
+              "Bazel query succeeded. Verify no conflict markers remain and the file is valid JSON:"
+            ],
+            "tools_used": []
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Bash"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [
+              "No conflict markers remain, the file is valid JSON, and bazel regenerated it. Writing the response:"
+            ],
+            "tools_used": []
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Write"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [
+              "Resolved the single conflict in `MODULE.bazel.lock`.\n\nFollowing the project's Conflict Hint for this file (it cannot be merged by hand):\n\n1. **Removed both conflict blocks** by accepting the HEAD/ours `bzlTransitiveDigest` values in the two affected sections (`setup_mongo_python_toolchains` and `setup_mongo_toolchains`).\n2. **Regenerated the file** with `bazel query //... >/dev/null` \u2014 exited 0.\n3. **Verified**: zero conflict markers remaining and the file parses as valid JSON.\n\nThe JSON response was written to the specified response file."
+            ],
+            "tools_used": []
+          }
+        ],
+        "metadata": {
+          "lastPrompt": "Read @/home/runner/work/percona-server-mongodb/percona-server-mongodb/.cache/mergai/prompt_20261216_051059_546788.md and write your JSON response to @/home/runner/work/percona-server-mongodb/percona-s\u2026"
+        }
+      },
+      "agent_info": {
+        "agent_type": "claude_cli",
+        "version": "2.1.348 (Claude Code)"
+      },
+      "type": "conflict_resolution"
+    }
+  ]
+}
