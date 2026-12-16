@@ -107,6 +107,16 @@ public:
         return {std::move(key), std::move(userVisibleHash)};
     }
 
+    static std::unique_ptr<Key> makePairedIntervalKey() {
+        auto expCtx = make_intrusive<ExpressionContextForTest>();
+        auto fcr = std::make_unique<FindCommandRequest>(kDefaultTestNss);
+        fcr->setFilter(BSON("pairedInterval" << 1));
+        auto parsedFind = uassertStatusOK(parsed_find_command::parse(expCtx, {std::move(fcr)}));
+        auto shape = std::make_unique<query_shape::FindCmdShape>(*parsedFind, expCtx);
+        return std::make_unique<FindKey>(
+            expCtx, *parsedFind->findCommandRequest, std::move(shape), collectionType);
+    }
+
     // Like makeFindKeyAndHashFromQuery, but sets 'hint' on the find request.
     static std::pair<std::unique_ptr<const Key>, std::string> makeHintedFindKeyAndHash(
         BSONObj filter, BSONObj hint) {
@@ -301,6 +311,111 @@ TEST_F(QueryStatsStoreTest, RecordErrorCodeBasic) {
     auto [code, stats] = *entry.recentErrors.begin();
     ASSERT_EQ(code, ErrorCodes::BadValue);
     ASSERT_EQ(stats.count, 1);
+}
+
+TEST_F(QueryStatsStoreTest, CaptureMetricsOmitsUnmeasuredInterruptCPU) {
+    auto opCtx = makeOperationContext();
+    OpDebug::AdditiveMetrics metrics;
+    metrics.overdueInterruptApproxMax = Milliseconds{100};
+
+    const auto snapshot = captureMetrics(opCtx.get(), 0, metrics);
+
+    ASSERT_EQ(snapshot.overdueInterruptApproxMax, Milliseconds{100});
+    ASSERT_FALSE(snapshot.cpuTimeAtMaxInterruptDelinquency);
+}
+
+TEST_F(QueryStatsStoreTest, CaptureMetricsPreservesMeasuredZeroInterruptCPU) {
+    auto opCtx = makeOperationContext();
+    OpDebug::AdditiveMetrics metrics;
+    metrics.overdueInterruptApproxMax = Milliseconds{100};
+    metrics.cpuTimeAtMaxInterruptDelinquency = Microseconds{0};
+
+    const auto snapshot = captureMetrics(opCtx.get(), 0, metrics);
+
+    ASSERT(snapshot.cpuTimeAtMaxInterruptDelinquency);
+    ASSERT_EQ(*snapshot.cpuTimeAtMaxInterruptDelinquency, Microseconds{0});
+}
+
+TEST_F(QueryStatsStoreTest, CaptureMetricsPreservesNonzeroInterruptCPU) {
+    auto opCtx = makeOperationContext();
+    OpDebug::AdditiveMetrics metrics;
+    metrics.overdueInterruptApproxMax = Milliseconds{100};
+    metrics.cpuTimeAtMaxInterruptDelinquency = Microseconds{2};
+
+    const auto snapshot = captureMetrics(opCtx.get(), 0, metrics);
+
+    ASSERT(snapshot.cpuTimeAtMaxInterruptDelinquency);
+    ASSERT_EQ(*snapshot.cpuTimeAtMaxInterruptDelinquency, Microseconds{2});
+}
+
+TEST_F(QueryStatsStoreTest, CaptureMetricsNormalizesNegativeCPUTime) {
+    auto opCtx = makeOperationContext();
+    OpDebug::AdditiveMetrics metrics;
+    metrics.cpuNanos = Nanoseconds{-2};
+
+    const auto snapshot = captureMetrics(opCtx.get(), 0, metrics);
+
+    ASSERT_EQ(snapshot.cpuTime, Nanoseconds{-1});
+}
+
+TEST_F(QueryStatsStoreTest, CaptureMetricsUsesUnsupportedCPUSentinelWhenMissing) {
+    auto opCtx = makeOperationContext();
+    OpDebug::AdditiveMetrics metrics;
+    metrics.cpuNanos = boost::none;
+
+    const auto snapshot = captureMetrics(opCtx.get(), 0, metrics);
+
+    ASSERT_EQ(snapshot.cpuTime, Nanoseconds{-1});
+}
+
+TEST_F(QueryStatsStoreTest, WorstInterruptIntervalKeepsPairWhenShorterWallHasMoreCPU) {
+    // A shorter wall interval with more CPU must not replace the longer interval's pair.
+    auto opCtx = makeOperationContext();
+    auto key = makePairedIntervalKey();
+    const auto hash = absl::HashOf(*key);
+    QueryStatsSnapshot snapshot{};
+    snapshot.overdueInterruptApproxMax = Milliseconds{100};
+    snapshot.cpuTimeAtMaxInterruptDelinquency = Microseconds{2};
+    writeQueryStats(opCtx.get(), hash, std::move(key), snapshot);
+    snapshot.overdueInterruptApproxMax = Milliseconds{50};
+    snapshot.cpuTimeAtMaxInterruptDelinquency = Microseconds{190};
+    writeQueryStats(opCtx.get(), hash, makePairedIntervalKey(), snapshot);
+
+    auto lookup = getQueryStatsStore(opCtx.get()).lookup(hash);
+    ASSERT_OK(lookup);
+    const auto& metrics = lookup.getValue()->queryExecStats;
+    ASSERT_EQ(metrics.overdueInterruptApproxMaxMillis.getMax(), 100);
+    ASSERT_EQ(*metrics.cpuTimeAtMaxInterruptDelinquency, Microseconds{2});
+
+    const auto result = lookup.getValue()->toBSON(/*buildSubsections=*/true);
+    const auto queryExec = result["queryExec"].Obj();
+    ASSERT_EQ(queryExec["overdueInterruptApproxMaxMillis"]["max"].Long(), 100);
+    ASSERT_EQ(queryExec["cpuTimeAtMaxInterruptDelinquencyMicros"].Long(), 2);
+}
+
+TEST_F(QueryStatsStoreTest, WorstInterruptIntervalLongerWallWithoutCPUClearsCompanion) {
+    // A longer wall interval replaces both fields, even when it has no CPU measurement.
+    auto opCtx = makeOperationContext();
+    auto key = makePairedIntervalKey();
+    const auto hash = absl::HashOf(*key);
+    QueryStatsSnapshot snapshot{};
+    snapshot.overdueInterruptApproxMax = Milliseconds{100};
+    snapshot.cpuTimeAtMaxInterruptDelinquency = Microseconds{2};
+    writeQueryStats(opCtx.get(), hash, std::move(key), snapshot);
+    snapshot.overdueInterruptApproxMax = Milliseconds{200};
+    snapshot.cpuTimeAtMaxInterruptDelinquency = boost::none;
+    writeQueryStats(opCtx.get(), hash, makePairedIntervalKey(), snapshot);
+
+    auto lookup = getQueryStatsStore(opCtx.get()).lookup(hash);
+    ASSERT_OK(lookup);
+    const auto& metrics = lookup.getValue()->queryExecStats;
+    ASSERT_EQ(metrics.overdueInterruptApproxMaxMillis.getMax(), 200);
+    ASSERT_FALSE(metrics.cpuTimeAtMaxInterruptDelinquency);
+
+    const auto result = lookup.getValue()->toBSON(/*buildSubsections=*/true);
+    const auto queryExec = result["queryExec"].Obj();
+    ASSERT_EQ(queryExec["overdueInterruptApproxMaxMillis"]["max"].Long(), 200);
+    ASSERT_FALSE(queryExec.hasField("cpuTimeAtMaxInterruptDelinquencyMicros"));
 }
 
 TEST_F(QueryStatsStoreTest, RecordErrorCodeUpdatesExistingEntry) {
@@ -2592,6 +2707,82 @@ TEST_F(QueryStatsStoreTest, BasicDiskUsageWithCBRMetrics) {
                                  });
         }
     }
+}
+
+TEST_F(QueryStatsStoreTest, PlanSelectionStrategyMetrics) {
+    auto opCtx = makeOperationContext();
+    const auto query = BSON("query" << 1 << "planSelectionStrategy" << 1);
+    const auto keyHash = absl::HashOf(*makeFindKeyFromQuery(query));
+
+    // Record one execution of the shape under the given plan selection strategy.
+    const auto collect = [&](PlanSelectionStrategy strategy,
+                             int64_t planningMicros,
+                             uint64_t execMicros) {
+        QueryStatsSnapshot snapshot{};
+        snapshot.queryExec = Microseconds{static_cast<int64_t>(execMicros)};
+        snapshot.planningTime = Microseconds{planningMicros};
+        snapshot.planSelectionStrategy = strategy;
+        query_stats::writeQueryStats(opCtx.get(), keyHash, makeFindKeyFromQuery(query), snapshot);
+    };
+
+    // Two executions planned by the multi-planner, then one served from the plan cache.
+    collect(PlanSelectionStrategy::kMultiPlanner, 700, 2000);
+    collect(PlanSelectionStrategy::kMultiPlanner, 900, 4000);
+    collect(PlanSelectionStrategy::kCachedPlan, 0, 1000);
+
+    auto lookupResult = getQueryStatsStore(opCtx.get()).lookup(keyHash);
+    ASSERT_OK(lookupResult);
+    auto& entry = *lookupResult.getValue();
+
+    const auto& strategies = entry.queryPlannerStats.planSelectionStrategies;
+    const auto& multiPlanner =
+        strategies[static_cast<size_t>(PlanSelectionStrategy::kMultiPlanner)];
+    ASSERT_EQ(multiPlanner.count, 2);
+    ASSERT_EQ(multiPlanner.planningTimeMicros.getSum(), 1600);
+    ASSERT_EQ(multiPlanner.planningTimeMicros.getMin(), 700);
+    ASSERT_EQ(multiPlanner.planningTimeMicros.getMax(), 900);
+    ASSERT_EQ(multiPlanner.totalExecMicros.getSum(), 6000);
+    ASSERT_EQ(multiPlanner.totalExecMicros.getMin(), 2000);
+    ASSERT_EQ(multiPlanner.totalExecMicros.getMax(), 4000);
+
+    const auto& cachedPlan = strategies[static_cast<size_t>(PlanSelectionStrategy::kCachedPlan)];
+    ASSERT_EQ(cachedPlan.count, 1);
+    ASSERT_EQ(cachedPlan.planningTimeMicros.getSum(), 0);
+    ASSERT_EQ(cachedPlan.totalExecMicros.getSum(), 1000);
+
+    // A strategy that never selected a plan of this shape did not collect any stats.
+    ASSERT_EQ(strategies[static_cast<size_t>(PlanSelectionStrategy::kCostBasedRanker)].count, 0);
+
+    BSONObjBuilder expectedStrategies;
+    {
+        BSONObjBuilder multiPlannerBuilder{expectedStrategies.subobjStart("multiPlanning")};
+        multiPlannerBuilder.append("count", 2LL);
+        multiPlannerBuilder.append("planningTimeMicros",
+                                   intMetricBson(1600, 700, 900, 700 * 700 + 900 * 900));
+        multiPlannerBuilder.append("totalExecMicros",
+                                   intMetricBson(6000, 2000, 4000, 2000 * 2000 + 4000 * 4000));
+    }
+    {
+        BSONObjBuilder cachedPlanBuilder{expectedStrategies.subobjStart("cachedPlan")};
+        cachedPlanBuilder.append("count", 1LL);
+        cachedPlanBuilder.append("planningTimeMicros", intMetricBson(0, 0, 0, 0));
+        cachedPlanBuilder.append("totalExecMicros", intMetricBson(1000, 1000, 1000, 1000 * 1000));
+    }
+
+    // The breakdown is serialized under 'planSelectionStrategy', with one sub-object per strategy
+    // that actually selected a plan.
+    const auto withCBRMetrics = entry.toBSON(/*buildSubsections=*/false,
+                                             /*includeWriteMetrics=*/false,
+                                             /*includeCBRMetrics=*/true);
+    ASSERT_BSONOBJ_EQ(withCBRMetrics.getObjectField("planSelectionStrategy"),
+                      expectedStrategies.obj());
+
+    // It is gated behind the same flag as the rest of the CBR metrics.
+    ASSERT_FALSE(entry
+                     .toBSON(/*buildSubsections=*/false,
+                             /*includeWriteMetrics=*/false,
+                             /*includeCBRMetrics=*/false)
+                     .hasField("planSelectionStrategy"));
 }
 
 TEST_F(QueryStatsStoreTest, BasicPlanShapeCounters) {

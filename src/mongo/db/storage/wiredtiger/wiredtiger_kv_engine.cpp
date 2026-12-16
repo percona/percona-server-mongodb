@@ -343,6 +343,9 @@ std::string toString(const StorageEngine::OldestActiveTransactionTimestampResult
         return r.getStatus().toString();
     }
 }
+
+constexpr int kOfflineValidateFileHandleCloseIdleTimeSecsMax = 30;
+
 }  // namespace
 
 namespace {
@@ -800,7 +803,13 @@ std::string generateWTOpenConfigString(const WiredTigerKVEngineBase::WiredTigerC
     ss << "builtin_extension_config=(zstd=(compression_level=" << wtConfig.zstdCompressorLevel
        << ")),";
 
-    ss << "file_manager=(close_idle_time=" << gWiredTigerFileHandleCloseIdleTime
+    // Offline validate only reads each table once and idle handles should be cleaned up more
+    // frequently to avoid falling behind.
+    const int closeIdleTime = storageGlobalParams.validate
+        ? std::min(gWiredTigerFileHandleCloseIdleTime,
+                   kOfflineValidateFileHandleCloseIdleTimeSecsMax)
+        : gWiredTigerFileHandleCloseIdleTime;
+    ss << "file_manager=(close_idle_time=" << closeIdleTime
        << ",close_scan_interval=" << gWiredTigerFileHandleCloseScanInterval
        << ",close_handle_minimum=" << gWiredTigerFileHandleCloseMinimum << "),";
     ss << "statistics_log=(wait=" << wtConfig.statisticsLogWaitSecs << "),";
