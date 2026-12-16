@@ -1,0 +1,229 @@
+{
+  "merge_info": {
+    "target_branch": "master",
+    "target_branch_sha": "20f478e9a5be644079594051f0dd377cadd353c0",
+    "merge_commit": "9d0f6a385779e6a5829d127cd906138bd6a04e0c"
+  },
+  "mergai_version": "0.1.dev1+g9f8ddcccc",
+  "conflict_context": {
+    "ours_commit": "20f478e9a5be644079594051f0dd377cadd353c0",
+    "theirs_commit": "9d0f6a385779e6a5829d127cd906138bd6a04e0c",
+    "base_commit": "a4d487b99581646eeee299745bc7db4a199aac8a",
+    "files": [
+      "MODULE.bazel.lock"
+    ],
+    "conflict_types": {
+      "MODULE.bazel.lock": "both modified"
+    },
+    "diffs": {
+      "MODULE.bazel.lock": "diff --cc MODULE.bazel.lock\nindex 41d6223d46c,d8b7864f7c3..00000000000\n--- a/MODULE.bazel.lock\n+++ b/MODULE.bazel.lock\n@@@ -364,1 -364,1 +364,7 @@@\n++<<<<<<< HEAD\n +        \"bzlTransitiveDigest\": \"2SHeWVjVkazlZNcvnXtGpJoW/L141/UXf87EkF+OHpc=\",\n++||||||| a4d487b9958\n++        \"bzlTransitiveDigest\": \"a6dWm+PlLH4ZcfyXUpbjrKP0/B8Bk8xMwUjdnNSFGXA=\",\n++=======\n+         \"bzlTransitiveDigest\": \"9iF7XN4NrHvTGnF4/Vp2PoMVZg/LKrU+BXBzIW/E9NE=\",\n++>>>>>>> 9d0f6a385779e6a5829d127cd906138bd6a04e0c\n@@@ -458,1 -458,1 +464,7 @@@\n++<<<<<<< HEAD\n +        \"bzlTransitiveDigest\": \"qUcC5tSmJ1lOC+UyMTNWwnRQhUr99VK9qOD50F6Imn4=\",\n++||||||| a4d487b9958\n++        \"bzlTransitiveDigest\": \"a6dWm+PlLH4ZcfyXUpbjrKP0/B8Bk8xMwUjdnNSFGXA=\",\n++=======\n+         \"bzlTransitiveDigest\": \"9iF7XN4NrHvTGnF4/Vp2PoMVZg/LKrU+BXBzIW/E9NE=\",\n++>>>>>>> 9d0f6a385779e6a5829d127cd906138bd6a04e0c"
+    },
+    "their_commits": {
+      "MODULE.bazel.lock": [
+        "ddc2a957287d18223459bbe12e051480b4078d93"
+      ]
+    }
+  },
+  "merge_context": {
+    "merge_commit": "9d0f6a385779e6a5829d127cd906138bd6a04e0c",
+    "merged_commits": [
+      "9d0f6a385779e6a5829d127cd906138bd6a04e0c",
+      "daaf2a06e1da6d43057ed2e8cf05e514f4981ba6",
+      "c3ae1091889a62f99728c9e340840bbfeddff68d",
+      "b95af89c08df13ef4ecbc3b882d38c93f767251e",
+      "5418234c71395ce6124f284fad22657339acdbd0",
+      "4ecde7d4d781c20b7d7f867ea75ff9c10270b347",
+      "c05127e61fe3bb605f5f38cb570d9e6d845fa366",
+      "bf885a847ff16efecb3eaa7139b3864355bae410",
+      "c4860d01179886a1d166f7898faccf0832df1061",
+      "71bc6859d41e77d2e6ee8926b59b3993bca1bca3",
+      "9dccc7bbb3d623bdc4a878b01be738d931549bb7",
+      "eefe32727e71a0dc1e3297f7583231e4ac85876d",
+      "39afc83918fc1a70f9bcdccdc5eba08ec1211cf2",
+      "75c3a1a3839a755532d5a516ef4ac32b39419e3c",
+      "165d59f36bfa044e347fe8b357ecaba9debd70f6",
+      "9655000375307ae77b4c7a05c04e17ced267e905",
+      "7da5215484012be360e996e4820534f18b53f944",
+      "c856f606c445cfac8f101e8b7aa11ecc2de6128e",
+      "13013a3c18187f4a662d43369d241f292ab8a320",
+      "57fc3e19f369d1d8b580e7b7fb82bf5098b63cd8",
+      "d694a02aa936bd644d71fe581b5fde69372023b2",
+      "f0ac087520469dd07a7095ebadd8fdc7d8c2fd70",
+      "e2020cc6814386b8c0c2a9dcec745410967a1b58",
+      "ddc2a957287d18223459bbe12e051480b4078d93",
+      "b4eff65bc42ae76417bf560585abd035bba42a63",
+      "381eb1be444c958b9b29d796f234dff81f607a31",
+      "4759fcea132ec9bd5ec00162ca56d7cd2935cd3f",
+      "86e4e666e4a4e9ad9e852c3be1100ec77d14046a",
+      "7b9620970c49e490bbd25c9555b28251da5ae1c4"
+    ],
+    "important_files_modified": [
+      "src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine.cpp",
+      "src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine_test.cpp"
+    ],
+    "auto_merged": {
+      "strategy": "ort",
+      "files": [
+        "MODULE.bazel",
+        "MODULE.bazel.lock",
+        "buildscripts/resmokelib/testing/fixtures/_builder.py",
+        "buildscripts/resmokelib/testing/fixtures/shardedcluster.py",
+        "jstests/noPassthrough/query/profile/profile_filter.js",
+        "src/mongo/db/curop.cpp",
+        "src/mongo/db/curop.h",
+        "src/mongo/db/curop_test.cpp",
+        "src/mongo/db/op_debug.cpp",
+        "src/mongo/db/repl/BUILD.bazel",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine.cpp"
+      ]
+    }
+  },
+  "merge_description": {
+    "status": "success",
+    "is_error": false,
+    "duration_ms": 63544,
+    "num_turns": 5,
+    "stop_reason": "end_turn",
+    "total_cost_usd": 0.47585425,
+    "modelUsage": {
+      "claude-opus-4-8": {
+        "inputTokens": 10,
+        "outputTokens": 4701,
+        "cacheReadInputTokens": 133946,
+        "cacheCreationInputTokens": 46609,
+        "webSearchRequests": 0,
+        "costUSD": 0.47585425,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 64000,
+        "thinkingTokens": 444,
+        "cacheCreationEphemeral5mInputTokens": 46609,
+        "cacheCreationEphemeral1hInputTokens": 0,
+        "canonicalModel": "claude-opus-4-8",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "stats": {
+      "models": {
+        "claude-opus-4-8": {
+          "tokens": {
+            "input": 10,
+            "output": 4701,
+            "cache_read": 133946,
+            "cache_creation": 46609
+          },
+          "cost_usd": 0.47585425
+        }
+      }
+    },
+    "text_result": "I've written the merge description JSON. Summary of what this merge introduces (diff base `a4d487b9958` \u2192 merge commit `9d0f6a3857`):\n\n**Dominant theme \u2014 CPU-time interrupt-delinquency tracking** (`curop.cpp`, `curop.h`, `curop_test.cpp`, `op_debug.cpp`):\n- New server-status counters and a `cpuTimeAtMaxInterruptDelinquency` value paired with `overdueInterruptApproxMax`, using `query_stats::shouldReplaceInterruptDelinquency` for wall-first pairing during aggregation.\n- A new `cpuTrackingEnabled` field in op reports/logs/profiler output.\n- `planSelectionStrategy` moved into `OpDebug::AdditiveMetrics` so it aggregates across batches, getMores, and shards.\n\n**Other independent changes:**\n- `shardedcluster.py` / `_builder.py`: optional ANPL sidecar in front of each mongos (via a private monguard module), with guards against multiversion/replica-set-endpoint/Windows.\n- `profile_filter.js`: rejects `$function`, `$_internalJsEmit`, `$_internalOwningShard` as profile filters.\n- `repl/BUILD.bazel`: new `new_primary_noop` library + unit test.\n- `wiredtiger_kv_engine.cpp`: caps WT `close_idle_time` at 30s during offline validate.\n- `MODULE.bazel`: `apple_support` bumped 1.24.2 \u2192 2.5.2.\n\nThe only real conflict was `MODULE.bazel.lock` (both-modified digests) \u2014 resolved by regeneration per the project's conflict hint. No Percona-specific lines appear in any of these diffs.",
+    "response": {
+      "summary": "Upstream merge pulling in several independent MongoDB changes. The largest theme is adding CPU-time tracking to the existing overdue/delinquent interrupt-check metrics: new server metrics and a 'cpuTimeAtMaxInterruptDelinquency' companion to 'overdueInterruptApproxMax', a 'cpuTrackingEnabled' field in op reports/logs/profiler, and a 'planSelectionStrategy' moved into OpDebug::AdditiveMetrics so it aggregates across batches, getMores and shards. Other changes: resmoke sharded-cluster fixtures gain an optional ANPL sidecar in front of each mongos; the profile_filter.js test rejects more expressions as profile filters; a new_primary_noop repl library/unit-test is declared in BUILD.bazel; WiredTiger caps the file-handle close-idle-time during offline validate; and the apple_support bazel dependency is bumped to 2.5.2.",
+      "auto_merged": {
+        "MODULE.bazel": "Bumps the 'apple_support' bazel_dep from version 1.24.2 to 2.5.2 (repo_name build_bazel_apple_support). No other lines change.",
+        "MODULE.bazel.lock": "Lock file regenerated to match the dependency changes (both sides modified 'bzlTransitiveDigest' values); resolved by regenerating rather than manual merge, so no semantic review is needed.",
+        "buildscripts/resmokelib/testing/fixtures/_builder.py": "In ShardedClusterBuilder.build_fixture, adds a guard that raises ValueError('use_anpl is not supported with mixed_bin_versions') when a multiversion cluster also requests use_anpl, because old and new mongos binaries would each need the same ANPL port.",
+        "buildscripts/resmokelib/testing/fixtures/shardedcluster.py": "Adds optional ANPL sidecar support to the sharded-cluster fixtures. ShardedClusterFixture and _MongoSFixture gain use_anpl/anpl_config/anpl_executable parameters; use_anpl is rejected with replica_set_endpoint and on Windows, and forces a Unix-domain-socket upstream. _MongoSFixture lazily imports AnplSidecar from the private buildscripts.modules.monguard module, starts/awaits/stops it alongside the mongos, includes its pid and node info, routes the shell connection string to the sidecar's port (rejecting gRPC), and refactors teardown into _do_teardown_mongos with combined sidecar+mongos error handling. is_running() and pids() now account for the sidecar.",
+        "jstests/noPassthrough/query/profile/profile_filter.js": "Adds assertions that setting a profile filter using $function (code 4660800), $_internalJsEmit (4660801) or $_internalOwningShard (13693000) inside $expr fails at parse time, because these expressions dereference a null OperationContext when evaluated as a profile filter.",
+        "src/mongo/db/curop.cpp": "Adds CPU-time interrupt-delinquency metrics: new server status counters (cpuSampledOps, overdueOpsWithCpuMeasurementFromSample, cpuOverdueOpsFromSample, interruptDelinquencyCpuMicrosFromSample, maxInterruptDelinquencyCpuMicrosFromSample) populated in reportCheckForInterruptSampledOperation from stats.cpu. _setEndOfOpMetrics gains a 'pending' interrupt-interval parameter and a new getPendingInterruptDelinquency helper so it records both the wall-time max (via stats.maxOverdue()) and its paired cpuTimeAtMaxInterruptDelinquency using query_stats::shouldReplaceInterruptDelinquency, without advancing baselines. setEndOfOpMetricsForBatchWrites computes the pending interval once and shares it. reportState now appends a 'cpuTrackingEnabled' boolean derived from cpuTimer. References to the old stats.overdueMaxTime are replaced by stats.maxOverdue().",
+        "src/mongo/db/curop.h": "Updates the _setEndOfOpMetrics declaration to take an additional optional 'pending' OverdueInterruptCheckStats::Interval parameter (defaulting to boost::none) so batch writes can share one pending-interval snapshot.",
+        "src/mongo/db/curop_test.cpp": "Extends tests for the new behavior: planSelectionStrategy is now accessed via getAdditiveMetrics() instead of a direct OpDebug field; adds a setInterruptCPUStatsForTest helper and new tests for cpuTrackingEnabled in slow-query log/report/appendStaged (Linux vs non-Linux), for CPU-time inclusion in delinquency info, and for the wall-first pairing rules of cpuTimeAtMaxInterruptDelinquency across AdditiveMetrics::add, aggregateDataBearingNodeMetrics, aggregateCursorMetrics, assignment/reset, and pending-interval CPU attribution.",
+        "src/mongo/db/op_debug.cpp": "Routes planRanker output through getPlanSelectionStrategy() and moves the stored strategy into AdditiveMetrics.planSelectionStrategy (set in setPlanSummaryMetrics, aggregated in add/aggregateDataBearingNodeMetrics/aggregateCursorMetrics via parse/getPlanSelectionStrategy name round-trip, serialized into CursorMetrics). report()/append()/appendStaged() add a 'cpuTrackingEnabled' field. appendDelinquentInfo and getCursorMetrics add CPU-time fields (interruptDelinquencyCpuMicros, maxInterruptDelinquencyCpuMicros, cpuTimeAtMaxInterruptDelinquencyMicros) and use maxOverdue()/durationCount. Aggregation of overdueInterruptApproxMax now keeps the paired cpuTimeAtMaxInterruptDelinquency via query_stats::shouldReplaceInterruptDelinquency, and AdditiveMetrics::reset() clears both fields.",
+        "src/mongo/db/repl/BUILD.bazel": "Declares a new mongo_cc_library 'new_primary_noop' (srcs new_primary_noop.cpp, with its deps), adds it to serveronly_repl's deps, and declares a new mongo_cc_unit_test 'new_primary_noop_test' (srcs new_primary_noop_test.cpp) in the mongo_unittest_first_group.",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine.cpp": "In generateWTOpenConfigString, when storageGlobalParams.validate is set (offline validate), caps the WiredTiger file_manager close_idle_time at a new constant kOfflineValidateFileHandleCloseIdleTimeSecsMax (30s) instead of using gWiredTigerFileHandleCloseIdleTime directly, so idle handles are reclaimed more aggressively during validation."
+      },
+      "review_notes": "All descriptions reflect the diff base a4d487b9958 -> merge commit 9d0f6a3857. The only textual conflict was MODULE.bazel.lock (both-modified bzlTransitiveDigest hashes), to be resolved by regenerating the lock file per the project's conflict hint. No Percona-specific lines appear in these diffs. Note the resmoke ANPL sidecar relies on a private buildscripts.modules.monguard module that is not mirrored publicly; the import is guarded and only triggered when use_anpl is set, so default fixtures are unaffected."
+    },
+    "session": {
+      "messages": [
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "I'll read the actual diffs for each auto-merged file to describe only what this merge introduces."
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "Let me read the full output to describe each file accurately."
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Read"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "I have enough to describe each file accurately. Let me check the remaining tails of the three longer diffs that were truncated at 200 lines."
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "Now I have the complete picture. Let me write the response JSON."
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Write"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "I've written the merge description JSON. Summary of what this merge introduces (diff base `a4d487b9958` \u2192 merge commit `9d0f6a3857`):\n\n**Dominant theme \u2014 CPU-time interrupt-delinquency tracking** (`curop.cpp`, `curop.h`, `curop_test.cpp`, `op_debug.cpp`):\n- New server-status counters and a `cpuTimeAtMaxInterruptDelinquency` value paired with `overdueInterruptApproxMax`, using `query_stats::shouldReplaceInterruptDelinquency` for wall-first pairing during aggregation.\n- A new `cpuTrackingEnabled` field in op reports/logs/profiler output.\n- `planSelectionStrategy` moved into `OpDebug::AdditiveMetrics` so it aggregates across batches, getMores, and shards.\n\n**Other independent changes:**\n- `shardedcluster.py` / `_builder.py`: optional ANPL sidecar in front of each mongos (via a private monguard module), with guards against multiversion/replica-set-endpoint/Windows.\n- `profile_filter.js`: rejects `$function`, `$_internalJsEmit`, `$_internalOwningShard` as profile filters.\n- `repl/BUILD.bazel`: new `new_primary_noop` library + unit test.\n- `wiredtiger_kv_engine.cpp`: caps WT `close_idle_time` at 30s during offline validate.\n- `MODULE.bazel`: `apple_support` bumped 1.24.2 \u2192 2.5.2.\n\nThe only real conflict was `MODULE.bazel.lock` (both-modified digests) \u2014 resolved by regeneration per the project's conflict hint. No Percona-specific lines appear in any of these diffs."
+          ],
+          "tools_used": []
+        }
+      ],
+      "metadata": {
+        "lastPrompt": "Read @/home/runner/work/percona-server-mongodb/percona-server-mongodb/.cache/mergai/prompt_20261216_050952_932691.md and write your JSON response to @/home/runner/work/percona-server-mongodb/percona-s\u2026"
+      }
+    },
+    "agent_info": {
+      "agent_type": "claude_cli",
+      "version": "2.1.348 (Claude Code)"
+    }
+  },
+  "merge_pick": {
+    "type": "ai",
+    "sha": "9d0f6a385779e6a5829d127cd906138bd6a04e0c",
+    "short_sha": "9d0f6a38577",
+    "strategy": "huge_commit",
+    "summary": "The WiredTiger vendored import (Import wiredtiger ... from branch mongodb-master) is a textbook clean merge boundary: 114 files but all confined to the isolated third-party WiredTiger tree, so it does not depend on the commits after it and is easy to validate post-merge. Cutting here yields a coherent batch of 29 commits (close to the ~30 band floor) that ends on a self-contained atomic commit rather than mid-stream churn. It naturally sweeps in the earlier 'conflict'-flagged Bazel 9.3.3 upgrade (ddc2a957) and the 'important_files' commits, letting the existing resolve flow handle them. Stopping here also leaves the ArraySet->InternalHashSet rename (03d6b61, a large cross-tree rename) and the freshest infra/test commits (d8560a7, 679923c, 32cbe34) for the next batch, avoiding splitting active churn and avoiding ending on the very newest unsettled candidates.",
+    "run_url": "https://github.com/percona/percona-server-mongodb/actions/runs/49723625017"
+  }
+}
