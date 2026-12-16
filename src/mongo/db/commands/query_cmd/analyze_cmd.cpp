@@ -20,6 +20,7 @@
 #include "mongo/db/exec/shard_filterer_impl.h"
 #include "mongo/db/feature_flag.h"
 #include "mongo/db/field_ref.h"
+#include "mongo/db/index_names.h"
 #include "mongo/db/namespace_string.h"
 #include "mongo/db/namespace_string_util.h"
 #include "mongo/db/operation_context.h"
@@ -48,17 +49,21 @@
 #include "mongo/db/query/plan_executor.h"
 #include "mongo/db/query/plan_yield_policy.h"
 #include "mongo/db/query/query_feature_flags_gen.h"
-#include "mongo/db/query/query_optimization_knobs_gen.h"
+#include "mongo/db/query/query_knobs/query_knob_configuration.h"
 #include "mongo/db/repl/oplog.h"
 #include "mongo/db/server_options.h"
 #include "mongo/db/service_context.h"
+#include "mongo/db/shard_role/shard_catalog/clustered_collection_util.h"
 #include "mongo/db/shard_role/shard_catalog/collection.h"
 #include "mongo/db/shard_role/shard_catalog/db_raii.h"
+#include "mongo/db/shard_role/shard_catalog/index_catalog.h"
+#include "mongo/db/shard_role/shard_catalog/index_descriptor.h"
 #include "mongo/db/shard_role/shard_role.h"
 #include "mongo/db/stats/counters.h"
 #include "mongo/db/version_context.h"
 #include "mongo/rpc/get_status_from_command_result_write_util.h"
 #include "mongo/rpc/op_msg.h"
+#include "mongo/stdx/unordered_set.h"
 #include "mongo/transport/session.h"
 #include "mongo/util/assert_util.h"
 #include "mongo/util/fail_point.h"
@@ -149,54 +154,142 @@ void recordPersistedSampleMetrics(const ce::PersistedSampleSummary& summary) {
 CollectionAcquisition acquireAndValidateCollection(OperationContext* opCtx,
                                                    const NamespaceString& nss,
                                                    int notFoundCode) {
-    auto coll = acquireCollectionMaybeLockFree(
+    auto acquisition = acquireCollectionMaybeLockFree(
         opCtx,
         CollectionAcquisitionRequest::fromOpCtx(opCtx, nss, AcquisitionPrerequisites::kRead));
 
     uassert(notFoundCode,
             str::stream() << "Couldn't find collection " << nss.toStringForErrorMsg(),
-            coll.exists());
+            acquisition.exists());
 
     // A scan of a timeseries collection sees the internal bucket documents rather than the
     // user's fields, so statistics would be measured on the wrong thing.
+    const auto& coll = acquisition.getCollectionPtr();
     uassert(ErrorCodes::CommandNotSupported,
             "Analyze command is not supported on timeseries collections",
-            !coll.getCollectionPtr()->isTimeseriesCollection() ||
-                !coll.getCollectionPtr()->isNewTimeseriesWithoutView());
+            !coll->isTimeseriesCollection() || !coll->isNewTimeseriesWithoutView());
 
-    return coll;
+    return acquisition;
+}
+
+bool isEligibleFieldStatsIndex(const IndexCatalogEntry& entry, const CollatorInterface* collator) {
+    const auto* descriptor = entry.descriptor();
+    const auto indexType = descriptor->getIndexType();
+    return (indexType == INDEX_BTREE || indexType == INDEX_HASHED) && !descriptor->isPartial() &&
+        !descriptor->behavesAsSparse() && !descriptor->hidden() &&
+        CollatorInterface::collatorsMatch(entry.getCollator(), collator);
+}
+
+boost::optional<FieldPath> parseFieldStatsIndexPath(std::string_view path) {
+    if (!FieldRef(path).getNumericPathComponents().empty()) {
+        return boost::none;
+    }
+    if (auto parsed = fieldPathWithValidationStatus(std::string{path}); parsed.isOK()) {
+        return std::move(parsed.getValue());
+    }
+    return boost::none;
+}
+
+/** Returns the distinct key paths of the collection's eligible single-field indexes. */
+std::vector<FieldPath> getSingleFieldIndexPaths(const CollectionPtr& coll) {
+    const auto entries =
+        coll->getIndexCatalog()->getEntriesShared(IndexCatalog::InclusionPolicy::kAll);
+    const auto* collator = coll->getDefaultCollator();
+    stdx::unordered_set<std::string_view> fieldNames;
+    std::vector<FieldPath> paths;
+    // The implicit clustered _id index uses the same collection collation as field stats.
+    if (clustered_util::isClusteredOnId(coll->getClusteredInfo())) {
+        fieldNames.emplace("_id");
+        paths.emplace_back("_id");
+    }
+    for (const auto& entry : entries) {
+        const auto* descriptor = entry->descriptor();
+        if (descriptor->getNumFields() != 1 || !isEligibleFieldStatsIndex(*entry, collator)) {
+            continue;
+        }
+        const auto path = descriptor->keyPattern().firstElement().fieldNameStringData();
+        if (const auto [_, isNewPath] = fieldNames.emplace(path); !isNewPath) {
+            continue;
+        }
+        if (auto parsed = parseFieldStatsIndexPath(path)) {
+            paths.push_back(std::move(*parsed));
+        }
+    }
+    return paths;
+}
+
+/** Returns distinct two- and three-field prefixes of the eligible compound indexes. */
+std::vector<std::vector<FieldPath>> getCompoundIndexPathTuples(const CollectionPtr& coll) {
+    constexpr size_t kMinPrefixLength = 2;
+    constexpr size_t kMaxPrefixLength = 3;
+
+    const auto entries =
+        coll->getIndexCatalog()->getEntriesShared(IndexCatalog::InclusionPolicy::kAll);
+    const auto* collator = coll->getDefaultCollator();
+    std::set<std::vector<FieldPath>> tuples;
+    for (const auto& entry : entries) {
+        const auto* descriptor = entry->descriptor();
+        if (std::cmp_less(descriptor->getNumFields(), kMinPrefixLength) ||
+            !isEligibleFieldStatsIndex(*entry, collator)) {
+            continue;
+        }
+
+        BSONObjIterator indexKeys(descriptor->keyPattern());
+        std::vector<FieldPath> indexPrefix;
+        indexPrefix.reserve(kMaxPrefixLength);
+        while (indexPrefix.size() < kMaxPrefixLength && indexKeys.more()) {
+            auto path = parseFieldStatsIndexPath(indexKeys.next().fieldNameStringData());
+            if (!path) {
+                break;
+            }
+            const bool overlapsPrefix =
+                std::ranges::any_of(indexPrefix, [&](const FieldPath& earlier) {
+                    return earlier.isPrefixOf(*path) || path->isPrefixOf(earlier);
+                });
+            if (overlapsPrefix) {
+                break;
+            }
+
+            indexPrefix.push_back(std::move(*path));
+        }
+
+        // Copy each prefix so sorting it preserves index order for the next length.
+        for (size_t length = kMinPrefixLength; length <= indexPrefix.size(); ++length) {
+            std::vector<FieldPath> tuple(indexPrefix.begin(), indexPrefix.begin() + length);
+            std::sort(tuple.begin(), tuple.end());
+            tuples.insert(std::move(tuple));
+        }
+    }
+    return {tuples.begin(), tuples.end()};
 }
 
 /**
- * Validates the collection and scans it, feeding every document to a 'Builder' constructed with
- * 'paths', the collection UUID, and the collection's default collator. Releases the source
- * acquisition and executor before returning so the caller can persist statistics.
+ * Scope the source acquisition to the scan so it is released before the caller writes statistics.
  */
-template <class Builder>
 auto scanCollectionForFieldStats(OperationContext* opCtx,
                                  const NamespaceString& nss,
-                                 const std::vector<std::string>& paths) {
-    auto coll = acquireAndValidateCollection(opCtx, nss, 13175802);
-    const auto& collectionPtr = coll.getCollectionPtr();
+                                 auto makeBuilder) {
+    auto acquisition = acquireAndValidateCollection(opCtx, nss, 13175802);
+    const auto& coll = acquisition.getCollectionPtr();
     uassert(13175804,
             str::stream() << nss.toStringForErrorMsg()
                           << " is not a normal or clustered collection",
-            (nss.isNormalCollection() || collectionPtr->isClustered()) && !nss.isOplog() &&
-                !collectionPtr->isTimeseriesCollection());
+            (nss.isNormalCollection() || coll->isClustered()) && !nss.isOplog() &&
+                !coll->isTimeseriesCollection());
     // system.stats.fieldStats is shard-local and invisible through mongos.
     // TODO SERVER-133119: Support NDV statistics for sharded collections.
     uassert(13175803,
             "The fieldStats statType is not supported on sharded collections",
-            !coll.getShardingDescription().isSharded());
+            !acquisition.getShardingDescription().isSharded());
 
-    const auto collUuid = coll.uuid();
+    const auto collUuid = acquisition.uuid();
     // Clone so the collator stays valid across scan yields and outlives 'builder'.
-    const auto collator = CollatorInterface::cloneCollator(collectionPtr->getDefaultCollator());
-    Builder builder(paths, collUuid, collator.get());
+    const auto collator = CollatorInterface::cloneCollator(coll->getDefaultCollator());
+    auto builder = makeBuilder(coll, collator.get());
 
     // TODO SERVER-132681: Consider using a covered IXSCAN instead of the collection scan.
     // Full scans can exceed five minutes, so periodically release the source snapshot.
-    MultipleCollectionAccessor collections(std::move(coll));
+    MultipleCollectionAccessor collections(std::move(acquisition));
     auto exec = InternalPlanner::collectionScanSbe(
         opCtx, collections, PlanYieldPolicy::YieldPolicy::YIELD_AUTO);
 
@@ -207,11 +300,19 @@ auto scanCollectionForFieldStats(OperationContext* opCtx,
     return std::pair{collUuid, builder.getStats()};
 }
 
-/** Collects one single-field statistics document per path. */
 std::pair<UUID, std::vector<BSONObj>> collectSingleFieldStatsDocuments(
-    OperationContext* opCtx, const NamespaceString& nss, const std::vector<std::string>& paths) {
-    const auto [collUuid, stats] =
-        scanCollectionForFieldStats<ce::SingleFieldStatsBuilder>(opCtx, nss, paths);
+    OperationContext* opCtx, const NamespaceString& nss, const std::vector<FieldPath>& paths) {
+    auto makeBuilder = [&](const CollectionPtr& coll, const CollatorInterface* collator) {
+        if (paths.empty()) {
+            return ce::SingleFieldStatsBuilder(
+                getSingleFieldIndexPaths(coll),
+                coll->uuid(),
+                collator,
+                QueryKnobConfiguration::get(opCtx).getAnalyzeMaxFieldPaths());
+        }
+        return ce::SingleFieldStatsBuilder(paths, coll->uuid(), collator, 0);
+    };
+    const auto [collUuid, stats] = scanCollectionForFieldStats(opCtx, nss, makeBuilder);
     std::vector<BSONObj> documents;
     for (const auto& document : stats) {
         documents.push_back(document.toBSON());
@@ -219,12 +320,24 @@ std::pair<UUID, std::vector<BSONObj>> collectSingleFieldStatsDocuments(
     return {collUuid, std::move(documents)};
 }
 
-/** Collects one compound statistics document over the tuple of paths. */
+/** Collects one compound statistics document per path tuple in a single scan. */
 std::pair<UUID, std::vector<BSONObj>> collectCompoundFieldStatsDocuments(
-    OperationContext* opCtx, const NamespaceString& nss, const std::vector<std::string>& paths) {
-    const auto [collUuid, stats] =
-        scanCollectionForFieldStats<ce::CompoundFieldStatsBuilder>(opCtx, nss, paths);
-    return {collUuid, std::vector<BSONObj>{stats.toBSON()}};
+    OperationContext* opCtx,
+    const NamespaceString& nss,
+    std::vector<std::vector<FieldPath>> pathTuples) {
+    auto makeBuilder = [&](const CollectionPtr& coll, const CollatorInterface* collator) {
+        if (pathTuples.empty()) {
+            pathTuples = getCompoundIndexPathTuples(coll);
+        }
+        return ce::CompoundFieldStatsBatchBuilder(std::move(pathTuples), coll->uuid(), collator);
+    };
+    const auto [collUuid, stats] = scanCollectionForFieldStats(opCtx, nss, makeBuilder);
+    std::vector<BSONObj> documents;
+    documents.reserve(stats.size());
+    for (const auto& document : stats) {
+        documents.push_back(document.toBSON());
+    }
+    return {collUuid, std::move(documents)};
 }
 
 /** Rejects the command unless persistent statistics are enabled. */
@@ -244,20 +357,27 @@ void uassertFieldStatsEnabled(OperationContext* opCtx, std::string_view statType
             QueryKnobConfiguration(query_settings::QuerySettings{}).getEnablePersistentNDVStats());
 }
 
-/** Returns the key of the command as a list of paths, requiring that a key was specified. */
-std::vector<std::string> getFieldStatsKeyPaths(const AnalyzeCommandRequest& cmd,
-                                               std::string_view statTypeName) {
-    const auto& key = cmd.getKey();
-    uassert(13175800,
-            str::stream() << "The " << statTypeName << " statType requires a key to be specified",
-            key);
-    return std::visit(OverloadedVisitor{[](const std::string& single) {
-                                            return std::vector<std::string>{single};
-                                        },
-                                        [](const std::vector<std::string>& multiple) {
-                                            return multiple;
-                                        }},
-                      *key);
+/** Validates and parses each of 'paths'. */
+std::vector<FieldPath> parseKeyPaths(const std::vector<std::string>& paths) {
+    std::vector<FieldPath> parsed;
+    parsed.reserve(paths.size());
+    for (const auto& path : paths) {
+        ce::validateFieldStatsPath(path);
+        parsed.emplace_back(path);
+    }
+    return parsed;
+}
+
+std::vector<FieldPath> getFieldStatsKeyPaths(const AnalyzeCommandRequest& cmd) {
+    if (const auto& key = cmd.getKey()) {
+        return std::visit(
+            OverloadedVisitor{[](const std::string& single) { return parseKeyPaths({single}); },
+                              [](const std::vector<std::string>& multiple) {
+                                  return parseKeyPaths(multiple);
+                              }},
+            *key);
+    }
+    return {};
 }
 
 /**
@@ -268,6 +388,10 @@ void persistFieldStatsDocuments(OperationContext* opCtx,
                                 const NamespaceString& nss,
                                 const UUID& collUuid,
                                 const std::vector<BSONObj>& documents) {
+    // An update command requires at least one update.
+    if (documents.empty()) {
+        return;
+    }
     const auto statsNss = NamespaceStringUtil::deserialize(
         nss.dbName(), NamespaceString::kStatsFieldStatsCollectionName);
 
@@ -310,31 +434,34 @@ void persistFieldStatsDocuments(OperationContext* opCtx,
 
 void runFieldStats(OperationContext* opCtx, const AnalyzeCommandRequest& cmd) {
     uassertFieldStatsEnabled(opCtx, "fieldStats");
-    const auto paths = getFieldStatsKeyPaths(cmd, "fieldStats");
     const auto [collUuid, documents] =
-        collectSingleFieldStatsDocuments(opCtx, cmd.getNamespace(), paths);
+        collectSingleFieldStatsDocuments(opCtx, cmd.getNamespace(), getFieldStatsKeyPaths(cmd));
     persistFieldStatsDocuments(opCtx, cmd.getNamespace(), collUuid, documents);
 }
 
 void runCompoundNdv(OperationContext* opCtx, const AnalyzeCommandRequest& cmd) {
     uassertFieldStatsEnabled(opCtx, "compoundNdv");
-    const auto paths = getFieldStatsKeyPaths(cmd, "compoundNdv");
+    std::vector<std::vector<FieldPath>> pathTuples;
+    if (auto paths = getFieldStatsKeyPaths(cmd); !paths.empty()) {
+        pathTuples.push_back(std::move(paths));
+    }
     const auto [collUuid, documents] =
-        collectCompoundFieldStatsDocuments(opCtx, cmd.getNamespace(), paths);
+        collectCompoundFieldStatsDocuments(opCtx, cmd.getNamespace(), std::move(pathTuples));
     persistFieldStatsDocuments(opCtx, cmd.getNamespace(), collUuid, documents);
 }
 
 std::pair<UUID, boost::optional<PersistentStatsConfig>> readPersistentStatsConfig(
     OperationContext* opCtx, const NamespaceString& nss) {
-    auto coll = acquireCollectionMaybeLockFree(
+    auto acquisition = acquireCollectionMaybeLockFree(
         opCtx,
         CollectionAcquisitionRequest::fromOpCtx(opCtx, nss, AcquisitionPrerequisites::kRead));
 
     uassert(13786900,
             str::stream() << "Couldn't find collection " << nss.toStringForErrorMsg(),
-            coll.exists());
+            acquisition.exists());
 
-    return std::pair{coll.uuid(), coll.getCollectionPtr()->getPersistentStatsConfig()};
+    const auto& coll = acquisition.getCollectionPtr();
+    return std::pair{acquisition.uuid(), coll->getPersistentStatsConfig()};
 }
 
 void runSample(OperationContext* opCtx, const NamespaceString& nss) {
@@ -385,29 +512,29 @@ collectHistogramValues(OperationContext* opCtx,
                        boost::optional<double>& sampleRate,
                        boost::optional<int> sampleSize) {
     std::vector<stats::SBEValue> values;
-    auto coll = acquireAndValidateCollection(opCtx, nss, 6799700);
-    const UUID collUuid = coll.uuid();
+    auto acquisition = acquireAndValidateCollection(opCtx, nss, 6799700);
+    const UUID collUuid = acquisition.uuid();
     AutoStatsTracker statsTracker(opCtx,
                                   nss,
                                   Top::LockType::ReadLocked,
                                   AutoStatsTracker::LogMode::kUpdateTopAndCurOp,
                                   DatabaseProfileSettings::get(opCtx->getServiceContext())
                                       .getDatabaseProfileLevel(nss.dbName()));
-    const auto& collectionPtr = coll.getCollectionPtr();
+    const auto& coll = acquisition.getCollectionPtr();
 
     // Namespace cannot be capped collection
     uassert(6799701,
             str::stream() << "Analyze command is not supported on capped collections",
-            !collectionPtr->isCapped());
+            !coll->isCapped());
 
     // Namespace is normal or clustered collection
     uassert(6799702,
             str::stream() << nss.toStringForErrorMsg()
                           << " is not a normal or clustered collection",
-            nss.isNormalCollection() || collectionPtr->isClustered());
+            nss.isNormalCollection() || coll->isClustered());
 
     ce::validateFieldStatsPath(key);
-    const auto numRecords = static_cast<size_t>(collectionPtr->numRecords(opCtx));
+    const auto numRecords = static_cast<size_t>(coll->numRecords(opCtx));
     size_t draws = numRecords;
     if (sampleSize) {
         draws = std::min(static_cast<size_t>(*sampleSize), numRecords);
@@ -418,7 +545,7 @@ collectHistogramValues(OperationContext* opCtx,
     auto expCtx = ExpressionContextBuilder{}.opCtx(opCtx).ns(nss).build();
     auto path = ExpressionFieldPath::createPathFromString(
         expCtx.get(), std::string{key}, expCtx->variablesParseState);
-    auto collator = CollatorInterface::cloneCollator(collectionPtr->getDefaultCollator());
+    auto collator = CollatorInterface::cloneCollator(coll->getDefaultCollator());
     if (draws == 0) {
         return {collUuid, std::move(collator), std::move(values)};
     }
@@ -430,13 +557,13 @@ collectHistogramValues(OperationContext* opCtx,
     // The scan does not filter orphans, so drop them here. The shard key must survive the
     // projection for that. Orphans still count toward 'draws', so a sampled run can come up short.
     boost::optional<ShardFiltererImpl> shardFilterer;
-    if (coll.getShardingDescription().isSharded()) {
-        shardFilterer.emplace(*coll.getShardingFilter());
-        for (const auto& field : coll.getShardingDescription().getKeyPatternFields()) {
+    if (acquisition.getShardingDescription().isSharded()) {
+        shardFilterer.emplace(*acquisition.getShardingFilter());
+        for (const auto& field : acquisition.getShardingDescription().getKeyPatternFields()) {
             spec.topLevelSampleFieldNames.emplace(field->getPart(0));
         }
     }
-    MultipleCollectionAccessor collections(std::move(coll));
+    MultipleCollectionAccessor collections(std::move(acquisition));
     // Histogram sampling must not inherit the test-only overrides for sampling CE.
     ce::OnTheFlySampleLoader loader(opCtx,
                                     collections,

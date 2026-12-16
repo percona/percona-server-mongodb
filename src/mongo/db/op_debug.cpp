@@ -406,7 +406,7 @@ void OpDebug::report(OperationContext* opCtx,
             break;
     }
 
-    pAttrs->add("planRanker", getPlanSelectionStrategyName(planSelectionStrategy));
+    pAttrs->add("planRanker", getPlanSelectionStrategyName(getPlanSelectionStrategy()));
 
     if (!errInfo.isOK()) {
         pAttrs->add("ok", 0);
@@ -500,6 +500,9 @@ void OpDebug::report(OperationContext* opCtx,
 
     if (!curop.parent()) {
         pAttrs->add("numInterruptChecks", opCtx->numInterruptChecks());
+        if (const auto* cpuStats = opCtx->overdueInterruptCheckStats()) {
+            pAttrs->add("cpuTrackingEnabled", bool(cpuStats->cpuTimer));
+        }
 
         const auto& admCtx = ExecutionAdmissionContext::get(opCtx);
 
@@ -683,6 +686,9 @@ void OpDebug::append(OperationContext* opCtx,
 
     if (!curop.parent()) {
         b.append("numInterruptChecks", opCtx->numInterruptChecks());
+        if (const auto* cpuStats = opCtx->overdueInterruptCheckStats()) {
+            b.append("cpuTrackingEnabled", bool(cpuStats->cpuTimer));
+        }
 
         const bool reportAcquisitions = !opCtx->inMultiDocumentTransaction();
         const auto& admCtx = ExecutionAdmissionContext::get(opCtx);
@@ -734,7 +740,7 @@ void OpDebug::append(OperationContext* opCtx,
             break;
     }
 
-    b.append("planRanker", getPlanSelectionStrategyName(planSelectionStrategy));
+    b.append("planRanker", getPlanSelectionStrategyName(getPlanSelectionStrategy()));
 
     {
         BSONObjBuilder locks(b.subobjStart("locks"));
@@ -897,8 +903,21 @@ void OpDebug::appendDelinquentInfo(OperationContext* opCtx,
     if (auto* stats = opCtx->overdueInterruptCheckStats();
         stats && stats->overdueInterruptChecks.loadRelaxed() > 0) {
         bob.append("overdueInterruptChecks", stats->overdueInterruptChecks.loadRelaxed());
-        bob.append("overdueInterruptTotalMillis", stats->overdueAccumulator.loadRelaxed().count());
-        bob.append("overdueInterruptApproxMaxMillis", stats->overdueMaxTime.loadRelaxed().count());
+        bob.append("overdueInterruptTotalMillis",
+                   durationCount<Milliseconds>(stats->overdueAccumulator.loadRelaxed()));
+        const auto maxOverdue = stats->maxOverdue();
+        bob.append("overdueInterruptApproxMaxMillis",
+                   durationCount<Milliseconds>(maxOverdue.overdue));
+        if (stats->cpuTimer) {
+            bob.append("interruptDelinquencyCpuMicros",
+                       durationCount<Microseconds>(stats->cpu.total.loadRelaxed()));
+            bob.append("maxInterruptDelinquencyCpuMicros",
+                       durationCount<Microseconds>(stats->cpu.max.loadRelaxed()));
+            if (maxOverdue.cpuElapsed) {
+                bob.append("cpuTimeAtMaxInterruptDelinquencyMicros",
+                           durationCount<Microseconds>(*maxOverdue.cpuElapsed));
+            }
+        }
     }
 }
 
@@ -1133,6 +1152,13 @@ std::function<BSONObj(OpDebug::AppendArgs)> OpDebug::appendStaged(OperationConte
             b.append(field, args.opCtx->numInterruptChecks());
         }
     });
+    addIfNeeded("cpuTrackingEnabled", [](auto field, auto args, auto& b) {
+        if (!args.curop.parent()) {
+            if (const auto* stats = args.opCtx->overdueInterruptCheckStats()) {
+                b.append(field, bool(stats->cpuTimer));
+            }
+        }
+    });
     addIfNeeded("delinquencyInfo", [](auto field, auto args, auto& b) {
         if (!args.curop.parent()) {
             const bool reportAcquisitions = !args.opCtx->inMultiDocumentTransaction();
@@ -1190,7 +1216,7 @@ std::function<BSONObj(OpDebug::AppendArgs)> OpDebug::appendStaged(OperationConte
     });
 
     addIfNeeded("planRanker", [](auto field, auto args, auto& b) {
-        b.append("planRanker", getPlanSelectionStrategyName(args.op.planSelectionStrategy));
+        b.append("planRanker", getPlanSelectionStrategyName(args.op.getPlanSelectionStrategy()));
     });
 
     addIfNeeded("locks", [](auto field, auto args, auto& b) {
@@ -1410,7 +1436,7 @@ void OpDebug::setPlanSummaryMetrics(PlanSummaryStats&& planSummaryStats) {
     indexesUsed = std::move(planSummaryStats.indexesUsed);
 
     if (planSummaryStats.planSelectionStrategy) {
-        planSelectionStrategy = planSummaryStats.planSelectionStrategy;
+        additiveMetrics.planSelectionStrategy = planSummaryStats.planSelectionStrategy;
     }
 
     usedJoinOptimization = usedJoinOptimization || planSummaryStats.usedJoinOptimization;
@@ -1519,6 +1545,10 @@ CursorMetrics OpDebug::getCursorMetrics(size_t opIndex) const {
     metrics.setNumInterruptChecks(additiveMetrics.numInterruptChecks.value_or(0));
     metrics.setOverdueInterruptApproxMaxMillis(
         additiveMetrics.overdueInterruptApproxMax.value_or(Milliseconds(0)).count());
+    if (additiveMetrics.cpuTimeAtMaxInterruptDelinquency) {
+        metrics.setCpuTimeAtMaxInterruptDelinquencyMicros(
+            durationCount<Microseconds>(*additiveMetrics.cpuTimeAtMaxInterruptDelinquency));
+    }
 
     metrics.setHasSortStage(additiveMetrics.hasSortStage);
     metrics.setUsedDisk(additiveMetrics.usedDisk);
@@ -1534,6 +1564,10 @@ CursorMetrics OpDebug::getCursorMetrics(size_t opIndex) const {
     metrics.setKeysDeleted(additiveMetrics.keysDeleted.value_or(0));
 
     metrics.setPlanningTimeMicros(additiveMetrics.planningTime.value_or(Microseconds(0)).count());
+    if (additiveMetrics.planSelectionStrategy) {
+        metrics.setPlanSelectionStrategy(
+            std::string{getPlanSelectionStrategyName(*additiveMetrics.planSelectionStrategy)});
+    }
 
     // Only set non-zero CE method counts for sparser wire protocol.
     CardinalityEstimationMethods ceMethods;
@@ -1716,8 +1750,15 @@ void OpDebug::AdditiveMetrics::add(const AdditiveMetrics& otherMetrics) {
 
     numInterruptChecks = addOptionals(numInterruptChecks, otherMetrics.numInterruptChecks);
     if (otherMetrics.overdueInterruptApproxMax.has_value()) {
-        overdueInterruptApproxMax = std::max(overdueInterruptApproxMax.value_or(Milliseconds(0)),
-                                             *otherMetrics.overdueInterruptApproxMax);
+        if (!overdueInterruptApproxMax ||
+            query_stats::shouldReplaceInterruptDelinquency(
+                overdueInterruptApproxMax.value_or(Milliseconds{0}),
+                cpuTimeAtMaxInterruptDelinquency,
+                *otherMetrics.overdueInterruptApproxMax,
+                otherMetrics.cpuTimeAtMaxInterruptDelinquency)) {
+            overdueInterruptApproxMax = otherMetrics.overdueInterruptApproxMax;
+            cpuTimeAtMaxInterruptDelinquency = otherMetrics.cpuTimeAtMaxInterruptDelinquency;
+        }
     }
 
     delinquentAcquisitions =
@@ -1777,6 +1818,12 @@ void OpDebug::AdditiveMetrics::add(const AdditiveMetrics& otherMetrics) {
         cardinalityEstimationMethods.getMcvNdv().value_or(0) +
         otherMetrics.cardinalityEstimationMethods.getMcvNdv().value_or(0));
     nDocsSampled = addOptionals(nDocsSampled, otherMetrics.nDocsSampled);
+    // The strategy describes the query's plan, not the batch, so any value observed by any batch
+    // belongs to the query. getMores re-report the plan the originating command selected, and an
+    // operation that did not plan at all reports none and leaves the recorded value in place.
+    if (otherMetrics.planSelectionStrategy) {
+        planSelectionStrategy = otherMetrics.planSelectionStrategy;
+    }
     peakTrackedMemBytes = maxOptionals(peakTrackedMemBytes, otherMetrics.peakTrackedMemBytes);
     clusterPeakTrackedMemBytes =
         maxOptionals(clusterPeakTrackedMemBytes, otherMetrics.clusterPeakTrackedMemBytes);
@@ -1818,8 +1865,15 @@ void OpDebug::AdditiveMetrics::aggregateDataBearingNodeMetrics(
         wasMarkedNonDeprioritizable.value_or(false) || metrics.wasMarkedNonDeprioritizable;
 
     numInterruptChecks = numInterruptChecks.value_or(0) + metrics.numInterruptChecks;
-    overdueInterruptApproxMax = std::max(overdueInterruptApproxMax.value_or(Milliseconds(0)),
-                                         metrics.overdueInterruptApproxMax);
+    if (!overdueInterruptApproxMax ||
+        query_stats::shouldReplaceInterruptDelinquency(
+            overdueInterruptApproxMax.value_or(Milliseconds{0}),
+            cpuTimeAtMaxInterruptDelinquency,
+            metrics.overdueInterruptApproxMax,
+            metrics.cpuTimeAtMaxInterruptDelinquency)) {
+        overdueInterruptApproxMax = metrics.overdueInterruptApproxMax;
+        cpuTimeAtMaxInterruptDelinquency = metrics.cpuTimeAtMaxInterruptDelinquency;
+    }
 
     hasSortStage = hasSortStage || metrics.hasSortStage;
     usedDisk = usedDisk || metrics.usedDisk;
@@ -1860,6 +1914,12 @@ void OpDebug::AdditiveMetrics::aggregateDataBearingNodeMetrics(
         metrics.cardinalityEstimationMethods.getMcvNdv().value_or(0));
     nDocsSampled = nDocsSampled.value_or(0) + metrics.nDocsSampled;
     planShapeCounts.add(metrics.planShapeCounts);
+    if (metrics.planSelectionStrategy) {
+        // Each shard plans its own copy of a sharded query, so a query that spans shards with
+        // different strategies keeps the last one aggregated. That is an approximation of the
+        // query's ranker, not a correctness invariant; see DataBearingNodeMetrics.
+        planSelectionStrategy = metrics.planSelectionStrategy;
+    }
     clusterPeakTrackedMemBytes =
         clusterPeakTrackedMemBytes.value_or(0) + metrics.clusterPeakTrackedMemBytes;
 }
@@ -1872,6 +1932,13 @@ void OpDebug::AdditiveMetrics::aggregateDataBearingNodeMetrics(
 }
 
 void OpDebug::AdditiveMetrics::aggregateCursorMetrics(const CursorMetrics& metrics) {
+    // 'planSelectionStrategy' travels as a name so a shard running a newer version can add a
+    // strategy without the router having to know it; an unknown name is simply not attributed.
+    boost::optional<PlanSelectionStrategy> planSelectionStrategy;
+    if (const auto& strategyName = metrics.getPlanSelectionStrategy(); strategyName) {
+        planSelectionStrategy = parsePlanSelectionStrategy(*strategyName);
+    }
+
     aggregateDataBearingNodeMetrics(query_stats::DataBearingNodeMetrics{
         .keysExamined = static_cast<uint64_t>(metrics.getKeysExamined()),
         .docsExamined = static_cast<uint64_t>(metrics.getDocsExamined()),
@@ -1884,6 +1951,9 @@ void OpDebug::AdditiveMetrics::aggregateCursorMetrics(const CursorMetrics& metri
         .maxAcquisitionDelinquency = Milliseconds(metrics.getMaxAcquisitionDelinquencyMillis()),
         .numInterruptChecks = static_cast<uint64_t>(metrics.getNumInterruptChecks()),
         .overdueInterruptApproxMax = Milliseconds(metrics.getOverdueInterruptApproxMaxMillis()),
+        .cpuTimeAtMaxInterruptDelinquency =
+            query_stats::map(metrics.getCpuTimeAtMaxInterruptDelinquencyMicros(),
+                             &query_stats::coerce<Microseconds>),
         .hasSortStage = metrics.getHasSortStage(),
         .usedDisk = metrics.getUsedDisk(),
         .fromMultiPlanner = metrics.getFromMultiPlanner(),
@@ -1909,6 +1979,7 @@ void OpDebug::AdditiveMetrics::aggregateCursorMetrics(const CursorMetrics& metri
         .nDocsSampled = static_cast<uint64_t>(metrics.getNDocsSampled()),
         .planShapeCounts =
             metrics.getPlanShapeCounts().value_or(plan_shape_counters::PlanShapeCounts{}),
+        .planSelectionStrategy = planSelectionStrategy,
         .clusterPeakTrackedMemBytes =
             static_cast<uint64_t>(metrics.getClusterPeakTrackedMemBytes())});
 }
@@ -1920,6 +1991,8 @@ void OpDebug::AdditiveMetrics::aggregateStorageStats(const StorageStats& stats) 
 
 // TODO SERVER-130797 investigate if all metrics need to be reset in AdditiveMetrics::reset
 void OpDebug::AdditiveMetrics::reset() {
+    overdueInterruptApproxMax = boost::none;
+    cpuTimeAtMaxInterruptDelinquency = boost::none;
     keysExamined = boost::none;
     docsExamined = boost::none;
     nMatched = boost::none;

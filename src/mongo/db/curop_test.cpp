@@ -401,6 +401,7 @@ TEST(CurOpTest, AdditiveMetricsShouldAggregateCursorMetrics) {
     additiveMetrics.planningTime = Microseconds(100);
     additiveMetrics.nDocsSampled = 10;
     additiveMetrics.planShapeCounts.increment(plan_shape_counters::PlanShapeCounter::kCollscan, 1);
+    additiveMetrics.planSelectionStrategy = PlanSelectionStrategy::kMultiPlanner;
 
     CursorMetrics cursorMetrics(/*keysExamined=*/3,
                                 /*docsExamined=*/4,
@@ -432,6 +433,7 @@ TEST(CurOpTest, AdditiveMetricsShouldAggregateCursorMetrics) {
     cursorMetrics.setTotalAcquisitionDelinquencyMillis(400);
     cursorMetrics.setMaxAcquisitionDelinquencyMillis(200);
     cursorMetrics.setOverdueInterruptApproxMaxMillis(200);
+    cursorMetrics.setCpuTimeAtMaxInterruptDelinquencyMicros(25);
     cursorMetrics.setTotalTimeQueuedMicros(400);
     cursorMetrics.setTotalAdmissions(5);
     cursorMetrics.setWasLoadShed(true);
@@ -443,6 +445,7 @@ TEST(CurOpTest, AdditiveMetricsShouldAggregateCursorMetrics) {
     planShapeCounts.increment(plan_shape_counters::QsnNodeCounter::kCollscanWithFilter, 2);
     planShapeCounts.increment(plan_shape_counters::AccessPathCounter::kCollscan, 2);
     cursorMetrics.setPlanShapeCounts(planShapeCounts);
+    cursorMetrics.setPlanSelectionStrategy(std::string{"cachedPlan"});
 
     // Assert that every field in cursor metrics is initialized.
     BSONObj serializedCursorMetrics = cursorMetrics.toBSON();
@@ -471,6 +474,7 @@ TEST(CurOpTest, AdditiveMetricsShouldAggregateCursorMetrics) {
     ASSERT_EQ(*additiveMetrics.maxAcquisitionDelinquency, Milliseconds(300));
     ASSERT_EQ(*additiveMetrics.numInterruptChecks, 5);
     ASSERT_EQ(*additiveMetrics.overdueInterruptApproxMax, Milliseconds(200));
+    ASSERT_EQ(*additiveMetrics.cpuTimeAtMaxInterruptDelinquency, Microseconds{25});
     ASSERT_EQ(*additiveMetrics.nMatched, 2);
     ASSERT_EQ(*additiveMetrics.nUpserted, 0);
     ASSERT_EQ(*additiveMetrics.nModified, 2);
@@ -505,6 +509,7 @@ TEST(CurOpTest, AdditiveMetricsShouldAggregateCursorMetrics) {
     ASSERT_EQ(
         additiveMetrics.planShapeCounts.getCount(plan_shape_counters::AccessPathCounter::kCollscan),
         2);
+    ASSERT_EQ(additiveMetrics.planSelectionStrategy, PlanSelectionStrategy::kCachedPlan);
 }
 
 TEST(CurOpTest, AdditiveMetricsShouldAggregateNegativeCpuNanos) {
@@ -715,6 +720,10 @@ TEST(CurOpTest, AdditiveMetricsShouldAggregateStorageStats) {
 }
 
 TEST(CurOpTest, OptionalAdditiveMetricsNotDisplayedIfUninitialized) {
+    unittest::ServerParameterGuard enableDelinquentTracking("featureFlagRecordDelinquentMetrics",
+                                                            true);
+    unittest::ServerParameterGuard neverTrackInterrupts("overdueInterruptCheckSamplingRate", 0.0);
+
     // 'basicFields' should always be present in the logs and profiler, for any operation.
     std::vector<std::string> basicFields{"op",
                                          "ns",
@@ -854,20 +863,69 @@ TEST(CurOpTest, PlanSelectionStrategyAppendedToProfilerOutput) {
     // "no plan was selected" from "field missing / old server".
     ASSERT_EQ(appendAndGetPlanRanker().value_or(""), "none");
 
-    curop->debug().planSelectionStrategy = PlanSelectionStrategy::kSinglePlan;
+    curop->debug().getAdditiveMetrics().planSelectionStrategy = PlanSelectionStrategy::kSinglePlan;
     ASSERT_EQ(appendAndGetPlanRanker().value_or(""), "singlePlan");
 
-    curop->debug().planSelectionStrategy = PlanSelectionStrategy::kMultiPlanner;
+    curop->debug().getAdditiveMetrics().planSelectionStrategy =
+        PlanSelectionStrategy::kMultiPlanner;
     ASSERT_EQ(appendAndGetPlanRanker().value_or(""), "multiPlanning");
 
-    curop->debug().planSelectionStrategy = PlanSelectionStrategy::kCostBasedRanker;
+    curop->debug().getAdditiveMetrics().planSelectionStrategy =
+        PlanSelectionStrategy::kCostBasedRanker;
     ASSERT_EQ(appendAndGetPlanRanker().value_or(""), "costBased");
 
-    curop->debug().planSelectionStrategy = PlanSelectionStrategy::kCachedPlan;
+    curop->debug().getAdditiveMetrics().planSelectionStrategy = PlanSelectionStrategy::kCachedPlan;
     ASSERT_EQ(appendAndGetPlanRanker().value_or(""), "cachedPlan");
 
-    curop->debug().planSelectionStrategy = PlanSelectionStrategy::kExpress;
+    curop->debug().getAdditiveMetrics().planSelectionStrategy = PlanSelectionStrategy::kExpress;
     ASSERT_EQ(appendAndGetPlanRanker().value_or(""), "express");
+}
+
+TEST(CurOpTest, CPUTrackingEnabledInSlowQueryLogReport) {
+    unittest::ServerParameterGuard enableDelinquentTracking("featureFlagRecordDelinquentMetrics",
+                                                            true);
+    unittest::ServerParameterGuard alwaysTrackInterrupts("overdueInterruptCheckSamplingRate", 1);
+    QueryTestServiceContext serviceContext;
+    auto opCtx = serviceContext.makeOperationContext();
+    auto* curop = CurOp::get(*opCtx);
+    curop->ensureStarted();
+    curop->done();
+
+    SingleThreadedLockStats ls;
+    logv2::DynamicAttributes pAttrs;
+    Date_t deadline = opCtx->getDeadline();
+    curop->debug().report(opCtx.get(), &ls, {}, 0, &deadline, &pAttrs);
+    logv2::TypeErasedAttributeStorage attrs{pAttrs};
+    const auto it = std::find_if(attrs.begin(), attrs.end(), [](const auto& attr) {
+        return attr.name == "cpuTrackingEnabled"sv;
+    });
+    ASSERT(it != attrs.end());
+#if defined(__linux__)
+    ASSERT_TRUE(std::get<bool>(it->value));
+#else
+    ASSERT_FALSE(std::get<bool>(it->value));
+#endif
+}
+
+TEST(CurOpTest, CPUTrackingEnabledOmittedFromUnsampledSlowQueryLogReport) {
+    unittest::ServerParameterGuard enableDelinquentTracking("featureFlagRecordDelinquentMetrics",
+                                                            true);
+    unittest::ServerParameterGuard neverTrackInterrupts("overdueInterruptCheckSamplingRate", 0.0);
+    QueryTestServiceContext serviceContext;
+    auto opCtx = serviceContext.makeOperationContext();
+    auto* curop = CurOp::get(*opCtx);
+    curop->ensureStarted();
+    curop->done();
+
+    SingleThreadedLockStats ls;
+    logv2::DynamicAttributes pAttrs;
+    Date_t deadline = opCtx->getDeadline();
+    curop->debug().report(opCtx.get(), &ls, {}, 0, &deadline, &pAttrs);
+    logv2::TypeErasedAttributeStorage attrs{pAttrs};
+    const auto it = std::find_if(attrs.begin(), attrs.end(), [](const auto& attr) {
+        return attr.name == "cpuTrackingEnabled"sv;
+    });
+    ASSERT(it == attrs.end());
 }
 
 TEST(CurOpTest, PlanSelectionStrategyInSlowQueryLogReport) {
@@ -905,19 +963,21 @@ TEST(CurOpTest, PlanSelectionStrategyInSlowQueryLogReport) {
     // report() should always emit planRanker for every strategy.
     ASSERT_EQ(getPlanRankerAttr().value_or(""), "none");
 
-    curop->debug().planSelectionStrategy = PlanSelectionStrategy::kSinglePlan;
+    curop->debug().getAdditiveMetrics().planSelectionStrategy = PlanSelectionStrategy::kSinglePlan;
     ASSERT_EQ(getPlanRankerAttr().value_or(""), "singlePlan");
 
-    curop->debug().planSelectionStrategy = PlanSelectionStrategy::kMultiPlanner;
+    curop->debug().getAdditiveMetrics().planSelectionStrategy =
+        PlanSelectionStrategy::kMultiPlanner;
     ASSERT_EQ(getPlanRankerAttr().value_or(""), "multiPlanning");
 
-    curop->debug().planSelectionStrategy = PlanSelectionStrategy::kCostBasedRanker;
+    curop->debug().getAdditiveMetrics().planSelectionStrategy =
+        PlanSelectionStrategy::kCostBasedRanker;
     ASSERT_EQ(getPlanRankerAttr().value_or(""), "costBased");
 
-    curop->debug().planSelectionStrategy = PlanSelectionStrategy::kCachedPlan;
+    curop->debug().getAdditiveMetrics().planSelectionStrategy = PlanSelectionStrategy::kCachedPlan;
     ASSERT_EQ(getPlanRankerAttr().value_or(""), "cachedPlan");
 
-    curop->debug().planSelectionStrategy = PlanSelectionStrategy::kExpress;
+    curop->debug().getAdditiveMetrics().planSelectionStrategy = PlanSelectionStrategy::kExpress;
     ASSERT_EQ(getPlanRankerAttr().value_or(""), "express");
 }
 
@@ -950,19 +1010,21 @@ TEST(CurOpTest, PlanSelectionStrategyInProfileFilterAppendStaged) {
     // appendStaged() is used for profile filter evaluation; planRanker must be accessible there.
     ASSERT_EQ(stagedAndGetPlanRanker().value_or(""), "none");
 
-    curop->debug().planSelectionStrategy = PlanSelectionStrategy::kSinglePlan;
+    curop->debug().getAdditiveMetrics().planSelectionStrategy = PlanSelectionStrategy::kSinglePlan;
     ASSERT_EQ(stagedAndGetPlanRanker().value_or(""), "singlePlan");
 
-    curop->debug().planSelectionStrategy = PlanSelectionStrategy::kMultiPlanner;
+    curop->debug().getAdditiveMetrics().planSelectionStrategy =
+        PlanSelectionStrategy::kMultiPlanner;
     ASSERT_EQ(stagedAndGetPlanRanker().value_or(""), "multiPlanning");
 
-    curop->debug().planSelectionStrategy = PlanSelectionStrategy::kCostBasedRanker;
+    curop->debug().getAdditiveMetrics().planSelectionStrategy =
+        PlanSelectionStrategy::kCostBasedRanker;
     ASSERT_EQ(stagedAndGetPlanRanker().value_or(""), "costBased");
 
-    curop->debug().planSelectionStrategy = PlanSelectionStrategy::kCachedPlan;
+    curop->debug().getAdditiveMetrics().planSelectionStrategy = PlanSelectionStrategy::kCachedPlan;
     ASSERT_EQ(stagedAndGetPlanRanker().value_or(""), "cachedPlan");
 
-    curop->debug().planSelectionStrategy = PlanSelectionStrategy::kExpress;
+    curop->debug().getAdditiveMetrics().planSelectionStrategy = PlanSelectionStrategy::kExpress;
     ASSERT_EQ(stagedAndGetPlanRanker().value_or(""), "express");
 }
 
@@ -1295,6 +1357,15 @@ TEST(CurOpTest, ReportStateIncludesMemoryStatsIfNonZero) {
     }
 }
 
+void setInterruptCPUStatsForTest(OperationContext* opCtx) {
+    auto* stats = const_cast<OperationContext::OverdueInterruptCheckStats*>(
+        opCtx->overdueInterruptCheckStats());
+    ASSERT(stats);
+    stats->cpu.total.storeRelaxed(Milliseconds{5});
+    stats->cpu.max.storeRelaxed(Milliseconds{4});
+    stats->setMaxOverdueForTest({stats->maxOverdue().overdue, Microseconds{Milliseconds{3}}});
+}
+
 TEST(CurOpTest, ReportStateIncludesDelinquentStatsIfNonZero) {
     unittest::ServerParameterGuard enableDelinquentTracking("featureFlagRecordDelinquentMetrics",
                                                             true);
@@ -1337,6 +1408,7 @@ TEST(CurOpTest, ReportStateIncludesDelinquentStatsIfNonZero) {
     {
         tickSourcePtr->advance(Milliseconds{200});
         opCtx->checkForInterrupt();
+        setInterruptCPUStatsForTest(opCtx.get());
         BSONObjBuilder bob;
         curOp->reportState(&bob, SerializationContext{});
         BSONObj state = bob.obj();
@@ -1352,6 +1424,15 @@ TEST(CurOpTest, ReportStateIncludesDelinquentStatsIfNonZero) {
                   200 - interval.count());
         ASSERT_EQ(state["delinquencyInfo"]["overdueInterruptApproxMaxMillis"].Number(),
                   200 - interval.count());
+#if defined(__linux__)
+        ASSERT_TRUE(state["cpuTrackingEnabled"].Bool());
+        ASSERT_EQ(state["delinquencyInfo"]["interruptDelinquencyCpuMicros"].Long(),
+                  durationCount<Microseconds>(Milliseconds{5}));
+        ASSERT_EQ(state["delinquencyInfo"]["maxInterruptDelinquencyCpuMicros"].Long(),
+                  durationCount<Microseconds>(Milliseconds{4}));
+        ASSERT_EQ(state["delinquencyInfo"]["cpuTimeAtMaxInterruptDelinquencyMicros"].Long(),
+                  durationCount<Microseconds>(Milliseconds{3}));
+#endif
     }
 }
 
@@ -1405,6 +1486,7 @@ TEST(CurOpTest, AppendIncludesDelinquentStatsIfNonZero) {
     {
         tickSourcePtr->advance(Milliseconds{200});
         opCtx->checkForInterrupt();
+        setInterruptCPUStatsForTest(opCtx.get());
         BSONObj doc = appendProfileDoc();
 
         const Milliseconds interval{gOverdueInterruptCheckIntervalMillis.load()};
@@ -1418,6 +1500,15 @@ TEST(CurOpTest, AppendIncludesDelinquentStatsIfNonZero) {
                   200 - interval.count());
         ASSERT_EQ(doc["delinquencyInfo"]["overdueInterruptApproxMaxMillis"].Number(),
                   200 - interval.count());
+#if defined(__linux__)
+        ASSERT_TRUE(doc["cpuTrackingEnabled"].Bool());
+        ASSERT_EQ(doc["delinquencyInfo"]["interruptDelinquencyCpuMicros"].Long(),
+                  durationCount<Microseconds>(Milliseconds{5}));
+        ASSERT_EQ(doc["delinquencyInfo"]["maxInterruptDelinquencyCpuMicros"].Long(),
+                  durationCount<Microseconds>(Milliseconds{4}));
+        ASSERT_EQ(doc["delinquencyInfo"]["cpuTimeAtMaxInterruptDelinquencyMicros"].Long(),
+                  durationCount<Microseconds>(Milliseconds{3}));
+#endif
     }
 }
 
@@ -1450,6 +1541,43 @@ TEST(CurOpTest, AppendStagedIncludesDelinquentFields) {
         ASSERT_EQ(doc["delinquencyInfo"]["totalDelinquentAcquisitions"].Long(), 1);
         ASSERT_EQ(doc["delinquencyInfo"]["maxAcquisitionDelinquencyMillis"].Long(), 20);
     }
+}
+
+TEST(CurOpTest, AppendStagedIncludesCPUTrackingEnabled) {
+    unittest::ServerParameterGuard enableDelinquentTracking("featureFlagRecordDelinquentMetrics",
+                                                            true);
+    unittest::ServerParameterGuard alwaysTrackInterrupts("overdueInterruptCheckSamplingRate", 1);
+    QueryTestServiceContext serviceContext;
+    auto opCtx = serviceContext.makeOperationContext();
+    auto* curop = CurOp::get(*opCtx);
+    curop->ensureStarted();
+
+    StringSet requestedFields = {"cpuTrackingEnabled"};
+    auto makeDoc = OpDebug::appendStaged(opCtx.get(), requestedFields, /*needWholeDocument=*/false);
+    const auto doc = makeDoc(OpDebug::AppendArgs{opCtx.get(), curop->debug(), *curop});
+
+    ASSERT_TRUE(doc.hasField("cpuTrackingEnabled"));
+#if defined(__linux__)
+    ASSERT_TRUE(doc["cpuTrackingEnabled"].Bool());
+#else
+    ASSERT_FALSE(doc["cpuTrackingEnabled"].Bool());
+#endif
+}
+
+TEST(CurOpTest, AppendStagedOmitsCPUTrackingForUnsampledOperation) {
+    unittest::ServerParameterGuard enableDelinquentTracking("featureFlagRecordDelinquentMetrics",
+                                                            true);
+    unittest::ServerParameterGuard neverTrackInterrupts("overdueInterruptCheckSamplingRate", 0.0);
+    QueryTestServiceContext serviceContext;
+    auto opCtx = serviceContext.makeOperationContext();
+    auto* curop = CurOp::get(*opCtx);
+    curop->ensureStarted();
+
+    StringSet requestedFields = {"cpuTrackingEnabled"};
+    auto makeDoc = OpDebug::appendStaged(opCtx.get(), requestedFields, /*needWholeDocument=*/false);
+    const auto doc = makeDoc(OpDebug::AppendArgs{opCtx.get(), curop->debug(), *curop});
+
+    ASSERT_FALSE(doc.hasField("cpuTrackingEnabled"));
 }
 
 TEST(CurOpTest, ReportDeprioritizationStats) {
@@ -2102,6 +2230,202 @@ TEST(CurOpTest, SetEndOfOpMetricsForBatchWritesPopulatesAllMetrics) {
     ASSERT_TRUE(metrics1.overdueInterruptApproxMax.has_value());
     ASSERT_GT(*metrics1.overdueInterruptApproxMax, Milliseconds(0));
     ASSERT_EQ(metrics1.overdueInterruptApproxMax, metrics2.overdueInterruptApproxMax);
+#if defined(__linux__)
+    ASSERT_TRUE(metrics1.cpuTimeAtMaxInterruptDelinquency);
+    ASSERT_TRUE(metrics2.cpuTimeAtMaxInterruptDelinquency);
+#else
+    ASSERT_FALSE(metrics1.cpuTimeAtMaxInterruptDelinquency);
+    ASSERT_FALSE(metrics2.cpuTimeAtMaxInterruptDelinquency);
+#endif
+    ASSERT_EQ(metrics1.cpuTimeAtMaxInterruptDelinquency, metrics2.cpuTimeAtMaxInterruptDelinquency);
+}
+
+TEST(CurOpTest, AdditiveMetricsAddKeepsPairFromLongerWallInterval) {
+    // A shorter wall interval with more CPU must not split the pair from the longer interval.
+    OpDebug::AdditiveMetrics longWait;
+    longWait.overdueInterruptApproxMax = Milliseconds{100};
+    longWait.cpuTimeAtMaxInterruptDelinquency = Microseconds{2};
+
+    OpDebug::AdditiveMetrics cpuHeavy;
+    cpuHeavy.overdueInterruptApproxMax = Milliseconds{50};
+    cpuHeavy.cpuTimeAtMaxInterruptDelinquency = Microseconds{190};
+
+    OpDebug::AdditiveMetrics aggregate;
+    aggregate.add(longWait);
+    aggregate.add(cpuHeavy);
+
+    ASSERT_EQ(aggregate.overdueInterruptApproxMax, longWait.overdueInterruptApproxMax);
+    ASSERT_EQ(aggregate.cpuTimeAtMaxInterruptDelinquency,
+              longWait.cpuTimeAtMaxInterruptDelinquency);
+}
+
+TEST(CurOpTest, AggregateDataBearingMetricsUsesPairFromLongerWallInterval) {
+    // A longer wall interval replaces both fields, even when it has no CPU measurement.
+    OpDebug::AdditiveMetrics aggregate;
+    aggregate.overdueInterruptApproxMax = Milliseconds{100};
+    aggregate.cpuTimeAtMaxInterruptDelinquency = Microseconds{2};
+
+    query_stats::DataBearingNodeMetrics remote;
+    remote.overdueInterruptApproxMax = Milliseconds{200};
+    aggregate.aggregateDataBearingNodeMetrics(remote);
+
+    ASSERT_EQ(*aggregate.overdueInterruptApproxMax, remote.overdueInterruptApproxMax);
+    ASSERT_FALSE(aggregate.cpuTimeAtMaxInterruptDelinquency);
+}
+
+TEST(CurOpTest, AggregateDataBearingMetricsEqualWallPrefersMeasuredCPU) {
+    // A measured zero is preferred over no measurement for the same wall maximum.
+    OpDebug::AdditiveMetrics aggregate;
+    aggregate.overdueInterruptApproxMax = Milliseconds{100};
+
+    query_stats::DataBearingNodeMetrics remote;
+    remote.overdueInterruptApproxMax = Milliseconds{100};
+    remote.cpuTimeAtMaxInterruptDelinquency = Microseconds{0};
+    aggregate.aggregateDataBearingNodeMetrics(remote);
+
+    ASSERT_EQ(*aggregate.overdueInterruptApproxMax, remote.overdueInterruptApproxMax);
+    ASSERT_EQ(*aggregate.cpuTimeAtMaxInterruptDelinquency, Microseconds{0});
+}
+
+TEST(CurOpTest, AggregateDataBearingMetricsEqualWallUsesLargerCPU) {
+    // For equal wall maxima with measurements, retain the larger CPU duration.
+    OpDebug::AdditiveMetrics aggregate;
+    aggregate.overdueInterruptApproxMax = Milliseconds{100};
+    aggregate.cpuTimeAtMaxInterruptDelinquency = Microseconds{0};
+
+    query_stats::DataBearingNodeMetrics remote;
+    remote.overdueInterruptApproxMax = Milliseconds{100};
+    remote.cpuTimeAtMaxInterruptDelinquency = Microseconds{3};
+    aggregate.aggregateDataBearingNodeMetrics(remote);
+
+    ASSERT_EQ(*aggregate.overdueInterruptApproxMax, remote.overdueInterruptApproxMax);
+    ASSERT_EQ(*aggregate.cpuTimeAtMaxInterruptDelinquency, Microseconds{3});
+}
+
+CursorMetrics makeEmptyCursorMetrics() {
+    return CursorMetrics(0, 0, 0, 0, 0, false, false, false, false);
+}
+
+TEST(CurOpTest, DataBearingCursorAggregationKeepsLongerWallPair) {
+    query_stats::DataBearingNodeMetrics aggregate;
+    aggregate.overdueInterruptApproxMax = Milliseconds{100};
+    aggregate.cpuTimeAtMaxInterruptDelinquency = Microseconds{2};
+
+    auto cursor = makeEmptyCursorMetrics();
+    cursor.setOverdueInterruptApproxMaxMillis(50);
+    cursor.setCpuTimeAtMaxInterruptDelinquencyMicros(190);
+    aggregate.aggregateCursorMetrics(cursor);
+
+    ASSERT_EQ(aggregate.overdueInterruptApproxMax, Milliseconds{100});
+    ASSERT_EQ(*aggregate.cpuTimeAtMaxInterruptDelinquency, Microseconds{2});
+}
+
+TEST(CurOpTest, DataBearingCursorAggregationLongerWallWithoutCPUClearsCompanion) {
+    query_stats::DataBearingNodeMetrics aggregate;
+    aggregate.overdueInterruptApproxMax = Milliseconds{100};
+    aggregate.cpuTimeAtMaxInterruptDelinquency = Microseconds{2};
+
+    auto cursor = makeEmptyCursorMetrics();
+    cursor.setOverdueInterruptApproxMaxMillis(200);
+    aggregate.aggregateCursorMetrics(cursor);
+
+    ASSERT_EQ(aggregate.overdueInterruptApproxMax, Milliseconds{200});
+    ASSERT_FALSE(aggregate.cpuTimeAtMaxInterruptDelinquency);
+}
+
+TEST(CurOpTest, DataBearingCursorAggregationEqualWallPrefersMeasuredZero) {
+    query_stats::DataBearingNodeMetrics aggregate;
+    aggregate.overdueInterruptApproxMax = Milliseconds{100};
+
+    auto cursor = makeEmptyCursorMetrics();
+    cursor.setOverdueInterruptApproxMaxMillis(100);
+    cursor.setCpuTimeAtMaxInterruptDelinquencyMicros(0);
+    aggregate.aggregateCursorMetrics(cursor);
+
+    ASSERT_EQ(aggregate.overdueInterruptApproxMax, Milliseconds{100});
+    ASSERT_EQ(*aggregate.cpuTimeAtMaxInterruptDelinquency, Microseconds{0});
+}
+
+TEST(CurOpTest, DataBearingCursorAggregationEqualWallUsesLargerCPU) {
+    query_stats::DataBearingNodeMetrics aggregate;
+    aggregate.overdueInterruptApproxMax = Milliseconds{100};
+    aggregate.cpuTimeAtMaxInterruptDelinquency = Microseconds{2};
+
+    auto cursor = makeEmptyCursorMetrics();
+    cursor.setOverdueInterruptApproxMaxMillis(100);
+    cursor.setCpuTimeAtMaxInterruptDelinquencyMicros(3);
+    aggregate.aggregateCursorMetrics(cursor);
+
+    ASSERT_EQ(aggregate.overdueInterruptApproxMax, Milliseconds{100});
+    ASSERT_EQ(*aggregate.cpuTimeAtMaxInterruptDelinquency, Microseconds{3});
+}
+
+TEST(CurOpTest, DataBearingNodeMetricsAddKeepsPairFromLongerWallInterval) {
+    // DataBearingNodeMetrics uses the same wall-first pairing rule as AdditiveMetrics.
+    query_stats::DataBearingNodeMetrics longWait;
+    longWait.overdueInterruptApproxMax = Milliseconds{100};
+    longWait.cpuTimeAtMaxInterruptDelinquency = Microseconds{2};
+
+    query_stats::DataBearingNodeMetrics cpuHeavy;
+    cpuHeavy.overdueInterruptApproxMax = Milliseconds{50};
+    cpuHeavy.cpuTimeAtMaxInterruptDelinquency = Microseconds{190};
+
+    query_stats::DataBearingNodeMetrics shards;
+    shards.add(longWait);
+    shards.add(cpuHeavy);
+
+    ASSERT_EQ(shards.overdueInterruptApproxMax, longWait.overdueInterruptApproxMax);
+    ASSERT_EQ(shards.cpuTimeAtMaxInterruptDelinquency, longWait.cpuTimeAtMaxInterruptDelinquency);
+}
+
+TEST(CurOpTest, CursorMetricsOmitUnmeasuredInterruptCPU) {
+    QueryTestServiceContext serviceContext;
+    auto opCtx = serviceContext.makeOperationContext();
+    auto& debug = CurOp::get(*opCtx)->debug();
+
+    ASSERT_FALSE(debug.getCursorMetrics().getCpuTimeAtMaxInterruptDelinquencyMicros());
+}
+
+TEST(CurOpTest, CursorMetricsPreserveMeasuredZeroInterruptCPU) {
+    QueryTestServiceContext serviceContext;
+    auto opCtx = serviceContext.makeOperationContext();
+    auto& debug = CurOp::get(*opCtx)->debug();
+    debug.getAdditiveMetrics().overdueInterruptApproxMax = Milliseconds{70};
+    debug.getAdditiveMetrics().cpuTimeAtMaxInterruptDelinquency = Microseconds{0};
+
+    const auto cursor = debug.getCursorMetrics();
+    ASSERT(cursor.getCpuTimeAtMaxInterruptDelinquencyMicros());
+    ASSERT_EQ(*cursor.getCpuTimeAtMaxInterruptDelinquencyMicros(), 0);
+
+    OpDebug::AdditiveMetrics received;
+    received.aggregateCursorMetrics(cursor);
+    ASSERT(received.cpuTimeAtMaxInterruptDelinquency);
+    ASSERT_EQ(*received.cpuTimeAtMaxInterruptDelinquency, Microseconds{0});
+}
+
+TEST(CurOpTest, AdditiveMetricsAssignmentCopiesInterruptCPUPair) {
+    OpDebug::AdditiveMetrics source;
+    source.overdueInterruptApproxMax = Milliseconds{100};
+    source.cpuTimeAtMaxInterruptDelinquency = Microseconds{2};
+
+    OpDebug::AdditiveMetrics received;
+    received.cpuTimeAtMaxInterruptDelinquency = Microseconds{500};
+    received = source;
+
+    ASSERT_EQ(received.overdueInterruptApproxMax, source.overdueInterruptApproxMax);
+    ASSERT_EQ(received.cpuTimeAtMaxInterruptDelinquency, source.cpuTimeAtMaxInterruptDelinquency);
+}
+
+TEST(CurOpTest, AdditiveMetricsAssignmentFromEmptyClearsInterruptCPUPair) {
+    OpDebug::AdditiveMetrics received;
+    received.overdueInterruptApproxMax = Milliseconds{100};
+    received.cpuTimeAtMaxInterruptDelinquency = Microseconds{500};
+
+    const OpDebug::AdditiveMetrics empty;
+    received = empty;
+
+    ASSERT_FALSE(received.overdueInterruptApproxMax);
+    ASSERT_FALSE(received.cpuTimeAtMaxInterruptDelinquency);
 }
 
 #if defined(__linux__)
@@ -2111,6 +2435,30 @@ void burnCpu(OperationContext* opCtx, Nanoseconds cpuTime) {
     while (timer.getElapsed() < cpuTime) {
         // Busy wait.
     }
+}
+
+// Query metrics are collected before the final interrupt interval is committed. Verify that the
+// pending snapshot includes the interval's CPU time without advancing the accounting baseline, so
+// final accounting still records the full interval exactly once.
+TEST(CurOpTest, PendingInterruptCPUAttributionIncludesFullInterval) {
+    unittest::ServerParameterGuard sample("overdueInterruptCheckSamplingRate", 1.0);
+    unittest::ServerParameterGuard enabled("featureFlagRecordDelinquentMetrics", true);
+    QueryTestServiceContext serviceContext;
+    serviceContext.tickSource()->advance(Milliseconds{1});
+    auto opCtx = serviceContext.makeOperationContext();
+    auto* curOp = CurOp::get(*opCtx);
+    curOp->setTickSource_forTest(serviceContext.tickSource());
+    curOp->debug().getQueryStatsInfo().metricsRequested = true;
+    curOp->ensureStarted();
+    burnCpu(opCtx.get(), Milliseconds{2});
+    serviceContext.tickSource()->advance(Milliseconds{100});
+    curOp->setEndOfOpMetrics(0);
+    ASSERT_GTE(*curOp->debug().getAdditiveMetrics().cpuTimeAtMaxInterruptDelinquency,
+               Milliseconds{2});
+    ASSERT_EQ(opCtx->overdueInterruptCheckStats()->overdueInterruptChecks.loadRelaxed(), 0);
+    opCtx->updateInterruptCheckCounters();
+    ASSERT_EQ(opCtx->overdueInterruptCheckStats()->overdueInterruptChecks.loadRelaxed(), 1);
+    ASSERT_GTE(opCtx->overdueInterruptCheckStats()->cpu.total.loadRelaxed(), Milliseconds{2});
 }
 
 TEST(CurOpTest, CalculateCpuTimeRecalculatesOnEveryCall) {
