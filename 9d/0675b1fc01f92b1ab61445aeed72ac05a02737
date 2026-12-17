@@ -1,0 +1,254 @@
+{
+  "merge_info": {
+    "target_branch": "master",
+    "target_branch_sha": "55d6481170b19187f00e102a09b64daff383385c",
+    "merge_commit": "7225d06a6fb3d7da288fb0060ac6570c281e30fc"
+  },
+  "mergai_version": "0.1.dev1+g9f8ddcccc",
+  "conflict_context": {
+    "ours_commit": "55d6481170b19187f00e102a09b64daff383385c",
+    "theirs_commit": "7225d06a6fb3d7da288fb0060ac6570c281e30fc",
+    "base_commit": "9d0f6a385779e6a5829d127cd906138bd6a04e0c",
+    "files": [
+      "MODULE.bazel"
+    ],
+    "conflict_types": {
+      "MODULE.bazel": "both modified"
+    },
+    "diffs": {
+      "MODULE.bazel": "diff --cc MODULE.bazel\nindex 36040cdaa6d,3d89194573c..00000000000\n--- a/MODULE.bazel\n+++ b/MODULE.bazel\n@@@ -1091,1 -1091,0 +1091,18 @@@ lock_import.package\n++<<<<<<< HEAD\n +\n++||||||| 9d0f6a38577\n++# //release-container is its own uv project with its own lock. It pins `docker==6.0.1` and\n++# `urllib3==1.26.15`, which conflict with the versions in the root uv.lock, so it gets a separate\n++# hub: depend on it as @release_container_pypi//:<pkg> (see `hub` in //bazel/uv:defs.bzl).\n++# Every package in that lock ships a wheel, so no sdist build dependencies are needed.\n++lock_import.import_uv(\n++    all_development_groups = True,\n++    lock_file = \"//release-container:uv.lock\",\n++    project_file = \"//release-container:pyproject.toml\",\n++    repo = \"release_container_pypi\",\n++    require_static_urls = True,\n++    target_environments = [\"@mongo_pycross_environments//:environments\"],\n++)\n++\n++=======\n++>>>>>>> 7225d06a6fb3d7da288fb0060ac6570c281e30fc"
+    },
+    "their_commits": {
+      "MODULE.bazel": [
+        "d8560a718f2dc7ab75878185faf3e9e3f399948e"
+      ]
+    }
+  },
+  "merge_context": {
+    "merge_commit": "7225d06a6fb3d7da288fb0060ac6570c281e30fc",
+    "merged_commits": [
+      "7225d06a6fb3d7da288fb0060ac6570c281e30fc",
+      "407b3ce461252c962d52cfd05325857654bf67b0",
+      "1103ca21e5ee1fe199cf586bbe7cd6e7ab9b4681",
+      "8bc392525175c58fada1a91bf6f86f918b2bd49b",
+      "8d7b3e1f5bc76d9797eaec0b11962cfb9201bd6f",
+      "86771a5cc4a5f0fc72c860126ef1b7cdb860de57",
+      "1eaaa217cb05b6203ba8d69213f6ad69853c2482",
+      "904ffc13f04c1e85ae5bb6a20ad87d51ffd10285",
+      "5a76afd5ee6c7bca98933635ef04abd0394d30c1",
+      "6a6ae01ba981afe8e385030e7070bfb7e3438e61",
+      "830f3b4d7895d89b969f5fab170ab54b47acbeb0",
+      "28f05e7f6c6bf2e4f35c1a250a8d894eb33d54eb",
+      "f45959c33c8e76f164e298a1405824a6e867ad6e",
+      "e0215755d13cf08fabbe414152fc460f9fe6c41a",
+      "01fb60071b3e8c4b17e03fc8b35b167ea33b5edc",
+      "ad7fcf37ba13791f31033121883de26afa71f874",
+      "9aae29f8eea780868aff7d70f715205f2d7e2ebd",
+      "e83421317b98723b252e26d8ad1dec1667f32b6f",
+      "11be361c4fff40fa3b7801acb66bfd524e9e1b6a",
+      "9288a5627222f08ae7fb86f516da5e75d6cd61b1",
+      "7041e24c8602d3803d9cad260896d52f66b1491c",
+      "b82784a29812f54cf0e059d58a2ce19643e99c61",
+      "d1a01b2f031fba06362f96156b8c86c60ad1a05a",
+      "ef10e28385ac4e2a9078e3c4de749ded96bb9c2d",
+      "9879f95ff1b44f64fd5425381f1399f579032235",
+      "3198cb126e64a8e3314f578edba2f3a8c0a7dc29",
+      "56ce5710ab31ab7828d3ed9ba9b4fb9ae71d1c4e",
+      "973ad0e03e4686fb73788c3b7c79e3c262b7f4a9",
+      "8054d8c63105ac1b70497d816f5f9927741eef59",
+      "b5dceb58a4a31357d3d04af35df79f3ef84be282",
+      "fc51c5eb6b5669321b89a1126eb8ffcc70910cce",
+      "866a511bde8e888ff815699b10dddd9f7f6f5611",
+      "25ef676079b05545ee0c7893f4874e136c8d7521",
+      "f73335256f3af7ed7b66a5cedb857479ac9b1e6e",
+      "eabf4d13c003f435911b95fb1850b9815c09e8fd",
+      "9be02664e46ae56bef194ee590a3bed53ac8f858",
+      "8856c18df85ba7b7857b59b351aef884c6e79b05",
+      "4c631eeda8390d68f07c9f416d696323b21dbac7",
+      "6105e5da2a07481a432aade4d72d15e18a0fc718",
+      "decd9870a09e805f51e264cfc3f9dfe5c94d4809",
+      "ba6979153f57f76912d0ad316254e29e5819056c",
+      "7f345f0213d03d42a254563c6f8e65424d5de5e3",
+      "95c1b355901542fe83d34cea7fdf075d5d952a84",
+      "0bacef21fe2fa3441ac72388e9804ebaf2e84a49",
+      "32cbe344792431f85e174d7836bd903ed7200e84",
+      "679923c0998ab55a8a3ec33094343587c2f04549",
+      "d8560a718f2dc7ab75878185faf3e9e3f399948e",
+      "17cca9c9a760f92f8b4d6d29c7750a428a948304",
+      "823fa6b3a55e5f15db6982fd129b6a7f4286bc65",
+      "03d6b61cb59e7d56ce7146d5779e59b6cc360bb3"
+    ],
+    "important_files_modified": [
+      "src/mongo/db/repl/initial_sync/initial_syncer.cpp",
+      "src/mongo/db/repl/initial_sync/initial_syncer.h"
+    ],
+    "auto_merged": {
+      "strategy": "ort",
+      "files": [
+        "MODULE.bazel",
+        "buildscripts/resmokelib/testing/fixtures/shardedcluster.py",
+        "buildscripts/resmokelib/testing/fixtures/standalone.py",
+        "jstests/sharding/database_versioning_all_commands.js",
+        "src/mongo/db/BUILD.bazel",
+        "src/mongo/db/curop_test.cpp",
+        "src/mongo/db/op_debug.cpp",
+        "src/mongo/db/pipeline/BUILD.bazel",
+        "src/mongo/db/repl/BUILD.bazel",
+        "src/mongo/db/repl/initial_sync/BUILD.bazel",
+        "src/mongo/shell/servers.js",
+        "src/third_party/wiredtiger/src/conn/conn_api.c",
+        "src/third_party/wiredtiger/src/include/wiredtiger.h.in"
+      ]
+    }
+  },
+  "merge_description": {
+    "status": "success",
+    "is_error": false,
+    "duration_ms": 58326,
+    "num_turns": 5,
+    "stop_reason": "end_turn",
+    "total_cost_usd": 0.32972825,
+    "modelUsage": {
+      "claude-opus-4-8": {
+        "inputTokens": 10,
+        "outputTokens": 4164,
+        "cacheReadInputTokens": 104469,
+        "cacheCreationInputTokens": 27735,
+        "webSearchRequests": 0,
+        "costUSD": 0.32972825,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 64000,
+        "thinkingTokens": 235,
+        "cacheCreationEphemeral5mInputTokens": 27735,
+        "cacheCreationEphemeral1hInputTokens": 0,
+        "canonicalModel": "claude-opus-4-8",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "stats": {
+      "models": {
+        "claude-opus-4-8": {
+          "tokens": {
+            "input": 10,
+            "output": 4164,
+            "cache_read": 104469,
+            "cache_creation": 27735
+          },
+          "cost_usd": 0.32972825
+        }
+      }
+    },
+    "text_result": "I read the actual `diff base \u2192 merge commit` diff for each of the 13 auto-merged files and wrote the JSON response describing only what appears in those diffs.\n\nKey findings:\n- **MODULE.bazel** (the sole conflict, resolved toward upstream) \u2014 drops the `release_container_pypi` uv lock hub.\n- **Metrics change** \u2014 a new `cursorStageReturned` additive metric and the relocation of `planSelectionStrategy` from `AdditiveMetrics` onto `OpDebug`, visible consistently in `op_debug.cpp` and `curop_test.cpp`.\n- **resmoke fixtures** \u2014 remove the in-tree `AnplSidecar` construction, now only raising when the private module is missing.\n- **BUILD.bazel files** \u2014 dependency/test-target restructurings.\n- **WiredTiger** \u2014 a dedicated `debug-info` session for the verbose dumps, plus one new reconciliation stat constant with a renumber.\n\nThe response is written to `response_20261217_051018_799923.json`.",
+    "response": {
+      "summary": "Upstream merge pulling in a batch of MongoDB master commits. The main functional change is a new per-operation metric 'cursorStageReturned' threaded through AdditiveMetrics / CursorMetrics / OpDebug, and a refactor that moves the 'planSelectionStrategy' field out of AdditiveMetrics onto OpDebug directly. It also removes the separate 'release_container_pypi' uv lock hub from MODULE.bazel, drops the in-tree AnplSidecar sidecar construction in the resmoke standalone/sharded fixtures (now only raising when the private module is absent), enables the 'analyze' command test case in database_versioning_all_commands.js, adjusts several BUILD.bazel dependency/test-target layouts, exposes helpers in the mongo shell, and imports a WiredTiger update (dedicated debug-info session plus a new reconciliation statistic).",
+      "auto_merged": {
+        "MODULE.bazel": "Removes the '//release-container' uv project import: the 'lock_import.import_uv(... repo = \"release_container_pypi\" ...)' block and its explanatory comment are deleted, and the 'use_repo(lock_repos, \"pypi\", \"release_container_pypi\")' line is reduced to 'use_repo(lock_repos, \"pypi\")'. This file was a conflict (both modified) and was resolved to upstream's state, dropping the separate release_container_pypi hub.",
+        "buildscripts/resmokelib/testing/fixtures/shardedcluster.py": "In _MongoSFixture.__init__, replaces the block that lazily imported AnplSidecar/default_anpl_executable from the private buildscripts.modules.monguard.fixtures.sidecar module and constructed self.anpl with a simpler guard: when use_anpl is set but self.anpl is still None it raises ValueError('use_anpl requires the private resmoke module').",
+        "buildscripts/resmokelib/testing/fixtures/standalone.py": "Same change as the sharded fixture: MongoDFixture.__init__ no longer imports and instantiates AnplSidecar directly; the sidecar-construction block is replaced by 'if use_anpl and self.anpl is None: raise ValueError(\"use_anpl requires the private resmoke module\")'.",
+        "jstests/sharding/database_versioning_all_commands.js": "Enables the previously-stubbed 'analyze' test case: it now runs an {analyze: collName, statType: \"sample\"} command with sendsDbVersion/explicitlyCreateCollection/expectNonEmptyCollection and skipMultiversion. Adds logic in doTest to skip the analyze case (with a message about requiring featureFlagPersistentStats) when the PersistentStats feature flag is not enabled.",
+        "src/mongo/db/BUILD.bazel": "Adds dependency '//src/mongo/db/stats:server_read_concern_write_concern_metrics' to a mongo_cc_library. Splits server_options_test.cpp out of the db_base_test target into its own new mongo_cc_unit_test 'server_options_test' (with server_options_base/server_options_servers/server_parameter/options_parser deps and server-programmability tag), and removes the WiredTiger-specific target_compatible_with constraint and the server_options/storage_wiredtiger/asio deps from db_base_test.",
+        "src/mongo/db/curop_test.cpp": "Updates CurOp unit tests for the new 'cursorStageReturned' metric: sets/asserts currentAdditiveMetrics.cursorStageReturned and additiveMetrics.cursorStageReturned in the additive, cursor-metrics and data-bearing-node aggregation tests, and calls cursorMetrics.setCursorStageReturned(2). Removes the test uses of additiveMetrics.planSelectionStrategy and cursorMetrics.setPlanSelectionStrategy/the related assertion. Adds include of mongo/logv2/log_util.h.",
+        "src/mongo/db/op_debug.cpp": "Adds reporting/appending of the new 'cursorStageReturned' additive metric in OpDebug::report, OpDebug::append and appendStaged, and adds OpDebug::addCursorStageReturned() plus setting it on CursorMetrics in getCursorMetrics. Moves planSelectionStrategy from additiveMetrics.planSelectionStrategy to OpDebug's own planSelectionStrategy member (setPlanSummaryMetrics and the 'planRanker' output now use planSelectionStrategy / args.op.planSelectionStrategy directly). Also wraps the 'mongot' debug-stats object in redact().",
+        "src/mongo/db/pipeline/BUILD.bazel": "Adds 'type_inference_bm.cpp' to the mongo_cc_benchmark srcs and the '//src/mongo/db/query/compiler/type_system' dependency.",
+        "src/mongo/db/repl/BUILD.bazel": "Adds the ':oplog_connection_stats' dependency to two mongo_cc_library targets and adds '//src/mongo/otel/metrics:metrics_test_util' to a mongo_cc_unit_test's deps.",
+        "src/mongo/db/repl/initial_sync/BUILD.bazel": "Adds the '//src/mongo/db/repl:oplog_connection_stats' dependency to a mongo_cc_library target.",
+        "src/mongo/shell/servers.js": "Updates the comment on MongoRunner.anplFrontend to reference 'the private ANPL resmoke module's jstests/libs/mongorunner_*.js' instead of the monguard path, and exposes the internal appendSetParameterArgs function as MongoRunner.appendSetParameterArgs.",
+        "src/third_party/wiredtiger/src/conn/conn_api.c": "Updates __conn_debug_info to run the verbose dump helpers on a dedicated internal session: it opens a 'debug-info' internal session (dump_session) and passes it (instead of the shared default session) to __wt_verbose_dump_backup/cache/sessions/log/metadata/txn, __wt_cache_top_report and __wti_verbose_dump_handles, then closes dump_session in the error/cleanup path.",
+        "src/third_party/wiredtiger/src/include/wiredtiger.h.in": "Adds the new reconciliation statistic macro WT_STAT_CONN_REC_DELETED_REF_DISCARDED (value 1924, 'deleted child references discarded') and renumbers the following WT_STAT_CONN_* reconciliation statistics by +1 (1924->1925 onward)."
+      },
+      "review_notes": "MODULE.bazel was the only textual conflict (both modified) and was resolved toward upstream, removing the release_container_pypi uv lock hub. The resmoke fixture changes delete the direct AnplSidecar construction, so ANPL support now depends entirely on the private module. The cursorStageReturned metric and the planSelectionStrategy relocation (from AdditiveMetrics to OpDebug) span curop_test.cpp and op_debug.cpp consistently; confirm no other PSMDB code still references additiveMetrics.planSelectionStrategy. BUILD.bazel edits are dependency/test-target restructurings only. The wiredtiger.h.in change is a generated stat-constant renumber plus one new constant; verify it stays in sync with the rest of the imported WiredTiger stat tables."
+    },
+    "session": {
+      "messages": [
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "I'll read the diffs for each auto-merged file to describe the merge accurately."
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "Now let me read the remaining files."
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "Now the two wiredtiger files."
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "All diffs read. Writing the response."
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Write"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "I read the actual `diff base \u2192 merge commit` diff for each of the 13 auto-merged files and wrote the JSON response describing only what appears in those diffs.\n\nKey findings:\n- **MODULE.bazel** (the sole conflict, resolved toward upstream) \u2014 drops the `release_container_pypi` uv lock hub.\n- **Metrics change** \u2014 a new `cursorStageReturned` additive metric and the relocation of `planSelectionStrategy` from `AdditiveMetrics` onto `OpDebug`, visible consistently in `op_debug.cpp` and `curop_test.cpp`.\n- **resmoke fixtures** \u2014 remove the in-tree `AnplSidecar` construction, now only raising when the private module is missing.\n- **BUILD.bazel files** \u2014 dependency/test-target restructurings.\n- **WiredTiger** \u2014 a dedicated `debug-info` session for the verbose dumps, plus one new reconciliation stat constant with a renumber.\n\nThe response is written to `response_20261217_051018_799923.json`."
+          ],
+          "tools_used": []
+        }
+      ],
+      "metadata": {
+        "lastPrompt": "Read @/home/runner/work/percona-server-mongodb/percona-server-mongodb/.cache/mergai/prompt_20261217_051018_799770.md and write your JSON response to @/home/runner/work/percona-server-mongodb/percona-s\u2026"
+      }
+    },
+    "agent_info": {
+      "agent_type": "claude_cli",
+      "version": "2.1.351 (Claude Code)"
+    }
+  },
+  "merge_pick": {
+    "type": "ai",
+    "sha": "7225d06a6fb3d7da288fb0060ac6570c281e30fc",
+    "short_sha": "7225d06a6fb",
+    "strategy": "huge_commit",
+    "summary": "This WiredTiger vendored import (position 50 of 57) is an ideal merge boundary: it is a well-isolated third-party import touching an isolated set of files, atomic, easy to validate post-merge, and it lands squarely in the ~50-commit target band. Cutting here also keeps a revert pair intact for the next batch: df5601f0 (SERVER-140206 Restore server parameters) and its revert 05bda6d0 both sit beyond this boundary, so they will cancel out together rather than being split across merges. It also leaves the freshest, least-settled commits (the revert, and the tail through db92e148) for the next batch.",
+    "run_url": "https://github.com/percona/percona-server-mongodb/actions/runs/49981011677"
+  }
+}
