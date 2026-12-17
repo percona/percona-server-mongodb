@@ -470,6 +470,7 @@ export function getQueryExecMetrics(metrics) {
         docsReturned: metrics.docsReturned,
         keysExamined: metrics.keysExamined,
         docsExamined: metrics.docsExamined,
+        cursorStageReturned: metrics.cursorStageReturned,
         bytesRead: metrics.bytesRead,
         readTimeMicros: metrics.readTimeMicros,
         delinquentAcquisitions: metrics.delinquentAcquisitions,
@@ -504,9 +505,6 @@ export function getQueryPlannerMetrics(metrics) {
     }
     if (metrics.hasOwnProperty("costBasedRanker")) {
         result.costBasedRanker = metrics.costBasedRanker;
-    }
-    if (metrics.hasOwnProperty("planSelectionStrategy")) {
-        result.planSelectionStrategy = metrics.planSelectionStrategy;
     }
     return result;
 }

@@ -93,20 +93,20 @@ public:
 
     long long executeCount() override {
         // Using SBE to execute a count command is not yet supported.
-        MONGO_UNREACHABLE;
+        MONGO_UNREACHABLE_TASSERT(13833630);
     }
 
     UpdateResult getUpdateResult() const override {
         // Using SBE to execute an update command is not yet supported.
-        MONGO_UNREACHABLE;
+        MONGO_UNREACHABLE_TASSERT(13833631);
     }
     long long getDeleteResult() const override {
         // Using SBE to execute a delete command is not yet supported.
-        MONGO_UNREACHABLE;
+        MONGO_UNREACHABLE_TASSERT(13833632);
     }
     BatchedDeleteStats getBatchedDeleteStats() override {
         // Using SBE to execute a batched delete command is not yet supported.
-        MONGO_UNREACHABLE;
+        MONGO_UNREACHABLE_TASSERT(13833633);
     }
 
     void markAsKilled(Status killStatus) override;
@@ -192,13 +192,7 @@ private:
 
     boost::optional<sbe::ResultMaterializer> _materializer;
     sbe::value::SlotAccessor* _resultRecordId{nullptr};
-    sbe::value::TypeTags _tagLastRecordId{sbe::value::TypeTags::Nothing};
-    sbe::value::Value _valLastRecordId{0};
     sbe::RuntimeEnvironment::Accessor* _oplogTs{nullptr};
-
-    // Only for a resumed scan ("seek"). Slot holding the TypeTags::RecordId of the record to resume
-    // the scan from. '_seekRecordId' is the RecordId value, initialized from the slot at runtime.
-    boost::optional<sbe::value::SlotId> _resumeRecordIdSlot;
 
     // Results to return before fetching more from the plan. One usage of '_stash' is to store the
     // results that the plan produced during its trial run. The trial stores them as BSON or as

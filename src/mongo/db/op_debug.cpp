@@ -309,7 +309,7 @@ void OpDebug::report(OperationContext* opCtx,
     OPDEBUG_TOATTR_HELP(nShards);
     OPDEBUG_TOATTR_HELP(cursorid);
     if (mongotCursorId) {
-        pAttrs->add("mongot", makeMongotDebugStatsObject());
+        pAttrs->add("mongot", redact(makeMongotDebugStatsObject()));
     }
 
     if (!extensionMetrics.empty()) {
@@ -320,6 +320,7 @@ void OpDebug::report(OperationContext* opCtx,
 
     OPDEBUG_TOATTR_HELP_OPTIONAL("keysExamined", additiveMetrics.keysExamined);
     OPDEBUG_TOATTR_HELP_OPTIONAL("docsExamined", additiveMetrics.docsExamined);
+    OPDEBUG_TOATTR_HELP_OPTIONAL("cursorStageReturned", additiveMetrics.cursorStageReturned);
 
     OPDEBUG_TOATTR_HELP_BOOL_NAMED("hasSortStage", additiveMetrics.hasSortStage);
     OPDEBUG_TOATTR_HELP_BOOL_NAMED("usedDisk", additiveMetrics.usedDisk);
@@ -406,7 +407,7 @@ void OpDebug::report(OperationContext* opCtx,
             break;
     }
 
-    pAttrs->add("planRanker", getPlanSelectionStrategyName(getPlanSelectionStrategy()));
+    pAttrs->add("planRanker", getPlanSelectionStrategyName(planSelectionStrategy));
 
     if (!errInfo.isOK()) {
         pAttrs->add("ok", 0);
@@ -631,6 +632,7 @@ void OpDebug::append(OperationContext* opCtx,
     const AdditiveMetrics& additiveMetrics = getAdditiveMetrics();
     OPDEBUG_APPEND_OPTIONAL(b, "keysExamined", additiveMetrics.keysExamined);
     OPDEBUG_APPEND_OPTIONAL(b, "docsExamined", additiveMetrics.docsExamined);
+    OPDEBUG_APPEND_OPTIONAL(b, "cursorStageReturned", additiveMetrics.cursorStageReturned);
 
     if (int64_t inUseTrackedMemBytes = curop.getInUseTrackedMemoryBytes()) {
         b.append("inUseTrackedMemBytes", inUseTrackedMemBytes);
@@ -740,7 +742,7 @@ void OpDebug::append(OperationContext* opCtx,
             break;
     }
 
-    b.append("planRanker", getPlanSelectionStrategyName(getPlanSelectionStrategy()));
+    b.append("planRanker", getPlanSelectionStrategyName(planSelectionStrategy));
 
     {
         BSONObjBuilder locks(b.subobjStart("locks"));
@@ -1051,6 +1053,9 @@ std::function<BSONObj(OpDebug::AppendArgs)> OpDebug::appendStaged(OperationConte
     addIfNeeded("docsExamined", [](auto field, auto args, auto& b) {
         OPDEBUG_APPEND_OPTIONAL(b, field, args.op.getAdditiveMetrics().docsExamined);
     });
+    addIfNeeded("cursorStageReturned", [](auto field, auto args, auto& b) {
+        OPDEBUG_APPEND_OPTIONAL(b, field, args.op.getAdditiveMetrics().cursorStageReturned);
+    });
     addIfNeeded("hasSortStage", [](auto field, auto args, auto& b) {
         OPDEBUG_APPEND_BOOL2(b, field, args.op.getAdditiveMetrics().hasSortStage);
     });
@@ -1216,7 +1221,7 @@ std::function<BSONObj(OpDebug::AppendArgs)> OpDebug::appendStaged(OperationConte
     });
 
     addIfNeeded("planRanker", [](auto field, auto args, auto& b) {
-        b.append("planRanker", getPlanSelectionStrategyName(args.op.getPlanSelectionStrategy()));
+        b.append("planRanker", getPlanSelectionStrategyName(args.op.planSelectionStrategy));
     });
 
     addIfNeeded("locks", [](auto field, auto args, auto& b) {
@@ -1436,7 +1441,7 @@ void OpDebug::setPlanSummaryMetrics(PlanSummaryStats&& planSummaryStats) {
     indexesUsed = std::move(planSummaryStats.indexesUsed);
 
     if (planSummaryStats.planSelectionStrategy) {
-        additiveMetrics.planSelectionStrategy = planSummaryStats.planSelectionStrategy;
+        planSelectionStrategy = planSummaryStats.planSelectionStrategy;
     }
 
     usedJoinOptimization = usedJoinOptimization || planSummaryStats.usedJoinOptimization;
@@ -1515,12 +1520,21 @@ static void appendResolvedViewsInfoImpl(
     }
 }
 
+void OpDebug::addCursorStageReturned(size_t cursorStageReturned) {
+    AdditiveMetrics& additiveMetrics = getAdditiveMetrics();
+    additiveMetrics.cursorStageReturned =
+        additiveMetrics.cursorStageReturned.value_or(0) + cursorStageReturned;
+}
+
 CursorMetrics OpDebug::getCursorMetrics(size_t opIndex) const {
     CursorMetrics metrics;
 
     const AdditiveMetrics& additiveMetrics = getAdditiveMetrics(opIndex);
     metrics.setKeysExamined(additiveMetrics.keysExamined.value_or(0));
     metrics.setDocsExamined(additiveMetrics.docsExamined.value_or(0));
+    if (additiveMetrics.cursorStageReturned) {
+        metrics.setCursorStageReturned(*additiveMetrics.cursorStageReturned);
+    }
     metrics.setBytesRead(additiveMetrics.bytesRead.value_or(0));
 
     metrics.setReadingTimeMicros(additiveMetrics.readingTime.value_or(Microseconds(0)).count());
@@ -1564,10 +1578,6 @@ CursorMetrics OpDebug::getCursorMetrics(size_t opIndex) const {
     metrics.setKeysDeleted(additiveMetrics.keysDeleted.value_or(0));
 
     metrics.setPlanningTimeMicros(additiveMetrics.planningTime.value_or(Microseconds(0)).count());
-    if (additiveMetrics.planSelectionStrategy) {
-        metrics.setPlanSelectionStrategy(
-            std::string{getPlanSelectionStrategyName(*additiveMetrics.planSelectionStrategy)});
-    }
 
     // Only set non-zero CE method counts for sparser wire protocol.
     CardinalityEstimationMethods ceMethods;
@@ -1731,6 +1741,7 @@ boost::optional<T> maxOptionals(const boost::optional<T>& lhs, const boost::opti
 void OpDebug::AdditiveMetrics::add(const AdditiveMetrics& otherMetrics) {
     keysExamined = addOptionals(keysExamined, otherMetrics.keysExamined);
     docsExamined = addOptionals(docsExamined, otherMetrics.docsExamined);
+    cursorStageReturned = addOptionals(cursorStageReturned, otherMetrics.cursorStageReturned);
     bytesRead = addOptionals(bytesRead, otherMetrics.bytesRead);
     nMatched = addOptionals(nMatched, otherMetrics.nMatched);
     nreturned = addOptionals(nreturned, otherMetrics.nreturned);
@@ -1818,12 +1829,6 @@ void OpDebug::AdditiveMetrics::add(const AdditiveMetrics& otherMetrics) {
         cardinalityEstimationMethods.getMcvNdv().value_or(0) +
         otherMetrics.cardinalityEstimationMethods.getMcvNdv().value_or(0));
     nDocsSampled = addOptionals(nDocsSampled, otherMetrics.nDocsSampled);
-    // The strategy describes the query's plan, not the batch, so any value observed by any batch
-    // belongs to the query. getMores re-report the plan the originating command selected, and an
-    // operation that did not plan at all reports none and leaves the recorded value in place.
-    if (otherMetrics.planSelectionStrategy) {
-        planSelectionStrategy = otherMetrics.planSelectionStrategy;
-    }
     peakTrackedMemBytes = maxOptionals(peakTrackedMemBytes, otherMetrics.peakTrackedMemBytes);
     clusterPeakTrackedMemBytes =
         maxOptionals(clusterPeakTrackedMemBytes, otherMetrics.clusterPeakTrackedMemBytes);
@@ -1834,6 +1839,9 @@ void OpDebug::AdditiveMetrics::aggregateDataBearingNodeMetrics(
     const query_stats::DataBearingNodeMetrics& metrics) {
     keysExamined = keysExamined.value_or(0) + metrics.keysExamined;
     docsExamined = docsExamined.value_or(0) + metrics.docsExamined;
+    if (metrics.cursorStageReturned) {
+        cursorStageReturned = cursorStageReturned.value_or(0) + *metrics.cursorStageReturned;
+    }
     bytesRead = bytesRead.value_or(0) + metrics.bytesRead;
     readingTime = readingTime.value_or(Microseconds(0)) + metrics.readingTime;
     clusterWorkingTime = clusterWorkingTime.value_or(Milliseconds(0)) + metrics.clusterWorkingTime;
@@ -1914,12 +1922,6 @@ void OpDebug::AdditiveMetrics::aggregateDataBearingNodeMetrics(
         metrics.cardinalityEstimationMethods.getMcvNdv().value_or(0));
     nDocsSampled = nDocsSampled.value_or(0) + metrics.nDocsSampled;
     planShapeCounts.add(metrics.planShapeCounts);
-    if (metrics.planSelectionStrategy) {
-        // Each shard plans its own copy of a sharded query, so a query that spans shards with
-        // different strategies keeps the last one aggregated. That is an approximation of the
-        // query's ranker, not a correctness invariant; see DataBearingNodeMetrics.
-        planSelectionStrategy = metrics.planSelectionStrategy;
-    }
     clusterPeakTrackedMemBytes =
         clusterPeakTrackedMemBytes.value_or(0) + metrics.clusterPeakTrackedMemBytes;
 }
@@ -1932,16 +1934,11 @@ void OpDebug::AdditiveMetrics::aggregateDataBearingNodeMetrics(
 }
 
 void OpDebug::AdditiveMetrics::aggregateCursorMetrics(const CursorMetrics& metrics) {
-    // 'planSelectionStrategy' travels as a name so a shard running a newer version can add a
-    // strategy without the router having to know it; an unknown name is simply not attributed.
-    boost::optional<PlanSelectionStrategy> planSelectionStrategy;
-    if (const auto& strategyName = metrics.getPlanSelectionStrategy(); strategyName) {
-        planSelectionStrategy = parsePlanSelectionStrategy(*strategyName);
-    }
-
     aggregateDataBearingNodeMetrics(query_stats::DataBearingNodeMetrics{
         .keysExamined = static_cast<uint64_t>(metrics.getKeysExamined()),
         .docsExamined = static_cast<uint64_t>(metrics.getDocsExamined()),
+        .cursorStageReturned = metrics.getCursorStageReturned().map(
+            [](long long value) { return static_cast<uint64_t>(value); }),
         .bytesRead = static_cast<uint64_t>(metrics.getBytesRead()),
         .readingTime = Microseconds(metrics.getReadingTimeMicros()),
         .clusterWorkingTime = Milliseconds(metrics.getWorkingTimeMillis()),
@@ -1979,7 +1976,6 @@ void OpDebug::AdditiveMetrics::aggregateCursorMetrics(const CursorMetrics& metri
         .nDocsSampled = static_cast<uint64_t>(metrics.getNDocsSampled()),
         .planShapeCounts =
             metrics.getPlanShapeCounts().value_or(plan_shape_counters::PlanShapeCounts{}),
-        .planSelectionStrategy = planSelectionStrategy,
         .clusterPeakTrackedMemBytes =
             static_cast<uint64_t>(metrics.getClusterPeakTrackedMemBytes())});
 }
@@ -1995,6 +1991,7 @@ void OpDebug::AdditiveMetrics::reset() {
     cpuTimeAtMaxInterruptDelinquency = boost::none;
     keysExamined = boost::none;
     docsExamined = boost::none;
+    cursorStageReturned = boost::none;
     nMatched = boost::none;
     nreturned = boost::none;
     nBatches = boost::none;
@@ -2015,6 +2012,7 @@ void OpDebug::AdditiveMetrics::reset() {
 // TODO SERVER-130797 investigate if all metrics need to be compared in AdditiveMetrics::equals
 bool OpDebug::AdditiveMetrics::equals(const AdditiveMetrics& otherMetrics) const {
     return keysExamined == otherMetrics.keysExamined && docsExamined == otherMetrics.docsExamined &&
+        cursorStageReturned == otherMetrics.cursorStageReturned &&
         nMatched == otherMetrics.nMatched && nreturned == otherMetrics.nreturned &&
         nBatches == otherMetrics.nBatches && nModified == otherMetrics.nModified &&
         ninserted == otherMetrics.ninserted && ndeleted == otherMetrics.ndeleted &&
@@ -2077,6 +2075,7 @@ std::string OpDebug::AdditiveMetrics::report() const {
 
     OPDEBUG_TOSTRING_HELP_OPTIONAL("keysExamined", keysExamined);
     OPDEBUG_TOSTRING_HELP_OPTIONAL("docsExamined", docsExamined);
+    OPDEBUG_TOSTRING_HELP_OPTIONAL("cursorStageReturned", cursorStageReturned);
     OPDEBUG_TOSTRING_HELP_OPTIONAL("nMatched", nMatched);
     OPDEBUG_TOSTRING_HELP_OPTIONAL("nreturned", nreturned);
     OPDEBUG_TOSTRING_HELP_OPTIONAL("nBatches", nBatches);
@@ -2097,6 +2096,7 @@ std::string OpDebug::AdditiveMetrics::report() const {
 void OpDebug::AdditiveMetrics::report(logv2::DynamicAttributes* pAttrs) const {
     OPDEBUG_TOATTR_HELP_OPTIONAL("keysExamined", keysExamined);
     OPDEBUG_TOATTR_HELP_OPTIONAL("docsExamined", docsExamined);
+    OPDEBUG_TOATTR_HELP_OPTIONAL("cursorStageReturned", cursorStageReturned);
     OPDEBUG_TOATTR_HELP_OPTIONAL("nMatched", nMatched);
     OPDEBUG_TOATTR_HELP_OPTIONAL("nreturned", nreturned);
     OPDEBUG_TOATTR_HELP_OPTIONAL("nBatches", nBatches);
@@ -2116,6 +2116,7 @@ BSONObj OpDebug::AdditiveMetrics::reportBSON() const {
     BSONObjBuilder b;
     OPDEBUG_APPEND_OPTIONAL(b, "keysExamined", keysExamined);
     OPDEBUG_APPEND_OPTIONAL(b, "docsExamined", docsExamined);
+    OPDEBUG_APPEND_OPTIONAL(b, "cursorStageReturned", cursorStageReturned);
     OPDEBUG_APPEND_OPTIONAL(b, "nMatched", nMatched);
     OPDEBUG_APPEND_OPTIONAL(b, "nreturned", nreturned);
     OPDEBUG_APPEND_OPTIONAL(b, "nBatches", nBatches);

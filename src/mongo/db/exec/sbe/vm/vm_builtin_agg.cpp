@@ -185,7 +185,7 @@ value::TagValueMaybeOwned ByteCode::builtinAggSetUnion(ArityType arity) {
 
     if (accTagVal.tag() == value::TypeTags::Nothing) {
         // Initialize the accumulator.
-        auto [tagAcc, valAcc] = value::makeNewArraySet();
+        auto [tagAcc, valAcc] = value::makeNewInternalHashSet();
         accTagVal = value::TagValueMaybeOwned::fromRaw(true, tagAcc, valAcc);
     } else {
         // Take ownership of the accumulator.
@@ -194,48 +194,11 @@ value::TagValueMaybeOwned ByteCode::builtinAggSetUnion(ArityType arity) {
 
     tassert(7039552, "accumulator must be owned", accTagVal.owned());
     tassert(7039553,
-            "accumulator must be of type ArraySet",
-            accTagVal.tag() == value::TypeTags::ArraySet);
-    auto acc = value::getArraySetView(accTagVal.value());
+            "accumulator must be of type InternalHashSet",
+            accTagVal.tag() == value::TypeTags::InternalHashSet);
+    auto acc = value::getInternalHashSetView(accTagVal.value());
 
     auto newSet = moveOwnedFromStack(1);
-    if (!value::isArray(newSet.tag())) {
-        return value::TagValueMaybeOwned::nothing();
-    }
-
-    value::arrayForEach(
-        newSet.tag(), newSet.value(), [&](value::TypeTags elTag, value::Value elVal) {
-            acc->push_back_clone(elTag, elVal);
-        });
-
-    return accTagVal;
-}
-
-value::TagValueMaybeOwned ByteCode::builtinAggCollSetUnion(ArityType arity) {
-    auto accTagVal = value::TagValueMaybeOwned::fromRaw(getFromStack(0));
-
-    if (accTagVal.tag() == value::TypeTags::Nothing) {
-        auto collatorView = viewFromStack(1);
-        tassert(7690402,
-                "Expected value of type 'collator'",
-                collatorView.tag == value::TypeTags::collator);
-        CollatorInterface* collator = value::getCollatorView(collatorView.value);
-
-        // Initialize the accumulator.
-        auto [tagAcc, valAcc] = value::makeNewArraySet(collator);
-        accTagVal = value::TagValueMaybeOwned(true, tagAcc, valAcc);
-    } else {
-        // Take ownership of the accumulator.
-        topStack(false, value::TypeTags::Nothing, 0);
-    }
-
-    tassert(7690403, "Accumulator must be owned", accTagVal.owned());
-    tassert(7690404,
-            "Accumulator must be of type ArraySet",
-            accTagVal.tag() == value::TypeTags::ArraySet);
-    auto acc = value::getArraySetView(accTagVal.value());
-
-    auto newSet = moveOwnedFromStack(2);
     if (!value::isArray(newSet.tag())) {
         return value::TagValueMaybeOwned::nothing();
     }
@@ -267,8 +230,8 @@ value::TagValueMaybeOwned builtinAggSetUnionCappedImpl(
     value::TagValueOwned newSetMembers = rhsAccumulatorState->swapAt(
         static_cast<size_t>(AggArrayWithSize::kValues), value::TypeTags::Null, 0);
     tassert(7039525,
-            "Expected ArraySet in capped set union operand",
-            newSetMembers.tag() == value::TypeTags::ArraySet);
+            "Expected InternalHashSet in capped set union operand",
+            newSetMembers.tag() == value::TypeTags::InternalHashSet);
 
     return ByteCode::setUnionAccumImpl(
         std::move(lhsAccumulatorStateTagVal), std::move(newSetMembers), sizeCap, collator);

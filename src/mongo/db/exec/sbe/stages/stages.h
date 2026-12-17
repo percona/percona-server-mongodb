@@ -246,7 +246,7 @@ protected:
         switch (tag) {
             case value::TypeTags::StringBig:
             case value::TypeTags::Array:
-            case value::TypeTags::ArraySet:
+            case value::TypeTags::InternalHashSet:
             case value::TypeTags::Object:
             case value::TypeTags::ObjectId:
             case value::TypeTags::RecordId:
@@ -377,6 +377,30 @@ public:
         for (auto&& child : stage->_children) {
             child->accumulate(visitor);
         }
+    }
+
+    /**
+     * Returns the stats of the stage at the top of the data access plan: the first stage, in
+     * pre-order, that implements a QuerySolutionNode at or below 'runtimePlanningRootNodeId', the
+     * root the solution had before pipeline stages were pushed down. This is the stage that
+     * attachToTrialRunTracker() marks with 'TrackResults', and like it this skips subtrees that do
+     * not participate in trial runs, such as the foreign side of a $lookup. Returns nullptr if
+     * there is no such stage.
+     */
+    const CommonStats* getAccessPlanRootStats(PlanNodeId runtimePlanningRootNodeId) const {
+        if (!_participateInTrialRunTracking) {
+            return nullptr;
+        }
+        if (_commonStats.nodeId <= runtimePlanningRootNodeId) {
+            return &_commonStats;
+        }
+        auto stage = static_cast<const T*>(this);
+        for (auto&& child : stage->_children) {
+            if (auto stats = child->getAccessPlanRootStats(runtimePlanningRootNodeId)) {
+                return stats;
+            }
+        }
+        return nullptr;
     }
 
     void detachFromTrialRunTracker() {
