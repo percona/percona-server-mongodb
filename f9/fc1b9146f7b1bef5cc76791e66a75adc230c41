@@ -1,0 +1,103 @@
+{
+  "merge_info": {
+    "target_branch": "master",
+    "target_branch_sha": "55d6481170b19187f00e102a09b64daff383385c",
+    "merge_commit": "7225d06a6fb3d7da288fb0060ac6570c281e30fc"
+  },
+  "mergai_version": "0.1.dev1+g9f8ddcccc",
+  "solutions": [
+    {
+      "status": "success",
+      "is_error": false,
+      "duration_ms": 29919,
+      "num_turns": 4,
+      "stop_reason": "end_turn",
+      "total_cost_usd": 0.1642525,
+      "modelUsage": {
+        "claude-opus-4-8": {
+          "inputTokens": 8,
+          "outputTokens": 2313,
+          "cacheReadInputTokens": 60700,
+          "cacheCreationInputTokens": 12166,
+          "webSearchRequests": 0,
+          "costUSD": 0.1642525,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 64000,
+          "thinkingTokens": 861,
+          "cacheCreationEphemeral5mInputTokens": 12166,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-opus-4-8",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "stats": {
+        "models": {
+          "claude-opus-4-8": {
+            "tokens": {
+              "input": 8,
+              "output": 2313,
+              "cache_read": 60700,
+              "cache_creation": 12166
+            },
+            "cost_usd": 0.1642525
+          }
+        }
+      },
+      "text_result": "Resolved the single conflict in `MODULE.bazel`.\n\n**What the conflict was:** The base version contained a `lock_import.import_uv(...)` block for the `release_container_pypi` hub. Upstream (theirs) deleted that block entirely; our side (HEAD) also deleted it but left behind an extra blank line.\n\n**Resolution:** Since both sides removed the block, I took upstream's clean deletion \u2014 removing the block and the stray blank line so the file flows directly from the `cryptography` `lock_import.package` block to the `lock_repos = use_extension(...)` declaration. No Percona-specific code was involved, so there was nothing to preserve.\n\nThe response JSON has been written to the specified path.",
+      "response": {
+        "summary": "Resolved the MODULE.bazel conflict by following upstream: both sides deleted the release_container_pypi lock_import.import_uv block that existed in the base. Accepted upstream's clean removal (no stray blank line) so the file goes directly from the cryptography lock_import.package block to the lock_repos use_extension declaration.",
+        "resolved": {
+          "MODULE.bazel": "The base had a `lock_import.import_uv(... repo = \"release_container_pypi\" ...)` block. Upstream (theirs) removed it entirely; our side (HEAD) also removed it but left an extra blank line. Since both sides deleted the block, I accepted upstream's deletion verbatim, removing the block and the leftover blank line. The existing blank line after the `cryptography` package block is preserved, so spacing matches upstream. No Percona-specific content was involved in this block."
+        },
+        "unresolved": {},
+        "modified": {},
+        "review_notes": "The conflict was purely about a removed upstream `release-container` uv lock import. Both HEAD and theirs removed the block; the only difference was an extra blank line on our side. Per the 'resolve toward upstream' default, I took upstream's clean removal. No Percona-authored code was touched or dropped."
+      },
+      "session": {
+        "messages": [
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Read"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Edit"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Write"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [
+              "Resolved the single conflict in `MODULE.bazel`.\n\n**What the conflict was:** The base version contained a `lock_import.import_uv(...)` block for the `release_container_pypi` hub. Upstream (theirs) deleted that block entirely; our side (HEAD) also deleted it but left behind an extra blank line.\n\n**Resolution:** Since both sides removed the block, I took upstream's clean deletion \u2014 removing the block and the stray blank line so the file flows directly from the `cryptography` `lock_import.package` block to the `lock_repos = use_extension(...)` declaration. No Percona-specific code was involved, so there was nothing to preserve.\n\nThe response JSON has been written to the specified path."
+            ],
+            "tools_used": []
+          }
+        ],
+        "metadata": {
+          "lastPrompt": "Read @/home/runner/work/percona-server-mongodb/percona-server-mongodb/.cache/mergai/prompt_20261217_051119_958858.md and write your JSON response to @/home/runner/work/percona-server-mongodb/percona-s\u2026"
+        }
+      },
+      "agent_info": {
+        "agent_type": "claude_cli",
+        "version": "2.1.351 (Claude Code)"
+      },
+      "type": "conflict_resolution"
+    }
+  ]
+}
