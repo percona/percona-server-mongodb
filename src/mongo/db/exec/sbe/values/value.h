@@ -149,7 +149,7 @@ enum class [[MONGO_MOD_NEEDS_REPLACEMENT]] TypeTags : uint8_t {
     NumberDecimal,
     StringBig,
     Array,
-    ArraySet,
+    InternalHashSet,
     Object,
     MultiMap,
 
@@ -239,7 +239,7 @@ inline constexpr bool isObject(TypeTags tag) noexcept {
 }
 
 inline constexpr bool isArray(TypeTags tag) noexcept {
-    return tag == TypeTags::Array || tag == TypeTags::ArraySet || tag == TypeTags::bsonArray;
+    return tag == TypeTags::Array || tag == TypeTags::InternalHashSet || tag == TypeTags::bsonArray;
 }
 
 inline constexpr bool isContainer(TypeTags tag) noexcept {
@@ -316,7 +316,7 @@ inline constexpr BSONType tagToType(TypeTags tag) noexcept {
             return BSONType::string;
         case TypeTags::Array:
             return BSONType::array;
-        case TypeTags::ArraySet:
+        case TypeTags::InternalHashSet:
             return BSONType::array;
         case TypeTags::Object:
             return BSONType::object;
@@ -1558,15 +1558,15 @@ private:
 /**
  * This is a set of unique values with the same interface as Array.
  */
-class ArraySet {
+class InternalHashSet {
 public:
     using iterator = ValueSetType::iterator;
     using const_iterator = ValueSetType::const_iterator;
 
-    explicit ArraySet(const CollatorInterface* collator = nullptr)
+    explicit InternalHashSet(const CollatorInterface* collator = nullptr)
         : _values(0, ValueHash(collator), ValueEq(collator)) {}
 
-    ArraySet(const ArraySet& other)
+    InternalHashSet(const InternalHashSet& other)
         : _values(0, other._values.hash_function(), other._values.key_eq()) {
         reserve(other._values.size());
         for (const auto& p : other._values) {
@@ -1577,9 +1577,9 @@ public:
         }
     }
 
-    ArraySet(ArraySet&&) = default;
+    InternalHashSet(InternalHashSet&&) = default;
 
-    ~ArraySet() {
+    ~InternalHashSet() {
         for (const auto& p : _values) {
             releaseValue(p.first, p.second);
         }
@@ -1722,8 +1722,8 @@ struct SortKeyComponentVector {
     std::vector<std::pair<value::TypeTags, value::Value>> elts;
 };
 
-bool operator==(const ArraySet& lhs, const ArraySet& rhs);
-bool operator!=(const ArraySet& lhs, const ArraySet& rhs);
+bool operator==(const InternalHashSet& lhs, const InternalHashSet& rhs);
+bool operator!=(const InternalHashSet& lhs, const InternalHashSet& rhs);
 
 bool operator==(const MultiMap& lhs, const MultiMap& rhs);
 bool operator!=(const MultiMap& lhs, const MultiMap& rhs);
@@ -1737,28 +1737,28 @@ static_assert(sizeof(ObjectIdType) == 12);
  * string (or a null terminator byte if the string is empty). Where possible, getStringView() should
  * be preferred over getRawStringView().
  */
-inline char* getRawStringView(TypeTags tag, Value& val) noexcept {
+inline char* getRawStringView(TypeTags tag, Value& val) {
     if (tag == TypeTags::StringSmall) {
         return reinterpret_cast<char*>(&val);
     } else if (tag == TypeTags::StringBig || tag == TypeTags::bsonString) {
         return getRawPointerView(val) + 4;
     }
-    MONGO_UNREACHABLE;
+    MONGO_UNREACHABLE_TASSERT(13833600);
 }
 
-inline const char* getRawStringView(TypeTags tag, const Value& val) noexcept {
+inline const char* getRawStringView(TypeTags tag, const Value& val) {
     if (tag == TypeTags::StringSmall) {
         return reinterpret_cast<const char*>(&val);
     } else if (tag == TypeTags::StringBig || tag == TypeTags::bsonString) {
         return getRawPointerView(val) + 4;
     }
-    MONGO_UNREACHABLE;
+    MONGO_UNREACHABLE_TASSERT(13833601);
 }
 
 /**
  * getStringLength() returns the number of characters in a string (excluding the null terminator).
  */
-inline size_t getStringLength(TypeTags tag, const Value& val) noexcept {
+inline size_t getStringLength(TypeTags tag, const Value& val) {
     if (tag == TypeTags::StringSmall) {
         // This path turned out to be very hot in our benchmarks, so we avoid calling 'strlen()' and
         // use an alternative approach to compute string length.
@@ -1813,10 +1813,10 @@ inline size_t getStringLength(TypeTags tag, const Value& val) noexcept {
     } else if (tag == TypeTags::StringBig || tag == TypeTags::bsonString) {
         return ConstDataView(getRawPointerView(val)).read<LittleEndian<int32_t>>() - 1;
     }
-    MONGO_UNREACHABLE;
+    MONGO_UNREACHABLE_TASSERT(13833602);
 }
 
-inline size_t getStringOrSymbolLength(TypeTags tag, const Value& val) noexcept {
+inline size_t getStringOrSymbolLength(TypeTags tag, const Value& val) {
     tag = (tag == TypeTags::bsonSymbol) ? TypeTags::StringBig : tag;
     return getStringLength(tag, val);
 }
@@ -1825,11 +1825,11 @@ inline size_t getStringOrSymbolLength(TypeTags tag, const Value& val) noexcept {
  * getStringView() should be preferred over getRawStringView() where possible.
  */
 [[MONGO_MOD_NEEDS_REPLACEMENT]] inline std::string_view getStringView(TypeTags tag,
-                                                                      const Value& val) noexcept {
+                                                                      const Value& val) {
     return {getRawStringView(tag, val), getStringLength(tag, val)};
 }
 
-inline std::string_view getStringOrSymbolView(TypeTags tag, const Value& val) noexcept {
+inline std::string_view getStringOrSymbolView(TypeTags tag, const Value& val) {
     tag = (tag == TypeTags::bsonSymbol) ? TypeTags::StringBig : tag;
     return {getRawStringView(tag, val), getStringLength(tag, val)};
 }
@@ -1966,27 +1966,28 @@ inline TagValueOwned TagValueOwned::array() {
     return fromRaw(makeNewArray());
 }
 
-inline std::pair<TypeTags, Value> makeNewArraySet(const CollatorInterface* collator = nullptr) {
-    auto a = new ArraySet(collator);
-    return {TypeTags::ArraySet, reinterpret_cast<Value>(a)};
+inline std::pair<TypeTags, Value> makeNewInternalHashSet(
+    const CollatorInterface* collator = nullptr) {
+    auto a = new InternalHashSet(collator);
+    return {TypeTags::InternalHashSet, reinterpret_cast<Value>(a)};
 }
 
 /**
- * Variant of makeNewArraySet that initializes the set using the data in the provided value. Throws
- * an error if the value is not a type of array.
+ * Variant of makeNewInternalHashSet that initializes the set using the data in the provided value.
+ * Throws an error if the value is not a type of array.
  */
-std::pair<TypeTags, Value> makeNewArraySet(TypeTags tag,
-                                           Value value,
-                                           const CollatorInterface* collator = nullptr);
+std::pair<TypeTags, Value> makeNewInternalHashSet(TypeTags tag,
+                                                  Value value,
+                                                  const CollatorInterface* collator = nullptr);
 
 inline std::pair<TypeTags, Value> makeCopyArray(const Array& inA) {
     auto a = new Array(inA);
     return {TypeTags::Array, reinterpret_cast<Value>(a)};
 }
 
-inline std::pair<TypeTags, Value> makeCopyArraySet(const ArraySet& inA) {
-    auto a = new ArraySet(inA);
-    return {TypeTags::ArraySet, reinterpret_cast<Value>(a)};
+inline std::pair<TypeTags, Value> makeCopyInternalHashSet(const InternalHashSet& inA) {
+    auto a = new InternalHashSet(inA);
+    return {TypeTags::InternalHashSet, reinterpret_cast<Value>(a)};
 }
 
 inline Array* getArrayView(Value val) noexcept {
@@ -2006,8 +2007,8 @@ inline Array* getArrayViewChecked(const TagValueOwned& v) {
     return getArrayViewChecked(v.tag(), v.value());
 }
 
-inline ArraySet* getArraySetView(Value val) noexcept {
-    return reinterpret_cast<ArraySet*>(val);
+inline InternalHashSet* getInternalHashSetView(Value val) noexcept {
+    return reinterpret_cast<InternalHashSet*>(val);
 }
 
 inline std::pair<TypeTags, Value> makeNewObject() {
@@ -2282,8 +2283,8 @@ inline std::pair<TypeTags, Value> copyValue(TypeTags tag, Value val) {
             return makeCopyDecimal(bitcastTo<Decimal128>(val));
         case TypeTags::Array:
             return makeCopyArray(*getArrayView(val));
-        case TypeTags::ArraySet:
-            return makeCopyArraySet(*getArraySetView(val));
+        case TypeTags::InternalHashSet:
+            return makeCopyInternalHashSet(*getInternalHashSetView(val));
         case TypeTags::Object:
             return makeCopyObject(*getObjectView(val));
         case TypeTags::MultiMap:
@@ -2424,7 +2425,7 @@ inline std::pair<TypeTags, Value> coerceToDouble(TypeTags tag, Value val) {
  * Implicit conversions of numerical types.
  */
 template <typename T>
-inline T numericCast(TypeTags tag, Value val) noexcept {
+inline T numericCast(TypeTags tag, Value val) {
     switch (tag) {
         case TypeTags::NumberInt32:
             if constexpr (std::is_same_v<T, Decimal128>) {
@@ -2448,14 +2449,14 @@ inline T numericCast(TypeTags tag, Value val) noexcept {
             if constexpr (std::is_same_v<T, Decimal128>) {
                 return bitcastTo<Decimal128>(val);
             }
-            MONGO_UNREACHABLE;
+            MONGO_UNREACHABLE_TASSERT(13833603);
         default:
-            MONGO_UNREACHABLE;
+            MONGO_UNREACHABLE_TASSERT(13833604);
     }
 }
 
 template <typename T>
-inline T numericCast(TagValueView v) noexcept {
+inline T numericCast(TagValueView v) {
     return numericCast<T>(v.tag, v.value);
 }
 
@@ -2496,7 +2497,7 @@ inline TagValueMaybeOwned numericConvLossless(T value, value::TypeTags targetTag
     }
 }
 
-inline TypeTags getWidestNumericalType(TypeTags lhsTag, TypeTags rhsTag) noexcept {
+inline TypeTags getWidestNumericalType(TypeTags lhsTag, TypeTags rhsTag) {
     if (lhsTag == TypeTags::NumberDecimal || rhsTag == TypeTags::NumberDecimal) {
         return TypeTags::NumberDecimal;
     } else if (lhsTag == TypeTags::NumberDouble || rhsTag == TypeTags::NumberDouble) {
@@ -2506,7 +2507,7 @@ inline TypeTags getWidestNumericalType(TypeTags lhsTag, TypeTags rhsTag) noexcep
     } else if (lhsTag == TypeTags::NumberInt32 || rhsTag == TypeTags::NumberInt32) {
         return TypeTags::NumberInt32;
     } else {
-        MONGO_UNREACHABLE;
+        MONGO_UNREACHABLE_TASSERT(13833605);
     }
 }
 
@@ -2577,16 +2578,16 @@ public:
         _tagArray = tag;
         _valArray = val;
         _array = nullptr;
-        _arraySet = nullptr;
+        _internalHashSet = nullptr;
         _index = 0;
 
         if (tag == TypeTags::Array) {
             _array = getArrayView(val);
             _index = index;
         } else {
-            if (tag == TypeTags::ArraySet) {
-                _arraySet = getArraySetView(val);
-                _arraySetIter = _arraySet->values().begin();
+            if (tag == TypeTags::InternalHashSet) {
+                _internalHashSet = getInternalHashSetView(val);
+                _internalHashSetIter = _internalHashSet->values().begin();
             } else if (tag == TypeTags::bsonArray) {
                 auto bson = getRawPointerView(val);
                 _arrayCurrent = bson + 4;
@@ -2609,8 +2610,8 @@ public:
     bool atEnd() const {
         if (_array) {
             return _index == _array->size();
-        } else if (_arraySet) {
-            return _arraySetIter == _arraySet->values().end();
+        } else if (_internalHashSet) {
+            return _internalHashSetIter == _internalHashSet->values().end();
         } else {
             return _arrayCurrent == _arrayEnd - 1;
         }
@@ -2624,8 +2625,8 @@ public:
         switch (_tagArray) {
             case TypeTags::Array:
                 return _array->size();
-            case TypeTags::ArraySet:
-                return _arraySet->size();
+            case TypeTags::InternalHashSet:
+                return _internalHashSet->size();
             default:
                 return boost::none;
         }
@@ -2641,9 +2642,9 @@ private:
     Array* _array{nullptr};
     size_t _index{0};
 
-    // ArraySet
-    ArraySet* _arraySet{nullptr};
-    ArraySet::const_iterator _arraySetIter;
+    // InternalHashSet
+    InternalHashSet* _internalHashSet{nullptr};
+    InternalHashSet::const_iterator _internalHashSetIter;
 
     // bsonArray
     const char* _arrayCurrent{nullptr};
@@ -2652,8 +2653,8 @@ private:
 };
 
 /**
- * Copies the content of the input array into an ArraySet. If the input has duplicate elements, they
- * will be removed.
+ * Copies the content of the input array into an InternalHashSet. If the input has duplicate
+ * elements, they will be removed.
  */
 std::pair<TypeTags, Value> arrayToSet(TypeTags tag,
                                       Value val,

@@ -40,7 +40,8 @@ class LookupHashTable;
 /**
  * Defines iterator state for HashStageLookupUnwind ("$LU")'s following layers of iteration:
  *   1. Outer doc
- *   2.   Outer doc key array (may also be a scalar, but in production passed as ArraySet of size 1)
+ *   2.   Outer doc key array (may also be a scalar, but in production passed as InternalHashSet of
+ * size 1)
  *   3.     Hash table match array for the key (may have multiple matches for a single key)
  * This enables iterating through all hash table matches for a set of keys.
  *
@@ -219,6 +220,14 @@ public:
         return _computedTotalMemUsage;
     }
 
+    /**
+     * Returns (full, unique) memory usage. 'unique' leaves out the bytes of owned values that were
+     * charged to the ambient charger when they were made (see value::getApproximateSizeFigures()).
+     */
+    std::tuple<int64_t, int64_t> getMemUsageFigures() const {
+        return {_computedTotalMemUsage, _computedTotalMemUsage - _chargedMemUsage};
+    }
+
 private:
     void init() {
         if (_collator) {
@@ -287,6 +296,10 @@ private:
     // This counter tracks an exact size for the '_memoryHt' and an approximate size for the
     // buffered rows in '_buffer'.
     long long _computedTotalMemUsage = 0;
+
+    // The part of '_computedTotalMemUsage' that was charged at allocation: the charged bytes of the
+    // keys in '_memoryHt' and of the values in '_buffer'.
+    long long _chargedMemUsage = 0;
 
     // Memory tracking and spilling to disk. Resolved in open(), which runs before use (with an
     // OperationContext attached); there is none at construction time.

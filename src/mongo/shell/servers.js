@@ -1205,7 +1205,7 @@ MongoRunner.runMongos = function (opts) {
     return mongos;
 };
 
-// Set by buildscripts/modules/monguard/jstests/libs/mongorunner_monguard.js:
+// Set by the private ANPL resmoke module's jstests/libs/mongorunner_*.js:
 // {check(opts), start(mongod, opts), stop(conn, waitpid)}. 'start' returns the connection through
 // ANPL; the node's own address stays on mongod.
 MongoRunner.anplFrontend = undefined;
@@ -1786,6 +1786,8 @@ function appendSetParameterArgs(argArray) {
 
     return argArray;
 }
+
+MongoRunner.appendSetParameterArgs = appendSetParameterArgs;
 
 /**
  * Continuously tries to establish a connection to the server on the specified port.

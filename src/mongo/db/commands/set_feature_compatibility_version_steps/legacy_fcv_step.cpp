@@ -858,32 +858,15 @@ private:
         // This also runs in the dry run (including the dry run forwarded to shards).
         _uassertReplicaSetWritesNotBlocked(opCtx, /*isUpgrade=*/false);
 
-        bool errorAndLogValidationDisabled =
-            (gFeatureFlagErrorAndLogValidationAction.isDisabledOnTargetFCVButEnabledOnOriginalFCV(
-                requestedVersion, originalVersion));
         bool constraintValidationLevelDisabled =
             (gFeatureFlagConstraintValidationLevel.isDisabledOnTargetFCVButEnabledOnOriginalFCV(
                 requestedVersion, originalVersion));
         bool storageTierDisabled =
             gFeatureFlagCreateSupportsStorageTierOptions
                 .isDisabledOnTargetFCVButEnabledOnOriginalFCV(requestedVersion, originalVersion);
-        if (errorAndLogValidationDisabled || constraintValidationLevelDisabled ||
-            storageTierDisabled) {
+        if (constraintValidationLevelDisabled || storageTierDisabled) {
             catalog::forEachCollectionFromAllDbs(
                 opCtx, MODE_IS, [&](const Collection* collection) -> bool {
-                    if (errorAndLogValidationDisabled) {
-                        uassert(ErrorCodes::CannotDowngrade,
-                                fmt::format(
-                                    "Cannot downgrade the cluster when there are collections with "
-                                    "'errorAndLog' validation action. Please unset the option or "
-                                    "drop the collection(s) before downgrading. First detected "
-                                    "collection with 'errorAndLog' enabled: {} (UUID: {}).",
-                                    collection->ns().toStringForErrorMsg(),
-                                    collection->uuid().toString()),
-                                collection->getValidationAction() !=
-                                    ValidationActionEnum::errorAndLog);
-                    }
-
                     if (constraintValidationLevelDisabled) {
                         uassert(ErrorCodes::CannotDowngrade,
                                 fmt::format(
@@ -1099,7 +1082,6 @@ private:
                 .shutdown(opCtx);
         }
 
-        _cleanUpClusterParameters(opCtx, originalVersion, requestedVersion);
         _createAuthzSchemaVersionDocIfNeeded(opCtx);
 
         if (role && role->has(ClusterRole::ShardServer)) {
@@ -1140,30 +1122,6 @@ private:
                         opCtx, collection->ns(), collMod, &responseBuilder));
                 },
                 [&](const Collection* collection) { return collection->areRecordIdsReplicated(); });
-        }
-    }
-
-    // Remove cluster parameters from the clusterParameters collections which are not enabled on
-    // requestedVersion.
-    void _cleanUpClusterParameters(OperationContext* opCtx,
-                                   const FCV originalVersion,
-                                   const FCV requestedVersion) {
-        auto* clusterParameters = ServerParameterSet::getClusterParameterSet();
-        std::vector<write_ops::DeleteOpEntry> deletes;
-        for (const auto& [name, sp] : clusterParameters->getMap()) {
-            auto parameterState = sp->getState();
-            if (sp->isEnabledOnVersion(parameterState, originalVersion) &&
-                !sp->isEnabledOnVersion(parameterState, requestedVersion)) {
-                deletes.emplace_back(
-                    write_ops::DeleteOpEntry(BSON("_id" << name), /*multi=*/false));
-            }
-        }
-        if (deletes.size() > 0) {
-            DBDirectClient client(opCtx);
-            // We never downgrade with multitenancy enabled, so assume we have just the none tenant.
-            write_ops::DeleteCommandRequest deleteOp(NamespaceString::kClusterParametersNamespace);
-            deleteOp.setDeletes(deletes);
-            write_ops::checkWriteErrors(client.remove(deleteOp));
         }
     }
 
@@ -1268,4 +1226,3 @@ LegacyFCVStep* LegacyFCVStep::get(ServiceContext* serviceContext) {
 
 
 }  // namespace mongo
-

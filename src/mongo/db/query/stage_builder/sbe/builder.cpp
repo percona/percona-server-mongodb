@@ -215,8 +215,6 @@ void prepareSlotBasedExecutableTree(OperationContext* opCtx,
              }});
     }
 
-    root->prepare(env.ctx);
-
     // Populate/renew "shardFilterer" if there exists a "shardFilterer" slot. The slot value should
     // be set to Nothing in the plan cache to avoid extending the lifetime of the ownership filter.
     if (auto shardFiltererSlot = env->getSlotIfExists("shardFilterer"sv)) {
@@ -266,6 +264,8 @@ void prepareSlotBasedExecutableTree(OperationContext* opCtx,
         input_params::bindIndexBounds(
             cq, indexBoundsInfo, env.runtimeEnv, &indexBoundsEvaluationCache);
     }
+
+    root->prepare(env.ctx);
 
     // Re-binding clustered collection scan bounds for cached SBE plans is no longer supported.
 }  // prepareSlotBasedExecutableTree
@@ -1677,7 +1677,7 @@ std::pair<SbStage, PlanStageSlots> SlotBasedStageBuilder::buildSort(const QueryS
                plan.type == BuildSortKeysPlan::kCallGenCheapSortKey) {
         childReqs.setResultObj();
     } else {
-        MONGO_UNREACHABLE;
+        MONGO_UNREACHABLE_TASSERT(13833639);
     }
 
     auto child = sn->children[0].get();
@@ -1794,7 +1794,7 @@ std::pair<SbStage, PlanStageSlots> SlotBasedStageBuilder::buildSortStageAndOutpu
             }
         }
     } else {
-        MONGO_UNREACHABLE;
+        MONGO_UNREACHABLE_TASSERT(13833640);
     }
 
     // Slots for sort stage to forward to parent stage. Values in these slots are not used during

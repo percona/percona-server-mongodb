@@ -25,7 +25,7 @@ void ExpressionConstEval::prepareSetConstants(std::vector<abt::ABT>& args,
         }
         auto [tag, val] = constant->get();
         if (sbe::value::tagIn(tag, TypeTags::Array, TypeTags::bsonArray)) {
-            auto [setTag, setVal] = sbe::value::makeNewArraySet(tag, val, collator);
+            auto [setTag, setVal] = sbe::value::makeNewInternalHashSet(tag, val, collator);
             swapAndUpdate(args[idx], abt::make<abt::Constant>(setTag, setVal));
         }
     }
@@ -363,7 +363,7 @@ void ExpressionConstEval::transport(abt::ABT& n,
                     } else if (op.op() == abt::Operations::Cmp3w) {
                         return &sbe::value::compare3way;
                     } else {
-                        MONGO_UNREACHABLE;
+                        MONGO_UNREACHABLE_TASSERT(13833628);
                     }
                 }();
 
@@ -454,7 +454,7 @@ void ExpressionConstEval::transport(abt::ABT& n,
                             case abt::Operations::Mult:
                                 return sbe::value::genericMul(lhsTag, lhsValue, rhsTag, rhsValue);
                             default:
-                                MONGO_UNREACHABLE;
+                                MONGO_UNREACHABLE_TASSERT(13833629);
                         }
                     };
 

@@ -110,14 +110,15 @@ Value convertToValue(value::TagValueView view) {
             return Value(BSONCodeWScope(bcws.code, BSONObj(bcws.scope)));
         }
 
-        case value::TypeTags::ArraySet:
-            tassert(13990200,
-                    "ArraySet must be converted to Array before materializing a Document value",
-                    !feature_flags::gFeatureFlagSbeArraySetExpressions.isEnabled());
+        case value::TypeTags::InternalHashSet:
+            tassert(
+                13990200,
+                "InternalHashSet must be converted to Array before materializing a Document value",
+                !feature_flags::gFeatureFlagSbeArraySetExpressions.isEnabled());
             return convertArrayToValue(view);
 
         default:
-            MONGO_UNREACHABLE;
+            MONGO_UNREACHABLE_TASSERT(13833608);
     }
 }
 

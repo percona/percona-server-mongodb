@@ -23,6 +23,7 @@
 #include "mongo/db/server_feature_flags_gen.h"
 #include "mongo/db/storage/storage_stats.h"
 #include "mongo/db/topology/cluster_role.h"
+#include "mongo/logv2/log_util.h"
 #include "mongo/transport/mock_session.h"
 #include "mongo/transport/transport_layer_mock.h"
 #include "mongo/unittest/death_test.h"
@@ -72,6 +73,8 @@ TEST(CurOpTest, AddingAdditiveMetricsObjectsTogetherShouldAddFieldsTogether) {
     additiveMetricsToAdd.keysExamined = 2;
     currentAdditiveMetrics.docsExamined = 4;
     additiveMetricsToAdd.docsExamined = 2;
+    currentAdditiveMetrics.cursorStageReturned = 3;
+    additiveMetricsToAdd.cursorStageReturned = 1;
     currentAdditiveMetrics.nMatched = 5;
     additiveMetricsToAdd.nMatched = 5;
     currentAdditiveMetrics.nreturned = 10;
@@ -147,6 +150,9 @@ TEST(CurOpTest, AddingAdditiveMetricsObjectsTogetherShouldAddFieldsTogether) {
               *additiveMetricsBeforeAdd.keysExamined + *additiveMetricsToAdd.keysExamined);
     ASSERT_EQ(*currentAdditiveMetrics.docsExamined,
               *additiveMetricsBeforeAdd.docsExamined + *additiveMetricsToAdd.docsExamined);
+    ASSERT_EQ(*currentAdditiveMetrics.cursorStageReturned,
+              *additiveMetricsBeforeAdd.cursorStageReturned +
+                  *additiveMetricsToAdd.cursorStageReturned);
     ASSERT_EQ(*currentAdditiveMetrics.nMatched,
               *additiveMetricsBeforeAdd.nMatched + *additiveMetricsToAdd.nMatched);
     ASSERT_EQ(*currentAdditiveMetrics.nreturned,
@@ -375,6 +381,7 @@ TEST(CurOpTest, AdditiveMetricsShouldAggregateCursorMetrics) {
 
     additiveMetrics.keysExamined = 1;
     additiveMetrics.docsExamined = 2;
+    additiveMetrics.cursorStageReturned = 1;
     additiveMetrics.clusterWorkingTime = Milliseconds(3);
     additiveMetrics.readingTime = Microseconds(4);
     additiveMetrics.bytesRead = 5;
@@ -401,7 +408,6 @@ TEST(CurOpTest, AdditiveMetricsShouldAggregateCursorMetrics) {
     additiveMetrics.planningTime = Microseconds(100);
     additiveMetrics.nDocsSampled = 10;
     additiveMetrics.planShapeCounts.increment(plan_shape_counters::PlanShapeCounter::kCollscan, 1);
-    additiveMetrics.planSelectionStrategy = PlanSelectionStrategy::kMultiPlanner;
 
     CursorMetrics cursorMetrics(/*keysExamined=*/3,
                                 /*docsExamined=*/4,
@@ -412,6 +418,7 @@ TEST(CurOpTest, AdditiveMetricsShouldAggregateCursorMetrics) {
                                 /*usedDisk=*/false,
                                 /*fromMultiPlanner=*/true,
                                 /*fromPlanCache=*/false);
+    cursorMetrics.setCursorStageReturned(2);
     cursorMetrics.setPlanningTimeMicros(150);
     cursorMetrics.setNDocsSampled(15);
     cursorMetrics.setCpuNanos(9);
@@ -445,7 +452,6 @@ TEST(CurOpTest, AdditiveMetricsShouldAggregateCursorMetrics) {
     planShapeCounts.increment(plan_shape_counters::QsnNodeCounter::kCollscanWithFilter, 2);
     planShapeCounts.increment(plan_shape_counters::AccessPathCounter::kCollscan, 2);
     cursorMetrics.setPlanShapeCounts(planShapeCounts);
-    cursorMetrics.setPlanSelectionStrategy(std::string{"cachedPlan"});
 
     // Assert that every field in cursor metrics is initialized.
     BSONObj serializedCursorMetrics = cursorMetrics.toBSON();
@@ -463,6 +469,7 @@ TEST(CurOpTest, AdditiveMetricsShouldAggregateCursorMetrics) {
 
     ASSERT_EQ(*additiveMetrics.keysExamined, 4);
     ASSERT_EQ(*additiveMetrics.docsExamined, 6);
+    ASSERT_EQ(*additiveMetrics.cursorStageReturned, 3);
     ASSERT_EQ(additiveMetrics.clusterWorkingTime, Milliseconds(8));
     ASSERT_EQ(additiveMetrics.readingTime, Microseconds(15));
     ASSERT_EQ(*additiveMetrics.bytesRead, 15);
@@ -509,7 +516,6 @@ TEST(CurOpTest, AdditiveMetricsShouldAggregateCursorMetrics) {
     ASSERT_EQ(
         additiveMetrics.planShapeCounts.getCount(plan_shape_counters::AccessPathCounter::kCollscan),
         2);
-    ASSERT_EQ(additiveMetrics.planSelectionStrategy, PlanSelectionStrategy::kCachedPlan);
 }
 
 TEST(CurOpTest, AdditiveMetricsShouldAggregateNegativeCpuNanos) {
@@ -583,6 +589,7 @@ TEST(CurOpTest, AdditiveMetricsShouldAggregateDataBearingNodeMetrics) {
 
     additiveMetrics.keysExamined = 1;
     additiveMetrics.docsExamined = 2;
+    additiveMetrics.cursorStageReturned = 1;
     additiveMetrics.clusterWorkingTime = Milliseconds(3);
     additiveMetrics.hasSortStage = false;
     additiveMetrics.usedDisk = false;
@@ -607,6 +614,7 @@ TEST(CurOpTest, AdditiveMetricsShouldAggregateDataBearingNodeMetrics) {
     query_stats::DataBearingNodeMetrics remoteMetrics;
     remoteMetrics.keysExamined = 3;
     remoteMetrics.docsExamined = 4;
+    remoteMetrics.cursorStageReturned = 2;
     remoteMetrics.clusterWorkingTime = Milliseconds(5);
     remoteMetrics.hasSortStage = true;
     remoteMetrics.usedDisk = false;
@@ -634,6 +642,7 @@ TEST(CurOpTest, AdditiveMetricsShouldAggregateDataBearingNodeMetrics) {
 
     ASSERT_EQ(*additiveMetrics.keysExamined, 4);
     ASSERT_EQ(*additiveMetrics.docsExamined, 6);
+    ASSERT_EQ(*additiveMetrics.cursorStageReturned, 3);
     ASSERT_EQ(additiveMetrics.clusterWorkingTime, Milliseconds(8));
     ASSERT_EQ(additiveMetrics.hasSortStage, true);
     ASSERT_EQ(additiveMetrics.usedDisk, false);
@@ -863,21 +872,19 @@ TEST(CurOpTest, PlanSelectionStrategyAppendedToProfilerOutput) {
     // "no plan was selected" from "field missing / old server".
     ASSERT_EQ(appendAndGetPlanRanker().value_or(""), "none");
 
-    curop->debug().getAdditiveMetrics().planSelectionStrategy = PlanSelectionStrategy::kSinglePlan;
+    curop->debug().planSelectionStrategy = PlanSelectionStrategy::kSinglePlan;
     ASSERT_EQ(appendAndGetPlanRanker().value_or(""), "singlePlan");
 
-    curop->debug().getAdditiveMetrics().planSelectionStrategy =
-        PlanSelectionStrategy::kMultiPlanner;
+    curop->debug().planSelectionStrategy = PlanSelectionStrategy::kMultiPlanner;
     ASSERT_EQ(appendAndGetPlanRanker().value_or(""), "multiPlanning");
 
-    curop->debug().getAdditiveMetrics().planSelectionStrategy =
-        PlanSelectionStrategy::kCostBasedRanker;
+    curop->debug().planSelectionStrategy = PlanSelectionStrategy::kCostBasedRanker;
     ASSERT_EQ(appendAndGetPlanRanker().value_or(""), "costBased");
 
-    curop->debug().getAdditiveMetrics().planSelectionStrategy = PlanSelectionStrategy::kCachedPlan;
+    curop->debug().planSelectionStrategy = PlanSelectionStrategy::kCachedPlan;
     ASSERT_EQ(appendAndGetPlanRanker().value_or(""), "cachedPlan");
 
-    curop->debug().getAdditiveMetrics().planSelectionStrategy = PlanSelectionStrategy::kExpress;
+    curop->debug().planSelectionStrategy = PlanSelectionStrategy::kExpress;
     ASSERT_EQ(appendAndGetPlanRanker().value_or(""), "express");
 }
 
@@ -963,21 +970,19 @@ TEST(CurOpTest, PlanSelectionStrategyInSlowQueryLogReport) {
     // report() should always emit planRanker for every strategy.
     ASSERT_EQ(getPlanRankerAttr().value_or(""), "none");
 
-    curop->debug().getAdditiveMetrics().planSelectionStrategy = PlanSelectionStrategy::kSinglePlan;
+    curop->debug().planSelectionStrategy = PlanSelectionStrategy::kSinglePlan;
     ASSERT_EQ(getPlanRankerAttr().value_or(""), "singlePlan");
 
-    curop->debug().getAdditiveMetrics().planSelectionStrategy =
-        PlanSelectionStrategy::kMultiPlanner;
+    curop->debug().planSelectionStrategy = PlanSelectionStrategy::kMultiPlanner;
     ASSERT_EQ(getPlanRankerAttr().value_or(""), "multiPlanning");
 
-    curop->debug().getAdditiveMetrics().planSelectionStrategy =
-        PlanSelectionStrategy::kCostBasedRanker;
+    curop->debug().planSelectionStrategy = PlanSelectionStrategy::kCostBasedRanker;
     ASSERT_EQ(getPlanRankerAttr().value_or(""), "costBased");
 
-    curop->debug().getAdditiveMetrics().planSelectionStrategy = PlanSelectionStrategy::kCachedPlan;
+    curop->debug().planSelectionStrategy = PlanSelectionStrategy::kCachedPlan;
     ASSERT_EQ(getPlanRankerAttr().value_or(""), "cachedPlan");
 
-    curop->debug().getAdditiveMetrics().planSelectionStrategy = PlanSelectionStrategy::kExpress;
+    curop->debug().planSelectionStrategy = PlanSelectionStrategy::kExpress;
     ASSERT_EQ(getPlanRankerAttr().value_or(""), "express");
 }
 
@@ -1010,22 +1015,118 @@ TEST(CurOpTest, PlanSelectionStrategyInProfileFilterAppendStaged) {
     // appendStaged() is used for profile filter evaluation; planRanker must be accessible there.
     ASSERT_EQ(stagedAndGetPlanRanker().value_or(""), "none");
 
-    curop->debug().getAdditiveMetrics().planSelectionStrategy = PlanSelectionStrategy::kSinglePlan;
+    curop->debug().planSelectionStrategy = PlanSelectionStrategy::kSinglePlan;
     ASSERT_EQ(stagedAndGetPlanRanker().value_or(""), "singlePlan");
 
-    curop->debug().getAdditiveMetrics().planSelectionStrategy =
-        PlanSelectionStrategy::kMultiPlanner;
+    curop->debug().planSelectionStrategy = PlanSelectionStrategy::kMultiPlanner;
     ASSERT_EQ(stagedAndGetPlanRanker().value_or(""), "multiPlanning");
 
-    curop->debug().getAdditiveMetrics().planSelectionStrategy =
-        PlanSelectionStrategy::kCostBasedRanker;
+    curop->debug().planSelectionStrategy = PlanSelectionStrategy::kCostBasedRanker;
     ASSERT_EQ(stagedAndGetPlanRanker().value_or(""), "costBased");
 
-    curop->debug().getAdditiveMetrics().planSelectionStrategy = PlanSelectionStrategy::kCachedPlan;
+    curop->debug().planSelectionStrategy = PlanSelectionStrategy::kCachedPlan;
     ASSERT_EQ(stagedAndGetPlanRanker().value_or(""), "cachedPlan");
 
-    curop->debug().getAdditiveMetrics().planSelectionStrategy = PlanSelectionStrategy::kExpress;
+    curop->debug().planSelectionStrategy = PlanSelectionStrategy::kExpress;
     ASSERT_EQ(stagedAndGetPlanRanker().value_or(""), "express");
+}
+
+void setUpMongotDebugStats(OperationContext* opCtx) {
+    auto curop = CurOp::get(opCtx);
+    {
+        std::lock_guard<Client> clientLock(*opCtx->getClient());
+        curop->setGenericOpRequestDetails(
+            clientLock,
+            NamespaceString::createNamespaceString_forTest("myDb.coll"),
+            nullptr,
+            BSON("aggregate" << "coll"),
+            NetworkOp::dbMsg);
+    }
+    curop->ensureStarted();
+    curop->done();
+
+    auto& debug = curop->debug();
+    debug.mongotCursorId = 12345;
+    debug.msWaitingForMongot = 7;
+    debug.mongotBatchNum = 2;
+    debug.mongotCountVal = BSON("count" << 42);
+    debug.mongotSlowQueryLog = BSON("slowQueryLog" << BSON("msg" << "Arbitrary client payload"));
+}
+
+BSONObj getMongotAttrFromSlowQueryLogReport(OperationContext* opCtx) {
+    SingleThreadedLockStats ls;
+    logv2::DynamicAttributes pAttrs;
+    Date_t deadline = opCtx->getDeadline();
+    CurOp::get(opCtx)->debug().report(opCtx, &ls, {}, 0, &deadline, &pAttrs);
+    logv2::TypeErasedAttributeStorage attrs{pAttrs};
+    for (auto it = attrs.begin(); it != attrs.end(); ++it) {
+        if (it->name == "mongot"sv) {
+            return std::get<BSONObj>(it->value).getOwned();
+        }
+    }
+    return BSONObj();
+}
+
+void assertMongotDebugStatsUnredacted(const BSONObj& mongot) {
+    ASSERT_BSONOBJ_EQ(mongot,
+                      BSON("cursorid" << 12345LL << "timeWaitingMillis" << 7LL << "batchNum" << 2LL
+                                      << "resultCount" << BSON("count" << 42) << "slowQueryLog"
+                                      << BSON("msg" << "Arbitrary client payload")));
+}
+
+void assertMongotDebugStatsRedacted(const BSONObj& mongot) {
+    ASSERT_BSONOBJ_EQ(mongot,
+                      BSON("cursorid" << "###" << "timeWaitingMillis" << "###" << "batchNum"
+                                      << "###" << "resultCount" << BSON("count" << "###")
+                                      << "slowQueryLog" << BSON("msg" << "###")));
+}
+
+TEST(CurOpTest, MongotDebugStatsRedactedInSlowQueryLogReport) {
+    QueryTestServiceContext serviceContext;
+    auto opCtx = serviceContext.makeOperationContext();
+    setUpMongotDebugStats(opCtx.get());
+
+    logv2::setShouldRedactLogs(true);
+    ON_BLOCK_EXIT([] { logv2::setShouldRedactLogs(false); });
+
+    assertMongotDebugStatsRedacted(getMongotAttrFromSlowQueryLogReport(opCtx.get()));
+}
+
+TEST(CurOpTest, MongotDebugStatsUnredactedInSlowQueryLogReportWithoutRedaction) {
+    QueryTestServiceContext serviceContext;
+    auto opCtx = serviceContext.makeOperationContext();
+    setUpMongotDebugStats(opCtx.get());
+
+    logv2::setShouldRedactLogs(false);
+    assertMongotDebugStatsUnredacted(getMongotAttrFromSlowQueryLogReport(opCtx.get()));
+}
+
+TEST(CurOpTest, MongotDebugStatsUnredactedInProfilerAppend) {
+    QueryTestServiceContext serviceContext;
+    auto opCtx = serviceContext.makeOperationContext();
+    setUpMongotDebugStats(opCtx.get());
+
+    logv2::setShouldRedactLogs(true);
+    ON_BLOCK_EXIT([] { logv2::setShouldRedactLogs(false); });
+
+    SingleThreadedLockStats ls;
+    BSONObjBuilder builder;
+    CurOp::get(*opCtx)->debug().append(opCtx.get(), ls, {}, {}, 0, /*omitCommand=*/false, builder);
+    assertMongotDebugStatsUnredacted(builder.done()["mongot"].Obj());
+}
+
+TEST(CurOpTest, MongotDebugStatsUnredactedInProfileFilter) {
+    QueryTestServiceContext serviceContext;
+    auto opCtx = serviceContext.makeOperationContext();
+    setUpMongotDebugStats(opCtx.get());
+
+    logv2::setShouldRedactLogs(true);
+    ON_BLOCK_EXIT([] { logv2::setShouldRedactLogs(false); });
+
+    auto curop = CurOp::get(*opCtx);
+    auto fn = OpDebug::appendStaged(opCtx.get(), {"mongot"}, /*needWholeDocument=*/false);
+    OpDebug::AppendArgs args{opCtx.get(), curop->debug(), *curop};
+    assertMongotDebugStatsUnredacted(fn(args)["mongot"].Obj());
 }
 
 TEST(CurOpTest, UsedJoinOptimizationExposedInAllOutputs) {
@@ -1193,6 +1294,29 @@ TEST(CurOpTest, UsedJoinOptimizationPropagatedFromPlanSummaryStats) {
         curop->debug().setPlanSummaryMetrics(std::move(stats));
     }
     ASSERT_TRUE(curop->debug().usedJoinOptimization);
+}
+
+TEST(CurOpTest, CursorStageReturnedOnlyReportedWhenAdded) {
+    QueryTestServiceContext serviceContext;
+    auto opCtx = serviceContext.makeOperationContext();
+    auto curop = CurOp::get(*opCtx);
+
+    // Plan summary stats alone do not report it, so operations that do not run as an aggregation
+    // omit it.
+    {
+        PlanSummaryStats stats;
+        stats.cursorStageReturned = 50;
+        curop->debug().setPlanSummaryMetrics(std::move(stats));
+    }
+    ASSERT_FALSE(curop->debug().getAdditiveMetrics().cursorStageReturned);
+    ASSERT_FALSE(curop->debug().getCursorMetrics().getCursorStageReturned());
+
+    curop->debug().addCursorStageReturned(0);
+    ASSERT_EQ(*curop->debug().getAdditiveMetrics().cursorStageReturned, 0);
+    curop->debug().addCursorStageReturned(50);
+    curop->debug().addCursorStageReturned(50);
+    ASSERT_EQ(*curop->debug().getAdditiveMetrics().cursorStageReturned, 100);
+    ASSERT_EQ(*curop->debug().getCursorMetrics().getCursorStageReturned(), 100);
 }
 
 TEST(CurOpTest, ShouldUpdateMemoryStats) {
