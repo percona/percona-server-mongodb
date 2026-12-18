@@ -1,0 +1,310 @@
+{
+  "merge_info": {
+    "target_branch": "master",
+    "target_branch_sha": "766751a91b628d142a100b8ebc60fa14816c72b9",
+    "merge_commit": "744543915e6de8c8abc50980a74391085e729cde"
+  },
+  "mergai_version": "0.1.dev1+g9f8ddcccc",
+  "conflict_context": {
+    "ours_commit": "766751a91b628d142a100b8ebc60fa14816c72b9",
+    "theirs_commit": "744543915e6de8c8abc50980a74391085e729cde",
+    "base_commit": "7225d06a6fb3d7da288fb0060ac6570c281e30fc",
+    "files": [
+      "buildscripts/resmokelib/testing/testcases/cpp_unittest.py"
+    ],
+    "conflict_types": {
+      "buildscripts/resmokelib/testing/testcases/cpp_unittest.py": "both modified"
+    },
+    "diffs": {
+      "buildscripts/resmokelib/testing/testcases/cpp_unittest.py": "diff --cc buildscripts/resmokelib/testing/testcases/cpp_unittest.py\nindex 49626399a18,b21c52b0c41..00000000000\n--- a/buildscripts/resmokelib/testing/testcases/cpp_unittest.py\n+++ b/buildscripts/resmokelib/testing/testcases/cpp_unittest.py\n@@@ -3,0 -3,0 +3,1 @@@\n++<<<<<<< HEAD\n@@@ -4,1 -4,0 +5,5 @@@ import o\n +import shutil\n++||||||| 7225d06a6fb\n++=======\n++import os\n++>>>>>>> 744543915e6de8c8abc50980a74391085e729cde"
+    },
+    "their_commits": {
+      "buildscripts/resmokelib/testing/testcases/cpp_unittest.py": [
+        "c40002998e7d217d8a0ef685f6e4920bc4730c14"
+      ]
+    }
+  },
+  "merge_context": {
+    "merge_commit": "744543915e6de8c8abc50980a74391085e729cde",
+    "merged_commits": [
+      "744543915e6de8c8abc50980a74391085e729cde",
+      "25287bada316d53ff61d1226627c559c5f93ed85",
+      "f78fb0b8efc004db460830cb3abe9e331e8f7f8a",
+      "a4a2c1f6606c2670710b8221260776fcda2eea67",
+      "51f4574e06fc46e0ee154ce16c93d670094af674",
+      "d3d4dd2c8250307b0235655bc32778a564cc2661",
+      "b5aabab2a49ad1a5b08ec3787f7fd8aeef62cee4",
+      "2e168db3e7af2e7cbc4c1c86bb15f73acd5d99e9",
+      "36808d6eda28b7c79a8e1ea25b086e9b765d83be",
+      "128ac3b16aacaef39ce1a8d7439170b5be0bca9e",
+      "c1e2ce1beb8d3fcd3c6b489ca173395265329bed",
+      "03ff7463ea7d30c88d6d65521df303b74ca1de25",
+      "a1700ed4120dbfe8447d29fb5ab175008571edd0",
+      "f30b664d5d9888198323255cdae054667061a80a",
+      "e1a75c9535f9bc12c799e4c0876c89c17099f7b7",
+      "7b98aed284dce309e767d5f8502b6a91c43aed4f",
+      "4754e7a660c9b5f2a5c976ff8fbb6ba4f0b77b14",
+      "0513c0d439d89cb1332c80a15dbd630c33bdedcb",
+      "1fb3e14c35f1dc6eac33d8293c12564d0ac1f397",
+      "3090896fe3506a0ff2fbb08e953378d573a774a5",
+      "5ea0a0885002a191fe10ae7112e774f62005c54a",
+      "9872f3395048ebb20cab2c9ca5e34c7fa44248ee",
+      "fdd393506f9e2c24834f0e0a3511871f90d08416",
+      "6f84eef70488d531afb959d92894d41de083f0a8",
+      "0b5f54a6dae3a74d517ebaa07e810bbea06cac8b",
+      "bfb3493985f8438244eb077e300296b803197876",
+      "ee1c63de37542bece2830c8be4eb540bbd4a95c7",
+      "aafcd35dc27c0063534021842ac603bcd87e4d06",
+      "2c87a508daa7ee538f1f27eca3881e7026b90c65",
+      "6261ff9936ab7690d5fbc29554f819cf9d01e2d9",
+      "b4534c28b133b1b0c61cfdf515410ab7dc5cb973",
+      "d331c11d1bf2600737bc445c40de3d7cf842a7ac",
+      "cdad4f8a3b6995673cdbdf82b0cecb8740212fdc",
+      "bf9b913c30147ae7c1f52636b6d4f5b7c944787c",
+      "c40002998e7d217d8a0ef685f6e4920bc4730c14",
+      "db92e148e5da2332f725fbdedc4d22ebfd5f7826",
+      "05bda6d08f676c010c9ee3a5c38e52ad2db9bf65",
+      "78ce24d71c1456c10e2afba141b2acf96534ba63",
+      "1190e78a3fca09de05678c81842e16514633eb10",
+      "9fd8986a749c6d4e93eeb22d9ee16b0a5ab53568",
+      "df5601f0b27592c90f91ea5eaad92b978ce6f8f9",
+      "7c1055f1d723b313f4e683f966f0be04592071fa"
+    ],
+    "important_files_modified": [
+      "src/mongo/db/repl/initial_sync/initial_syncer.cpp",
+      "src/mongo/db/repl/initial_sync/initial_syncer.h"
+    ],
+    "auto_merged": {
+      "strategy": "ort",
+      "files": [
+        "MODULE.bazel.lock",
+        "bazel/config/BUILD.bazel",
+        "bazel/platforms/local_config_platform.bzl",
+        "buildscripts/resmokelib/testing/testcases/cpp_unittest.py",
+        "src/mongo/base/error_codes.yml",
+        "src/mongo/db/exec/document_value/value.cpp",
+        "src/mongo/db/pipeline/BUILD.bazel",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_util.cpp",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_util_test.cpp",
+        "src/mongo/transport/BUILD.bazel"
+      ]
+    }
+  },
+  "solutions": [
+    {
+      "status": "success",
+      "is_error": false,
+      "duration_ms": 13787,
+      "num_turns": 4,
+      "stop_reason": "end_turn",
+      "total_cost_usd": 0.11486799999999998,
+      "modelUsage": {
+        "claude-opus-4-8": {
+          "inputTokens": 8,
+          "outputTokens": 973,
+          "cacheReadInputTokens": 56781,
+          "cacheCreationInputTokens": 9938,
+          "webSearchRequests": 0,
+          "costUSD": 0.11486799999999998,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 64000,
+          "thinkingTokens": 112,
+          "cacheCreationEphemeral5mInputTokens": 9938,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-opus-4-8",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "stats": {
+        "models": {
+          "claude-opus-4-8": {
+            "tokens": {
+              "input": 8,
+              "output": 973,
+              "cache_read": 56781,
+              "cache_creation": 9938
+            },
+            "cost_usd": 0.11486799999999998
+          }
+        }
+      },
+      "text_result": "Resolved the conflict in `cpp_unittest.py`. Both sides independently added `import os`, and HEAD additionally added `import shutil`. I took the union \u2014 keeping both `import os` and `import shutil` with no duplication \u2014 and removed all conflict markers. The JSON response has been written to the specified path.",
+      "response": {
+        "summary": "Resolved the import conflict in cpp_unittest.py by taking the union of both sides' imports.",
+        "resolved": {
+          "buildscripts/resmokelib/testing/testcases/cpp_unittest.py": "HEAD added both 'import os' and 'import shutil', while theirs (upstream) added only 'import os'. Took the union: kept both 'import os' (shared by both sides) and 'import shutil' (Percona-side addition), followed by 'from typing import Optional'. All conflict markers removed."
+        },
+        "unresolved": {},
+        "modified": {},
+        "review_notes": "The conflict was purely about added import lines. Both sides independently added 'import os'; HEAD additionally had 'import shutil'. Union keeps both without duplication. No symbols removed or resurrected."
+      },
+      "session": {
+        "messages": [
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Read"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Edit"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Write"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [
+              "Resolved the conflict in `cpp_unittest.py`. Both sides independently added `import os`, and HEAD additionally added `import shutil`. I took the union \u2014 keeping both `import os` and `import shutil` with no duplication \u2014 and removed all conflict markers. The JSON response has been written to the specified path."
+            ],
+            "tools_used": []
+          }
+        ],
+        "metadata": {
+          "lastPrompt": "Read @/home/runner/work/percona-server-mongodb/percona-server-mongodb/.cache/mergai/prompt_20261218_050951_387712.md and write your JSON response to @/home/runner/work/percona-server-mongodb/percona-s\u2026"
+        }
+      },
+      "agent_info": {
+        "agent_type": "claude_cli",
+        "version": "2.1.352 (Claude Code)"
+      },
+      "type": "conflict_resolution"
+    }
+  ],
+  "merge_description": {
+    "status": "success",
+    "is_error": false,
+    "duration_ms": 37340,
+    "num_turns": 3,
+    "stop_reason": "end_turn",
+    "total_cost_usd": 0.2034805,
+    "modelUsage": {
+      "claude-opus-4-8": {
+        "inputTokens": 6,
+        "outputTokens": 2850,
+        "cacheReadInputTokens": 46876,
+        "cacheCreationInputTokens": 17402,
+        "webSearchRequests": 0,
+        "costUSD": 0.2034805,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 64000,
+        "thinkingTokens": 202,
+        "cacheCreationEphemeral5mInputTokens": 17402,
+        "cacheCreationEphemeral1hInputTokens": 0,
+        "canonicalModel": "claude-opus-4-8",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "stats": {
+      "models": {
+        "claude-opus-4-8": {
+          "tokens": {
+            "input": 6,
+            "output": 2850,
+            "cache_read": 46876,
+            "cache_creation": 17402
+          },
+          "cost_usd": 0.2034805
+        }
+      }
+    },
+    "text_result": "I read the actual `diff base \u2192 merge commit` diffs for each auto-merged file and wrote the JSON response to the specified path.\n\nKey findings from the diffs:\n- **value.cpp** \u2014 `Value::serializeForSorter` gained a `SorterDeserializeSettings&` parameter and now calls `checkForInterrupt()` while recursing through arrays (both serialize and deserialize paths).\n- **wiredtiger_util.cpp / _test.cpp** \u2014 the `fassert` on `WT_PANIC` became a dedicated `LOGV2_FATAL(\"WiredTiger panic\")`, with a new death test.\n- **error_codes.yml** \u2014 codes 535/536 lost their `InternalOnly` category.\n- **local_config_platform.bzl / bazel/config/BUILD.bazel / MODULE.bazel.lock** \u2014 Windows-cross RBE arm64 pool support and a regenerated lock digest.\n- **cpp_unittest.py** (the only real conflict, \"both modified\") \u2014 upstream added `import os` and `RESMOKE_CPP_UNIT_TEST_CWD` handling; resolution keeps the fork's `import shutil` alongside upstream's `import os`.\n- **pipeline/BUILD.bazel** and **transport/BUILD.bazel** \u2014 build-list additions only.\n\nThe response notes that the `serializeForSorter` signature change is worth reviewing for any fork-specific callers still using the old single-argument form.",
+    "response": {
+      "summary": "Merge of upstream mongodb-master changes. Notable functional changes: Value::serializeForSorter now takes a SorterDeserializeSettings argument and calls settings.checkForInterrupt() while recursing through array elements (and the array deserialization path now also checks for interrupts); the WiredTiger error handler replaces the fassert on WT_PANIC with a dedicated LOGV2_FATAL(\"WiredTiger panic\") message, with a new death test covering it; two resharding error codes (ReshardingPreconditionFailure 535, ReshardingPostconditionFailure 536) lose their InternalOnly category; plus Windows-cross RBE platform, Bazel build-list, and a resmoke cpp_unittest working-directory change.",
+      "auto_merged": {
+        "MODULE.bazel.lock": "Only the bzlTransitiveDigest hash for the mongo_windows_cross_toolchain extension changes (regenerated lock entry); no manual content.",
+        "bazel/config/BUILD.bazel": "Adds a load of WINDOWS_CROSS_LINUX_PYTHON_AVAILABLE from //bazel/toolchains/python:windows_cross_test_platform.bzl and uses it (instead of X86_64_LINUX_PYTHON_AVAILABLE) in the target_compatible_with of idl_wasi_python_runtime_analysis_test.",
+        "bazel/platforms/local_config_platform.bzl": "Reworks _write_windows_cross_execution_platform to support an arm64 execution pool: reads the new MONGO_WINDOWS_CROSS_EXEC_ARCH env var, derives platform_arch (arm64 or amd64) by validating the arch against the EngFlow pool (failing on an incompatible combination), and uses platform_arch when building the exec platform label. The env-var doc comment is updated accordingly in setup_local_config_platform.",
+        "buildscripts/resmokelib/testing/testcases/cpp_unittest.py": "Conflict resolved keeping both sides' imports. Upstream adds 'import os' and, in the C++ unit test command, honors a RESMOKE_CPP_UNIT_TEST_CWD env var: when set it runs the test with that cwd and converts the executable path to an absolute path when it is relative. The fork's 'import shutil' line is retained.",
+        "src/mongo/base/error_codes.yml": "Removes the 'categories: [InternalOnly]' attribute from error codes 535 ReshardingPreconditionFailure and 536 ReshardingPostconditionFailure.",
+        "src/mongo/db/exec/document_value/value.cpp": "Value::serializeForSorter gains a 'const SorterDeserializeSettings& settings' parameter. When serializing an array it now invokes settings.checkForInterrupt() (if set) before recursing into each element and passes settings down. The array branch of deserializeForSorter likewise calls settings.checkForInterrupt() per element.",
+        "src/mongo/db/pipeline/BUILD.bazel": "Adds the source '//src/mongo/db/exec/agg:change_stream_batched_enrichment_stage.cpp' to the change-stream mongo_cc_library sources list.",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_util.cpp": "In mdb_handle_error_with_startup_suppression, replaces 'fassert(50853, errorCode != WT_PANIC)' with an explicit check that, on WT_PANIC, emits LOGV2_FATAL(50853, \"WiredTiger panic\", ...) including the error code and message string view.",
+        "src/mongo/db/storage/wiredtiger/wiredtiger_util_test.cpp": "Adds DEATH_TEST_REGEX WiredTigerEventHandlerDeathTest/PanicLogsDedicatedFatalMessage which drives the WiredTiger event handler with WT_PANIC and asserts the new \"WiredTiger panic...read checksum error\" fatal message.",
+        "src/mongo/transport/BUILD.bazel": "Adds private_hdrs = [\"proxy_protocol_test_util.h\"] to a transport mongo_cc_unit_test target."
+      },
+      "review_notes": "The only textual conflict was in buildscripts/resmokelib/testing/testcases/cpp_unittest.py (both modified): upstream added 'import os' while the fork had added 'import shutil'; both imports should be present after resolution. All other listed files auto-merged cleanly. Note the serializeForSorter signature change in value.cpp requires all callers/overrides across the sorter code to pass a SorterDeserializeSettings; verify no fork-specific caller was left using the old single-argument form."
+    },
+    "session": {
+      "messages": [
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Write"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "I read the actual `diff base \u2192 merge commit` diffs for each auto-merged file and wrote the JSON response to the specified path.\n\nKey findings from the diffs:\n- **value.cpp** \u2014 `Value::serializeForSorter` gained a `SorterDeserializeSettings&` parameter and now calls `checkForInterrupt()` while recursing through arrays (both serialize and deserialize paths).\n- **wiredtiger_util.cpp / _test.cpp** \u2014 the `fassert` on `WT_PANIC` became a dedicated `LOGV2_FATAL(\"WiredTiger panic\")`, with a new death test.\n- **error_codes.yml** \u2014 codes 535/536 lost their `InternalOnly` category.\n- **local_config_platform.bzl / bazel/config/BUILD.bazel / MODULE.bazel.lock** \u2014 Windows-cross RBE arm64 pool support and a regenerated lock digest.\n- **cpp_unittest.py** (the only real conflict, \"both modified\") \u2014 upstream added `import os` and `RESMOKE_CPP_UNIT_TEST_CWD` handling; resolution keeps the fork's `import shutil` alongside upstream's `import os`.\n- **pipeline/BUILD.bazel** and **transport/BUILD.bazel** \u2014 build-list additions only.\n\nThe response notes that the `serializeForSorter` signature change is worth reviewing for any fork-specific callers still using the old single-argument form."
+          ],
+          "tools_used": []
+        }
+      ],
+      "metadata": {
+        "lastPrompt": "Read @/home/runner/work/percona-server-mongodb/percona-server-mongodb/.cache/mergai/prompt_20261218_050911_473289.md and write your JSON response to @/home/runner/work/percona-server-mongodb/percona-s\u2026"
+      }
+    },
+    "agent_info": {
+      "agent_type": "claude_cli",
+      "version": "2.1.352 (Claude Code)"
+    }
+  },
+  "merge_pick": {
+    "type": "ai",
+    "sha": "744543915e6de8c8abc50980a74391085e729cde",
+    "short_sha": "744543915e6",
+    "strategy": null,
+    "summary": "This vendored WiredTiger import is an ideal merge boundary: it touches a well-isolated set of third-party files, is self-contained, and is easy to validate post-merge. Cutting here yields a coherent batch of 43 commits (within the ~30-65 band, close to the ~50 target). It also keeps the SERVER-140206 revert pair together: df5601f0 (the original restore) and 05bda6d0 (the auto-revert) are both well within range and cancel out instead of importing a change upstream already undid. Finally, it stops short of the freshest, unsettled commits - notably the newest candidate 7405f658, a 58-file/2028-line huge_commit - leaving those for the next batch so any churn resolves upstream first.",
+    "run_url": "https://github.com/percona/percona-server-mongodb/actions/runs/50229660832"
+  },
+  "note_index": [
+    {
+      "sha": "7dbc24ca20af08ff836543d563219afd1b91320d",
+      "fields": [
+        "conflict_context",
+        "merge_context",
+        "solutions[0]",
+        "merge_description",
+        "merge_pick",
+        "squashed_commits"
+      ]
+    }
+  ],
+  "squashed_commits": [
+    {
+      "sha": "6c17b8b876dd7f72b2452f183d993356cb2ab877",
+      "message": "Merge commit '744543915e6' into master"
+    },
+    {
+      "sha": "e622bf4d9c7c8291f53061691ed467f0837c846e",
+      "message": "Resolve conflicts for merge commit '744543915e6' into master"
+    }
+  ]
+}
