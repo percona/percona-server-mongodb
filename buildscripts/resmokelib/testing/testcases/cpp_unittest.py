@@ -1,12 +1,7 @@
 """The unittest.TestCase for C++ unit tests."""
 
-<<<<<<< HEAD
 import os
 import shutil
-||||||| 7225d06a6fb
-=======
-import os
->>>>>>> 744543915e6de8c8abc50980a74391085e729cde
 from typing import Optional
 
 from buildscripts.resmokelib import core, logging, utils
