@@ -1,7 +1,12 @@
 """The unittest.TestCase for C++ unit tests."""
 
+<<<<<<< HEAD
 import os
 import shutil
+||||||| 7225d06a6fb
+=======
+import os
+>>>>>>> 744543915e6de8c8abc50980a74391085e729cde
 from typing import Optional
 
 from buildscripts.resmokelib import core, logging, utils
@@ -128,8 +133,15 @@ class CPPUnitTestCase(interface.ProcessTestCase):
         program_options = self.program_options.copy()
         self._merge_environment_variables(program_options)
 
+        executable = self.program_executable
+        if cwd := os.environ.get("RESMOKE_CPP_UNIT_TEST_CWD"):
+            program_options["cwd"] = cwd
+            # Paths in the suite's test list are relative to resmoke's working directory.
+            if os.path.dirname(executable):
+                executable = os.path.abspath(executable)
+
         return core.programs.make_process(
             self.logger,
-            [self.program_executable, "--enhancedReporter=false"],
+            [executable, "--enhancedReporter=false"],
             **program_options,
         )

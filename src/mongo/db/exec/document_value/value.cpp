@@ -1332,7 +1332,7 @@ Value Value::shred() const {
     return Value(*this);
 }
 
-void Value::serializeForSorter(BufBuilder& buf) const {
+void Value::serializeForSorter(BufBuilder& buf, const SorterDeserializeSettings& settings) const {
     buf.appendChar(stdx::to_underlying(getType()));
     switch (getType()) {
         // type-only types
@@ -1413,8 +1413,12 @@ void Value::serializeForSorter(BufBuilder& buf) const {
             const vector<Value>& array = getArray();
             const int numElems = array.size();
             buf.appendNum(numElems);
-            for (int i = 0; i < numElems; i++)
-                array[i].serializeForSorter(buf);
+            for (int i = 0; i < numElems; i++) {
+                if (settings.checkForInterrupt) {
+                    settings.checkForInterrupt();
+                }
+                array[i].serializeForSorter(buf, settings);
+            }
             break;
         }
     }
@@ -1495,8 +1499,12 @@ Value Value::deserializeForSorter(BufReader& buf, const SorterDeserializeSetting
             const int numElems = buf.read<LittleEndian<int>>();
             vector<Value> array;
             array.reserve(numElems);
-            for (int i = 0; i < numElems; i++)
+            for (int i = 0; i < numElems; i++) {
+                if (settings.checkForInterrupt) {
+                    settings.checkForInterrupt();
+                }
                 array.push_back(deserializeForSorter(buf, settings));
+            }
             return Value(std::move(array));
         }
     }
