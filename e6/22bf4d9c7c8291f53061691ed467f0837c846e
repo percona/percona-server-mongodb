@@ -1,0 +1,103 @@
+{
+  "merge_info": {
+    "target_branch": "master",
+    "target_branch_sha": "766751a91b628d142a100b8ebc60fa14816c72b9",
+    "merge_commit": "744543915e6de8c8abc50980a74391085e729cde"
+  },
+  "mergai_version": "0.1.dev1+g9f8ddcccc",
+  "solutions": [
+    {
+      "status": "success",
+      "is_error": false,
+      "duration_ms": 13787,
+      "num_turns": 4,
+      "stop_reason": "end_turn",
+      "total_cost_usd": 0.11486799999999998,
+      "modelUsage": {
+        "claude-opus-4-8": {
+          "inputTokens": 8,
+          "outputTokens": 973,
+          "cacheReadInputTokens": 56781,
+          "cacheCreationInputTokens": 9938,
+          "webSearchRequests": 0,
+          "costUSD": 0.11486799999999998,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 64000,
+          "thinkingTokens": 112,
+          "cacheCreationEphemeral5mInputTokens": 9938,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-opus-4-8",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "stats": {
+        "models": {
+          "claude-opus-4-8": {
+            "tokens": {
+              "input": 8,
+              "output": 973,
+              "cache_read": 56781,
+              "cache_creation": 9938
+            },
+            "cost_usd": 0.11486799999999998
+          }
+        }
+      },
+      "text_result": "Resolved the conflict in `cpp_unittest.py`. Both sides independently added `import os`, and HEAD additionally added `import shutil`. I took the union \u2014 keeping both `import os` and `import shutil` with no duplication \u2014 and removed all conflict markers. The JSON response has been written to the specified path.",
+      "response": {
+        "summary": "Resolved the import conflict in cpp_unittest.py by taking the union of both sides' imports.",
+        "resolved": {
+          "buildscripts/resmokelib/testing/testcases/cpp_unittest.py": "HEAD added both 'import os' and 'import shutil', while theirs (upstream) added only 'import os'. Took the union: kept both 'import os' (shared by both sides) and 'import shutil' (Percona-side addition), followed by 'from typing import Optional'. All conflict markers removed."
+        },
+        "unresolved": {},
+        "modified": {},
+        "review_notes": "The conflict was purely about added import lines. Both sides independently added 'import os'; HEAD additionally had 'import shutil'. Union keeps both without duplication. No symbols removed or resurrected."
+      },
+      "session": {
+        "messages": [
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Read"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Edit"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Write"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [
+              "Resolved the conflict in `cpp_unittest.py`. Both sides independently added `import os`, and HEAD additionally added `import shutil`. I took the union \u2014 keeping both `import os` and `import shutil` with no duplication \u2014 and removed all conflict markers. The JSON response has been written to the specified path."
+            ],
+            "tools_used": []
+          }
+        ],
+        "metadata": {
+          "lastPrompt": "Read @/home/runner/work/percona-server-mongodb/percona-server-mongodb/.cache/mergai/prompt_20261218_050951_387712.md and write your JSON response to @/home/runner/work/percona-server-mongodb/percona-s\u2026"
+        }
+      },
+      "agent_info": {
+        "agent_type": "claude_cli",
+        "version": "2.1.352 (Claude Code)"
+      },
+      "type": "conflict_resolution"
+    }
+  ]
+}
