@@ -18,8 +18,14 @@ _DISTRO_PATTERN_MAP = {
     "Amazon Linux 2023": "amazon_linux_2023",
     "Debian GNU/Linux 10": "debian10",
     "Debian GNU/Linux 12": "debian12",
+    "Debian GNU/Linux 13": "debian13",
     "Red Hat Enterprise Linux 8*": "rhel8",
     "Red Hat Enterprise Linux 9*": "rhel9",
+    "Red Hat Enterprise Linux 10*": "rhel10",
+    "Oracle Linux Server 8*": "rhel8",
+    "Oracle Linux Server 9*": "rhel9",
+    "Oracle Linux Server 10*": "rhel10",
+    "Fedora*": "rhel10",
     "SLES 15*": "suse15",
     "SLES 16*": "suse16",
 }
@@ -84,24 +90,33 @@ def get_host_distro_major_version(
     return "UNKNOWN"
 
 
-def calculate_local_rbe_container_url() -> str:
-    remote_execution_containers = {}
+def _load_containers(file_name: str, var_name: str) -> dict:
     container_file_path = os.path.join(
         pathlib.Path(__file__).parent.parent.resolve(),
         "bazel",
         "platforms",
-        "remote_execution_containers.bzl",
+        file_name,
     )
+    scope = {}
     with open(container_file_path, "r", encoding="utf-8") as f:
         code = compile(f.read(), container_file_path, "exec")
-        exec(code, {}, remote_execution_containers)
+        exec(code, {}, scope)
+    return scope[var_name]
+
+
+def calculate_local_rbe_container_url() -> str:
     host_distro = get_host_distro_major_version()
     if host_distro == "UNKNOWN":
         print("Could not determine host distro, cannot determine local RBE container URL")
         return "UNKNOWN"
-    if host_distro not in remote_execution_containers["REMOTE_EXECUTION_CONTAINERS"]:
-        print(f"Host distro '{host_distro}' does not have a corresponding RBE container")
-        return "UNKNOWN"
-    return remote_execution_containers["REMOTE_EXECUTION_CONTAINERS"][host_distro][
-        "container-url"
-    ].replace("docker://", "")
+    # PSMDB images first, same order as bazel/platforms/local_config_platform.bzl,
+    # so the sysroot comes from the image remote execution actually runs in
+    for file_name, var_name in (
+        ("psmdb_rbe_containers.bzl", "PSMDB_REMOTE_EXECUTION_CONTAINERS"),
+        ("remote_execution_containers.bzl", "REMOTE_EXECUTION_CONTAINERS"),
+    ):
+        containers = _load_containers(file_name, var_name)
+        if host_distro in containers:
+            return containers[host_distro]["container-url"].replace("docker://", "")
+    print(f"Host distro '{host_distro}' does not have a corresponding RBE container")
+    return "UNKNOWN"

@@ -37,6 +37,13 @@ TOOLCHAIN_MAP_V5 = {
         "sha": "84b0f8fa1499fb6bd6c4324246265a7de4d8cb967b10fe30b05b5793cc6c96f8",
         "url": "https://s3.amazonaws.com/boxes.10gen.com/build/toolchain/bazel_v5_gdb-debian12-2a5f4757b341f678def9fda281807dd2243d9bc2.tar.gz",
     },
+    # upstream has no debian13 arm64 gdb; ours comes with the ffec512d
+    # toolchain rebuild above (psmdb-arm64-toolchains), same as 8.3.
+    "debian13_aarch64": {
+        "platform_name": "debian13-arm64",
+        "sha": "08322d1950f1dc3dd3ad7889620fa1c9371eeee7d0d1d0893da44b659647c3aa",
+        "url": "https://psmdb-arm64-toolchains.s3.us-west-2.amazonaws.com/output/ffec512d3a7a1ee841e14d5be27b838f9474dbf0/bazel_v5_gdb-debian13-arm64-ffec512d3a7a1ee841e14d5be27b838f9474dbf0.tar.gz",
+    },
     "debian13_x86_64": {
         "platform_name": "debian13",
         "sha": "a0121ada0a703cd6fa50204f33f3be65b8f5272fe5a32547ca945a9407174631",
