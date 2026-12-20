@@ -85,21 +85,30 @@
 
 PSMDB_REMOTE_EXECUTION_CONTAINERS = {
     "amazon_linux_2023": {
-        "container-url": "docker://docker.io/perconalab/psmdb-rbe:amazonlinux-2023-master-a6d12841c289bb5ecfeff72cd00f0b9dbeba2479",
+        "container-url": "docker://docker.io/perconalab/psmdb-rbe:amazonlinux-2023-master-91c88a1a2a2399394bbd62c4cd186bb75f7cc9d0",
     },
     "debian12": {
-        "container-url": "docker://docker.io/perconalab/psmdb-rbe:debian-bookworm-master-a6d12841c289bb5ecfeff72cd00f0b9dbeba2479",
+        "container-url": "docker://docker.io/perconalab/psmdb-rbe:debian-bookworm-master-91c88a1a2a2399394bbd62c4cd186bb75f7cc9d0",
+    },
+    "debian13": {
+        "container-url": "docker://docker.io/perconalab/psmdb-rbe:debian-trixie-master-91c88a1a2a2399394bbd62c4cd186bb75f7cc9d0",
     },
     "rhel8": {
-        "container-url": "docker://docker.io/perconalab/psmdb-rbe:oraclelinux-8-master-a6d12841c289bb5ecfeff72cd00f0b9dbeba2479",
+        "container-url": "docker://docker.io/perconalab/psmdb-rbe:oraclelinux-8-master-91c88a1a2a2399394bbd62c4cd186bb75f7cc9d0",
     },
     "rhel9": {
-        "container-url": "docker://docker.io/perconalab/psmdb-rbe:oraclelinux-9-master-a6d12841c289bb5ecfeff72cd00f0b9dbeba2479",
+        "container-url": "docker://docker.io/perconalab/psmdb-rbe:oraclelinux-9-master-91c88a1a2a2399394bbd62c4cd186bb75f7cc9d0",
+    },
+    "rhel10": {
+        "container-url": "docker://docker.io/perconalab/psmdb-rbe:oraclelinux-10-master-91c88a1a2a2399394bbd62c4cd186bb75f7cc9d0",
     },
     "ubuntu22": {
-        "container-url": "docker://docker.io/perconalab/psmdb-rbe:ubuntu-jammy-master-a6d12841c289bb5ecfeff72cd00f0b9dbeba2479",
+        "container-url": "docker://docker.io/perconalab/psmdb-rbe:ubuntu-jammy-master-91c88a1a2a2399394bbd62c4cd186bb75f7cc9d0",
     },
     "ubuntu24": {
-        "container-url": "docker://docker.io/perconalab/psmdb-rbe:ubuntu-noble-master-a6d12841c289bb5ecfeff72cd00f0b9dbeba2479",
+        "container-url": "docker://docker.io/perconalab/psmdb-rbe:ubuntu-noble-master-91c88a1a2a2399394bbd62c4cd186bb75f7cc9d0",
+    },
+    "ubuntu26": {
+        "container-url": "docker://docker.io/perconalab/psmdb-rbe:ubuntu-resolute-master-91c88a1a2a2399394bbd62c4cd186bb75f7cc9d0",
     },
 }
