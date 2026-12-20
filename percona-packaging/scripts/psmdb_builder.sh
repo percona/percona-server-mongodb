@@ -275,7 +275,9 @@ get_sources(){
     # dpkg-source: error: aborting due to unexpected upstream changes, <...>
     # dpkg-buildpackage: error: dpkg-source -b . subprocess returned exit status 2
     # ```
-    bazel info || abort '`bazel info` failed'
+    # `info release`, not bare `info`: on bazel 9 the bare one resolves every
+    # key and fails on --platforms=@internal_platforms_do_not_use//host
+    bazel info release || abort '`bazel info` failed'
 
     KEEP_DOTFILES='\.bazelrc|\.bazelrc\.bazelisk|\.bazelrc\.psmdb|\.bazelrc\.fuzztest|\.bazelrc\.sync|\.bazelversion|\.bazeliskrc|\.bazelignore|\.npmrc|\.prettierrc|\.prettierignore|\.clang-format|\.clang-tidy\.in'
     DROP_DOTFILES=$(ls -A | grep -E '^\.' | grep -vE "^(${KEEP_DOTFILES})$" || true)
