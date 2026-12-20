@@ -137,6 +137,12 @@ generate_release_sbom() {
     # "last-dot-followed-by-something" removed
     local branch_version="${PSM_VER%.*}"
     local release_version="${PSM_VER}-${PSM_RELEASE}"
+    # release branches key the sbom by vX.Y, master by its branch name
+    local branch_ref="v${branch_version}"
+    if ! grep -q "\"pkg:github/mongodb/mongo@${branch_ref}\"" "$src" \
+        && grep -q '"pkg:github/mongodb/mongo@master"' "$src"; then
+        branch_ref=master
+    fi
 
     local uuid
     uuid="$(uuidgen --random)" || abort '`generate_release_sbom`: `uuidgen` failed'
@@ -148,9 +154,9 @@ generate_release_sbom() {
         --arg timestamp "$timestamp" \
         --arg version "$PSM_VER" \
         --arg release_version "$release_version" \
-        --arg mdb_purl_branch "pkg:github/mongodb/mongo@v$branch_version" \
+        --arg mdb_purl_branch "pkg:github/mongodb/mongo@$branch_ref" \
         --arg mdb_purl_release "pkg:github/mongodb/mongo@$PSM_VER" \
-        --arg psmdb_purl_branch "pkg:github/percona/percona-server-mongodb@v$branch_version" \
+        --arg psmdb_purl_branch "pkg:github/percona/percona-server-mongodb@$branch_ref" \
         --arg psmdb_purl_release "pkg:github/percona/percona-server-mongodb@$release_version" \
         --arg mdb_license_url "https://raw.githubusercontent.com/mongodb/mongo/refs/tags/r$PSM_VER/LICENSE-Community.txt" \
         --arg psmdb_license_url "https://raw.githubusercontent.com/percona/percona-server-mongodb/refs/tags/psmdb-$release_version/LICENSE-Community.txt" \
