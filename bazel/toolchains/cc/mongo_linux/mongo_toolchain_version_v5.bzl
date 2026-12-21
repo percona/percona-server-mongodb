@@ -42,6 +42,15 @@ TOOLCHAIN_MAP_V5 = {
         "sha": "783294fe1418f4ad5ea522a3956f842517dd99297a2e694f7cc2abbc13acfd3c",
         "url": "https://s3.amazonaws.com/boxes.10gen.com/build/toolchain/bazel_v5_toolchain-debian12-e921fc32d5c23d7cdb5cf406b05bf16eb5ab8dbd.tar.gz",
     },
+    # upstream has no debian13 arm64 build. ours is from rev ffec512d, not
+    # the x86 69f8a935: our 69f8a935 arm64 build has a stray v5/lib/clang
+    # that breaks clang (atomic_bool). ffec512d is the fixed rebuild, same
+    # one 8.3 uses (PSMDB-2370).
+    "debian13_aarch64": {
+        "platform_name": "debian13-arm64",
+        "sha": "048e1546e209075f57219119a4fb7e362abe623bc9eb745fec3f3215909f259e",
+        "url": "https://psmdb-arm64-toolchains.s3.us-west-2.amazonaws.com/output/ffec512d3a7a1ee841e14d5be27b838f9474dbf0/bazel_v5_toolchain-debian13-arm64-ffec512d3a7a1ee841e14d5be27b838f9474dbf0.tar.gz",
+    },
     "debian13_x86_64": {
         "platform_name": "debian13",
         "sha": "4c3d58179b6abb929ae2f0bfd8767fb823dcef82a9db17a12894832688af399b",

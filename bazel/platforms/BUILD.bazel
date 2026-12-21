@@ -100,6 +100,7 @@ constraint_setting(name = "distro")
         "amazon_linux_2023",
         "amazon_linux_2023_3",
         "debian12",
+        "debian13",
         "rhel8",
         "rhel9",
         "rhel10",

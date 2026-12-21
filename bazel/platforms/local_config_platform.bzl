@@ -99,7 +99,7 @@ def _setup_local_config_platform(ctx):
         constraints_str += ',\n        "@//bazel/platforms:use_native_toolchain"'
         exec_props = ""
         result = {"USE_NATIVE_TOOLCHAIN": "1"}
-    elif distro != None and distro in REMOTE_EXECUTION_CONTAINERS:
+    elif distro != None and (distro in REMOTE_EXECUTION_CONTAINERS or distro in PSMDB_REMOTE_EXECUTION_CONTAINERS):
         constraints_str += ',\n        "@//bazel/platforms:use_mongo_toolchain"'
         constraints_str += ',\n        "@//bazel/platforms:%s"' % (distro)
 
