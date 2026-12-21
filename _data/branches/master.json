@@ -5,15 +5,15 @@
   "upstream_ref": "mongodb/master",
   "is_up_to_date": false,
   "divergence": {
-    "commits_behind": 40,
+    "commits_behind": 65,
     "days_behind": 10,
-    "unmerged_oldest_age_days": 10.346262804363425,
-    "files_affected": 393,
-    "total_additions": 11964,
-    "total_deletions": 3287,
+    "unmerged_oldest_age_days": 10.809655727650464,
+    "files_affected": 578,
+    "total_additions": 19360,
+    "total_deletions": 6223,
     "date_range": {
       "first": "2026-12-10T21:51:24+00:00",
-      "last": "2026-12-14T02:30:41+00:00"
+      "last": "2026-12-14T16:23:14+00:00"
     }
   },
   "last_merged_commit": {
@@ -38,9 +38,259 @@
   },
   "gate": {
     "open": true,
-    "reason": "max_age (10.3d >= 2d)"
+    "reason": "force:important_files"
   },
   "unmerged_commits": [
+    {
+      "sha": "868dec776db65fd11823fe9e0d562063fc6fe31c",
+      "short_sha": "868dec776db",
+      "date": "2026-12-14T16:23:14+00:00",
+      "author": {
+        "name": "Jan",
+        "email": "jsteemann@users.noreply.github.com"
+      },
+      "summary": "SERVER-141198 Fix invariant failure on malformed direct preimage insert (#68726)"
+    },
+    {
+      "sha": "af98969cb996f4562a14a63a2f1754987a1db3d7",
+      "short_sha": "af98969cb99",
+      "date": "2026-12-14T16:22:51+00:00",
+      "author": {
+        "name": "Jan",
+        "email": "jsteemann@users.noreply.github.com"
+      },
+      "summary": "SERVER-141609: Add tests for read-only txns and retryable writes (#69194)"
+    },
+    {
+      "sha": "959002003649510f95c6f69fa4868ea111a73c37",
+      "short_sha": "95900200364",
+      "date": "2026-12-14T16:22:21+00:00",
+      "author": {
+        "name": "Steve Tarzia",
+        "email": "steve.tarzia@mongodb.com"
+      },
+      "summary": "SERVER-140202 Extract LatencyHistogramMetric from the query latency accumulator (#67769)"
+    },
+    {
+      "sha": "19ae90e219783410b4f37f6e8b3ff841c8ffffb1",
+      "short_sha": "19ae90e2197",
+      "date": "2026-12-14T16:22:10+00:00",
+      "author": {
+        "name": "Noah Stapp",
+        "email": "noah@noahstapp.com"
+      },
+      "summary": "SERVER-138909 Lint jstests to forbid one-shot repl commands (#69106)"
+    },
+    {
+      "sha": "8d602cf3c1d5bf13160251a929b334c1d13b5a28",
+      "short_sha": "8d602cf3c1d",
+      "date": "2026-12-14T16:19:19+00:00",
+      "author": {
+        "name": "Moustafa Maher",
+        "email": "m.maher@mongodb.com"
+      },
+      "summary": "SERVER-139911 Derive session records from the oplog and install them before lastApplied moves (#68923)"
+    },
+    {
+      "sha": "5f21b07ade8f7553c869bdf0cfc78f4015a0155a",
+      "short_sha": "5f21b07ade8",
+      "date": "2026-12-14T16:08:23+00:00",
+      "author": {
+        "name": "Billy Donahue",
+        "email": "BillyDonahue@users.noreply.github.com"
+      },
+      "summary": "SERVER-141566 convert idl compiler to inline python type annotations (#69162)"
+    },
+    {
+      "sha": "17eaea948941656e6f24958d51b149229bc0ac05",
+      "short_sha": "17eaea94894",
+      "date": "2026-12-14T15:58:28+00:00",
+      "author": {
+        "name": "Catalin Sumanaru",
+        "email": "catalin.sumanaru@mongodb.com"
+      },
+      "summary": "SERVER-141607 Handle multi-shard explains in timeseries_index_partial.js (#69197)"
+    },
+    {
+      "sha": "ad77526bbd4a1fb508c0fa29e573fc8f550cfb9e",
+      "short_sha": "ad77526bbd4",
+      "date": "2026-12-14T15:51:37+00:00",
+      "author": {
+        "name": "Abdul Qadeer",
+        "email": "abdul.qadeer@mongodb.com"
+      },
+      "summary": "SERVER-136577 Tag CS owned tasks as *release_critical/non-deterministic (#69057)"
+    },
+    {
+      "sha": "9ed7732f3c34be701900269e03de4bb22e5ddecd",
+      "short_sha": "9ed7732f3c3",
+      "date": "2026-12-14T15:36:16+00:00",
+      "author": {
+        "name": "James H",
+        "email": "james.harrison@mongodb.com"
+      },
+      "summary": "SERVER-130939: Reduce memory usage of $indexOfArray, and add graceful fallback (#69195)"
+    },
+    {
+      "sha": "b7d37ca179e2c05dde2e857eca1775ed7d43b09f",
+      "short_sha": "b7d37ca179e",
+      "date": "2026-12-14T15:25:37+00:00",
+      "author": {
+        "name": "Benjamin Pearce",
+        "email": "benjamin.pearce@mongodb.com"
+      },
+      "summary": "SERVER-141552 Add backoff to dropIdent in resetUnfinishedIndexForRecovery (#69129)"
+    },
+    {
+      "sha": "7e3c1f6388992ccfede53c8964362cda9c70eccf",
+      "short_sha": "7e3c1f63889",
+      "date": "2026-12-14T15:20:15+00:00",
+      "author": {
+        "name": "Benjamin Pearce",
+        "email": "benjamin.pearce@mongodb.com"
+      },
+      "summary": "SERVER-137456 Remove DBCheck hooks in evergreen (#67499)"
+    },
+    {
+      "sha": "f926af9dcb461f3e07d643c6ea9bfe400875ca2f",
+      "short_sha": "f926af9dcb4",
+      "date": "2026-12-14T14:41:50+00:00",
+      "author": {
+        "name": "Alya Carina Berciu",
+        "email": "alya.berciu@mongodb.com"
+      },
+      "summary": "SERVER-138695 Ensure $all literals in query stats serialize correctly (#68984)"
+    },
+    {
+      "sha": "ce09fc12ae3a639036e233aba179d4158b544c3e",
+      "short_sha": "ce09fc12ae3",
+      "date": "2026-12-14T13:49:57+00:00",
+      "author": {
+        "name": "lmestres",
+        "email": "90823901+lmestres@users.noreply.github.com"
+      },
+      "summary": "SERVER-140829 Enable the disagg equivalent of the sharded_causally_consistent_jscore_passthrough suite (#68830)"
+    },
+    {
+      "sha": "8d6ed22c22512ec396812faa139241b108d00fc7",
+      "short_sha": "8d6ed22c225",
+      "date": "2026-12-14T13:49:14+00:00",
+      "author": {
+        "name": "Yujin Kang Park",
+        "email": "36410031+ykangpark@users.noreply.github.com"
+      },
+      "summary": "SERVER-140346 Adapt prepare_recordid_initialization.js and snapshot_history_window.js to work on DSC (#68987)"
+    },
+    {
+      "sha": "827fb862ef6f73694f56b7bec35a81150527a4a0",
+      "short_sha": "827fb862ef6",
+      "date": "2026-12-14T12:31:36+00:00",
+      "author": {
+        "name": "Vesko Karaganev",
+        "email": "vesko.karaganev@mongodb.com"
+      },
+      "summary": "SERVER-139551 Report time taken in type inference for JOO (#67453)"
+    },
+    {
+      "sha": "286f91c2210497140a60109c3a9922d5162711c4",
+      "short_sha": "286f91c2210",
+      "date": "2026-12-14T12:15:14+00:00",
+      "author": {
+        "name": "Jan",
+        "email": "jsteemann@users.noreply.github.com"
+      },
+      "summary": "SERVER-134853 Remove multiversion exclusion for PBRT regression check (#69074)"
+    },
+    {
+      "sha": "b5c54ab4f1c7ae4b50617b4f0bcf5ea4b5ba0a3b",
+      "short_sha": "b5c54ab4f1c",
+      "date": "2026-12-14T12:08:44+00:00",
+      "author": {
+        "name": "Philip Stoev",
+        "email": "philip.stoev@mongodb.com"
+      },
+      "summary": "SERVER-139175 Apply release_critical tag to the critical evergreen tasks owned by QO (#68250)"
+    },
+    {
+      "sha": "7aa1f9e200211b657baeb6b234e0c24eb1f1997b",
+      "short_sha": "7aa1f9e2002",
+      "date": "2026-12-14T12:01:12+00:00",
+      "author": {
+        "name": "auto-revert-app[bot]",
+        "email": "166078896+auto-revert-app[bot]@users.noreply.github.com"
+      },
+      "summary": "Revert \"SERVER-130939: Reduce memory usage of $indexOfArray, and add graceful fallback (#60798)\" (#69196)"
+    },
+    {
+      "sha": "0d8bf62d788c6260d19e916760869369caba7974",
+      "short_sha": "0d8bf62d788",
+      "date": "2026-12-14T11:31:28+00:00",
+      "author": {
+        "name": "Lyublena Antova",
+        "email": "lyublena.antova@mongodb.com"
+      },
+      "summary": "SERVER-140548: Add distinct error code for evicting a txn in required EOT mode (#68840)"
+    },
+    {
+      "sha": "0d3fe7be8fe036ae85c58cc567d81f9b25bff64f",
+      "short_sha": "0d3fe7be8fe",
+      "date": "2026-12-14T10:24:49+00:00",
+      "author": {
+        "name": "Yujin Kang Park",
+        "email": "36410031+ykangpark@users.noreply.github.com"
+      },
+      "summary": "SERVER-140981 Handle unowned collections in ddl_stress_test_fuzz checkInvariants (#68512)"
+    },
+    {
+      "sha": "e58ccb173cf83df8b4336ff76fdf057b60397f43",
+      "short_sha": "e58ccb173cf",
+      "date": "2026-12-14T10:15:04+00:00",
+      "author": {
+        "name": "lmestres",
+        "email": "90823901+lmestres@users.noreply.github.com"
+      },
+      "summary": "SERVER-140738 Add test case with multi worker range deleter (#68983)"
+    },
+    {
+      "sha": "71db19b5ecfb418a46502781597dc8d2822942a0",
+      "short_sha": "71db19b5ecf",
+      "date": "2026-12-14T09:54:15+00:00",
+      "author": {
+        "name": "James H",
+        "email": "james.harrison@mongodb.com"
+      },
+      "summary": "SERVER-130939: Reduce memory usage of $indexOfArray, and add graceful fallback (#60798)"
+    },
+    {
+      "sha": "225f0206a882387e8f9c8db7d19674aec3c7ce9a",
+      "short_sha": "225f0206a88",
+      "date": "2026-12-14T09:49:10+00:00",
+      "author": {
+        "name": "Aitor Esteve Alvarado",
+        "email": "aitor.esteve@mongodb.com"
+      },
+      "summary": "SERVER-140382 Read the persisted `historyFloor` (#67980)"
+    },
+    {
+      "sha": "11d52c1f97f24eb364e42a83ab504a3b9bddabf3",
+      "short_sha": "11d52c1f97f",
+      "date": "2026-12-14T09:28:55+00:00",
+      "author": {
+        "name": "wolfee",
+        "email": "adam.farkas@mongodb.com"
+      },
+      "summary": "SERVER-141455 Make the $lookup workload tolerate movePrimary conflicts during config shard transitions (#68989)"
+    },
+    {
+      "sha": "11af143c0d39a4ef9b5b10a3b0472c84cabd7847",
+      "short_sha": "11af143c0d3",
+      "date": "2026-12-14T09:27:42+00:00",
+      "author": {
+        "name": "mongo-pr-bot[bot]",
+        "email": "230616009+mongo-pr-bot[bot]@users.noreply.github.com"
+      },
+      "summary": "SERVER-110427 Update profiling data (#69161)"
+    },
     {
       "sha": "0b055784f8900720b079b34722df057bc56af2f5",
       "short_sha": "0b055784f89",
@@ -554,10 +804,47 @@
           "mongodb"
         ]
       }
+    },
+    {
+      "commit": {
+        "sha": "b7d37ca179e2c05dde2e857eca1775ed7d43b09f",
+        "short_sha": "b7d37ca179e",
+        "date": "2026-12-14T15:25:37+00:00",
+        "author": {
+          "name": "Benjamin Pearce",
+          "email": "benjamin.pearce@mongodb.com"
+        },
+        "summary": "SERVER-141552 Add backoff to dropIdent in resetUnfinishedIndexForRecovery (#69129)"
+      },
+      "strategy_name": "important_files",
+      "result": {
+        "matched_files": [
+          "src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine.cpp"
+        ]
+      }
+    },
+    {
+      "commit": {
+        "sha": "5f21b07ade8f7553c869bdf0cfc78f4015a0155a",
+        "short_sha": "5f21b07ade8",
+        "date": "2026-12-14T16:08:23+00:00",
+        "author": {
+          "name": "Billy Donahue",
+          "email": "BillyDonahue@users.noreply.github.com"
+        },
+        "summary": "SERVER-141566 convert idl compiler to inline python type annotations (#69162)"
+      },
+      "strategy_name": "conflict",
+      "result": {
+        "conflicting_files": [
+          "buildscripts/idl/idl/errors.py",
+          "buildscripts/idl/idl/parser.py"
+        ]
+      }
     }
   ],
   "repo_url": "https://github.com/percona/percona-server-mongodb",
-  "generated_at": "2026-12-21 06:09:34",
+  "generated_at": "2026-12-21 17:16:40",
   "branch_name": "master",
   "display_name": "master"
 }
