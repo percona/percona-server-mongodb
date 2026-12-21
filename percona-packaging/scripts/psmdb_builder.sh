@@ -7,10 +7,10 @@ abort() {
 }
 
 shell_quote_string() {
-  echo "$1" | sed -e 's,\([^a-zA-Z0-9/_.=-]\),\\\1,g'
+    echo "$1" | sed -e 's,\([^a-zA-Z0-9/_.=-]\),\\\1,g'
 }
 
-usage () {
+usage() {
     cat <<EOF
 Usage: $0 [OPTIONS]
     The following options may be given :
@@ -31,45 +31,43 @@ Usage: $0 [OPTIONS]
         --help) usage ;;
 Example $0 --builddir=/tmp/PSMDB --get_sources=1 --build_src_rpm=1 --build_rpm=1
 EOF
-        exit 1
+    exit 1
 }
 
-append_arg_to_args () {
-  args="$args "$(shell_quote_string "$1")
+append_arg_to_args() {
+    args="$args "$(shell_quote_string "$1")
 }
 
 parse_arguments() {
     pick_args=
-    if test "$1" = PICK-ARGS-FROM-ARGV
-    then
+    if test "$1" = PICK-ARGS-FROM-ARGV; then
         pick_args=1
         shift
     fi
 
-    for arg do
+    for arg; do
         val=$(echo "$arg" | sed -e 's;^--[^=]*=;;')
         case "$arg" in
-            --builddir=*) WORKDIR="$val" ;;
-            --build_src_rpm=*) SRPM="$val" ;;
-            --build_src_deb=*) SDEB="$val" ;;
-            --build_rpm=*) RPM="$val" ;;
-            --build_deb=*) DEB="$val" ;;
-            --get_sources=*) SOURCE="$val" ;;
-            --build_tarball=*) TARBALL="$val" ;;
-            --branch=*) BRANCH="${val:-$BRANCH}" ;;
-            --repo=*) REPO="$val" ;;
-            --install_deps=*) INSTALL="$val" ;;
-            --psm_ver=*) PSM_VER="$val" ;;
-            --psm_release=*) PSM_RELEASE="$val" ;;
-            --debug=*) DEBUG="$val" ;;
-            --special_targets=*) SPECIAL_TAR="$val" ;;
-            --help) usage ;;
-            *)
-              if test -n "$pick_args"
-              then
-                  append_arg_to_args "$arg"
-              fi
-              ;;
+        --builddir=*) WORKDIR="$val" ;;
+        --build_src_rpm=*) SRPM="$val" ;;
+        --build_src_deb=*) SDEB="$val" ;;
+        --build_rpm=*) RPM="$val" ;;
+        --build_deb=*) DEB="$val" ;;
+        --get_sources=*) SOURCE="$val" ;;
+        --build_tarball=*) TARBALL="$val" ;;
+        --branch=*) BRANCH="${val:-$BRANCH}" ;;
+        --repo=*) REPO="$val" ;;
+        --install_deps=*) INSTALL="$val" ;;
+        --psm_ver=*) PSM_VER="$val" ;;
+        --psm_release=*) PSM_RELEASE="$val" ;;
+        --debug=*) DEBUG="$val" ;;
+        --special_targets=*) SPECIAL_TAR="$val" ;;
+        --help) usage ;;
+        *)
+            if test -n "$pick_args"; then
+                append_arg_to_args "$arg"
+            fi
+            ;;
         esac
     done
 }
@@ -97,9 +95,9 @@ path_affix() {
     [ "$dir" = "/" ] || dir="${dir%/}"
 
     case "$at_the_end" in
-        "at_the_end") at_the_end="true" ;;
-        "") at_the_end="false" ;;
-        *) abort "\`path_affix\`: invalid second argument value \`$at_the_end\`" ;;
+    "at_the_end") at_the_end="true" ;;
+    "") at_the_end="false" ;;
+    *) abort "\`path_affix\`: invalid second argument value \`$at_the_end\`" ;;
     esac
 
     # Introduce a local variable with the default empty value rather than using
@@ -108,19 +106,18 @@ path_affix() {
     local path="${PATH:-}"
     # Place colons on either side of $PATH to simplify matching
     case ":${path}:" in
-        *:"$dir":*)
-            ;;
-        *)
-            if $at_the_end; then
-                export PATH="${path:+$path:}$dir"
-            else
-                export PATH="$dir${path:+:$path}"
-            fi
-            ;;
+    *:"$dir":*) ;;
+    *)
+        if $at_the_end; then
+            export PATH="${path:+$path:}$dir"
+        else
+            export PATH="$dir${path:+:$path}"
+        fi
+        ;;
     esac
 }
 
-check_workdir(){
+check_workdir() {
     [ -n "$WORKDIR" ] || abort "WORKDIR is empty"
     [ "x$WORKDIR" = "x$CURDIR" ] && abort "Current directory cannot be used for building!"
     [ -d "$WORKDIR" ] || abort "\`$WORKDIR\` is not a directory."
@@ -139,8 +136,8 @@ generate_release_sbom() {
     local release_version="${PSM_VER}-${PSM_RELEASE}"
     # release branches key the sbom by vX.Y, master by its branch name
     local branch_ref="v${branch_version}"
-    if ! grep -q "\"pkg:github/mongodb/mongo@${branch_ref}\"" "$src" \
-        && grep -q '"pkg:github/mongodb/mongo@master"' "$src"; then
+    if ! grep -q "\"pkg:github/mongodb/mongo@${branch_ref}\"" "$src" &&
+        grep -q '"pkg:github/mongodb/mongo@master"' "$src"; then
         branch_ref=master
     fi
 
@@ -210,45 +207,44 @@ generate_release_sbom() {
           end
         | (.dependencies[].dependsOn[]? | select(. == $mdb_purl_branch)) |= $mdb_purl_release
         | (.dependencies[].dependsOn[]? | select(. == $psmdb_purl_branch)) |= $psmdb_purl_release' \
-        "$src" > "$dst" || abort '`generate_release_sbom`: `jq` failed'
+        "$src" >"$dst" || abort '`generate_release_sbom`: `jq` failed'
 }
 
-get_sources(){
+get_sources() {
     cd "${WORKDIR}"
-    if [ "${SOURCE}" = 0 ]
-    then
+    if [ "${SOURCE}" = 0 ]; then
         echo "Sources will not be downloaded"
         return 0
     fi
     PRODUCT=percona-server-mongodb
     JEMALLOC_TAG=psmdb-3.2.11-3.1
 
-    echo "PRODUCT=${PRODUCT}" > percona-server-mongodb-90.properties
-    echo "PSM_BRANCH=${PSM_BRANCH}" >> percona-server-mongodb-90.properties
-    echo "JEMALLOC_TAG=${JEMALLOC_TAG}" >> percona-server-mongodb-90.properties
-    echo "BUILD_NUMBER=${BUILD_NUMBER}" >> percona-server-mongodb-90.properties
-    echo "BUILD_ID=${BUILD_ID}" >> percona-server-mongodb-90.properties
-    git clone --depth 1 --branch "$BRANCH" --recurse-submodules --shallow-submodules "$REPO" \
-        || abort "failed to clone the \`$REPO\` repository, try again"
+    echo "PRODUCT=${PRODUCT}" >percona-server-mongodb-90.properties
+    echo "PSM_BRANCH=${PSM_BRANCH}" >>percona-server-mongodb-90.properties
+    echo "JEMALLOC_TAG=${JEMALLOC_TAG}" >>percona-server-mongodb-90.properties
+    echo "BUILD_NUMBER=${BUILD_NUMBER}" >>percona-server-mongodb-90.properties
+    echo "BUILD_ID=${BUILD_ID}" >>percona-server-mongodb-90.properties
+    git clone --depth 1 --branch "$BRANCH" --recurse-submodules --shallow-submodules "$REPO" ||
+        abort "failed to clone the \`$REPO\` repository, try again"
     cd percona-server-mongodb
 
     REVISION=$(git rev-parse --short HEAD)
     # create a proper version.json
     REVISION_LONG=$(git rev-parse HEAD)
 
-    echo "{" > version.json
-    echo "    \"version\": \"${PSM_VER}-${PSM_RELEASE}\"," >> version.json
-    echo "    \"githash\": \"${REVISION_LONG}\"" >> version.json
-    echo "}" >> version.json
+    echo "{" >version.json
+    echo "    \"version\": \"${PSM_VER}-${PSM_RELEASE}\"," >>version.json
+    echo "    \"githash\": \"${REVISION_LONG}\"" >>version.json
+    echo "}" >>version.json
     #
 
     PRODUCT_FULL=${PRODUCT}-${PSM_VER}-${PSM_RELEASE}
-    echo "PRODUCT_FULL=${PRODUCT_FULL}" >> ${WORKDIR}/percona-server-mongodb-90.properties
-    echo "VERSION=${PSM_VER}" >> ${WORKDIR}/percona-server-mongodb-90.properties
-    echo "RELEASE=${PSM_RELEASE}" >> ${WORKDIR}/percona-server-mongodb-90.properties
+    echo "PRODUCT_FULL=${PRODUCT_FULL}" >>${WORKDIR}/percona-server-mongodb-90.properties
+    echo "VERSION=${PSM_VER}" >>${WORKDIR}/percona-server-mongodb-90.properties
+    echo "RELEASE=${PSM_RELEASE}" >>${WORKDIR}/percona-server-mongodb-90.properties
 
-    echo "REVISION=${REVISION}" >> ${WORKDIR}/percona-server-mongodb-90.properties
-    echo "REVISION_LONG=${REVISION_LONG}" >> ${WORKDIR}/percona-server-mongodb-90.properties
+    echo "REVISION=${REVISION}" >>${WORKDIR}/percona-server-mongodb-90.properties
+    echo "REVISION_LONG=${REVISION_LONG}" >>${WORKDIR}/percona-server-mongodb-90.properties
     rm -fr debian rpm
     cp -a percona-packaging/manpages .
     cp -a percona-packaging/docs/* .
@@ -299,7 +295,7 @@ get_sources(){
 
     cd ..
     tar --owner=0 --group=0 -czf ${PRODUCT}-${PSM_VER}-${PSM_RELEASE}.tar.gz ${PRODUCT}-${PSM_VER}-${PSM_RELEASE}
-    echo "UPLOAD=UPLOAD/experimental/BUILDS/${PRODUCT}-master/${PRODUCT}-${PSM_VER}-${PSM_RELEASE}/${PSM_BRANCH}/${REVISION}/${BUILD_ID}" >> percona-server-mongodb-90.properties
+    echo "UPLOAD=UPLOAD/experimental/BUILDS/${PRODUCT}-master/${PRODUCT}-${PSM_VER}-${PSM_RELEASE}/${PSM_BRANCH}/${REVISION}/${BUILD_ID}" >>percona-server-mongodb-90.properties
     mkdir -p $WORKDIR/source_tarball
     mkdir -p $CURDIR/source_tarball
     cp ${PRODUCT}-${PSM_VER}-${PSM_RELEASE}.tar.gz $WORKDIR/source_tarball
@@ -309,7 +305,7 @@ get_sources(){
     return
 }
 
-get_system(){
+get_system() {
     if [ -f /etc/redhat-release ]; then
         GLIBC_VER_TMP="$(rpm glibc -qa --qf %{VERSION})"
         RHEL=$(rpm --eval %rhel)
@@ -333,171 +329,170 @@ get_system(){
     local major="$(echo ${GLIBC_VER_TMP} | cut -d '.' -f 1)"
     local minor="$(echo ${GLIBC_VER_TMP} | cut -d '.' -f 2)"
     if [ "$major" -gt 2 ] || [ "$major" -eq 2 -a "$minor" -ge 34 ]; then
-      echo "${GLIBC_TUNABLES}"
-      export GLIBC_TUNABLES="glibc.pthread.rseq=0"
-      echo "glibc version is ${GLIBC_VER_TMP} >= 2.34, setting env variable GLIBC_TUNABLES=glibc.pthread.rseq=0"
+        echo "${GLIBC_TUNABLES}"
+        export GLIBC_TUNABLES="glibc.pthread.rseq=0"
+        echo "glibc version is ${GLIBC_VER_TMP} >= 2.34, setting env variable GLIBC_TUNABLES=glibc.pthread.rseq=0"
     fi
 
     return
 }
 
 install_deps() {
-    if [ $INSTALL = 0 ]
-    then
+    if [ $INSTALL = 0 ]; then
         echo "Dependencies will not be installed"
-        return;
+        return
     fi
     [ $(id -u) -eq 0 ] || abort "user \`$(id -un)\` can't install dependencies; rerun \`$PROG\` as \`root\`"
     CURPLACE=$(pwd)
     if [ "x$OS" = "xrpm" ]; then
-      if [ x"$RHEL" = x9 ]; then
-        # Exclude openssl package upgrade for RHEL 9 to prevent rockylinux9 compatibility issues
-        OPENSSL_EXCLUDE="--exclude=openssl --exclude=openssl-libs --exclude=openssl-fips-provider --exclude=openssl-fips-provider-so --nobest"
-        yum clean all
-        yum -y update --exclude=openssl* --security
-      else
-        OPENSSL_EXCLUDE=""
-        yum -y update
-      fi
-      # Note. The `util-linux` package provides the `uuidgen` utility,
-      # which is used in `generate_release_sbom` alongside `jq`.
-      yum -y install wget sudo perl jq util-linux
-      if [ x"$ARCH" = "xx86_64" ]; then
-        yum install -y https://repo.percona.com/yum/percona-release-latest.noarch.rpm
-        percona-release enable tools testing
-        yum clean all
-        yum install -y patchelf
-      fi
-      if [ x"$RHEL" = x8 ]; then
-        yum-config-manager --enable ol8_codeready_builder
-        yum -y install epel-release
-        yum -y install bzip2-devel libpcap-devel snappy-devel rpm-build rpmlint
-        yum -y install cmake cyrus-sasl-devel make openssl-devel zlib-devel libcurl-devel git
-        yum -y install  which
-        yum -y install redhat-rpm-config e2fsprogs-devel expat-devel lz4-devel
-        yum -y install openldap-devel krb5-devel xz-devel
-        yum -y install gcc-toolset-9 gcc-c++
-        yum -y install gcc-toolset-11-dwz gcc-toolset-11-elfutils
-        # PSMDB-2072: RBE Bazel build deps, mirroring upstream mongo
-        # bazel/remote_execution_container/repin_dockerfiles.sh:
-        yum -y install cyrus-sasl-gssapi glibc-devel procps-ng systemtap-sdt-devel ncurses-compat-libs
-        # PSMDB-2090 (master only): SERVER-122806 (f81d6cee62e) test-deps
-        # — added to repin_dockerfiles.sh COMMON_PACKAGES["rhel"] on
-        # upstream master only:
-        yum -y install zip
+        if [ x"$RHEL" = x9 ]; then
+            # Exclude openssl package upgrade for RHEL 9 to prevent rockylinux9 compatibility issues
+            OPENSSL_EXCLUDE="--exclude=openssl --exclude=openssl-libs --exclude=openssl-fips-provider --exclude=openssl-fips-provider-so --nobest"
+            yum clean all
+            yum -y update --exclude=openssl* --security
+        else
+            OPENSSL_EXCLUDE=""
+            yum -y update
+        fi
+        # Note. The `util-linux` package provides the `uuidgen` utility,
+        # which is used in `generate_release_sbom` alongside `jq`.
+        yum -y install wget sudo perl jq util-linux
+        if [ x"$ARCH" = "xx86_64" ]; then
+            yum install -y https://repo.percona.com/yum/percona-release-latest.noarch.rpm
+            percona-release enable tools testing
+            yum clean all
+            yum install -y patchelf
+        fi
+        if [ x"$RHEL" = x8 ]; then
+            yum-config-manager --enable ol8_codeready_builder
+            yum -y install epel-release
+            yum -y install bzip2-devel libpcap-devel snappy-devel rpm-build rpmlint
+            yum -y install cmake cyrus-sasl-devel make openssl-devel zlib-devel libcurl-devel git
+            yum -y install which
+            yum -y install redhat-rpm-config e2fsprogs-devel expat-devel lz4-devel
+            yum -y install openldap-devel krb5-devel xz-devel
+            yum -y install gcc-toolset-9 gcc-c++
+            yum -y install gcc-toolset-11-dwz gcc-toolset-11-elfutils
+            # PSMDB-2072: RBE Bazel build deps, mirroring upstream mongo
+            # bazel/remote_execution_container/repin_dockerfiles.sh:
+            yum -y install cyrus-sasl-gssapi glibc-devel procps-ng systemtap-sdt-devel ncurses-compat-libs
+            # PSMDB-2090 (master only): SERVER-122806 (f81d6cee62e) test-deps
+            # — added to repin_dockerfiles.sh COMMON_PACKAGES["rhel"] on
+            # upstream master only:
+            yum -y install zip
 
-        yum -y install python3.11 python3.11-devel python3.11-pip
-        alternatives --install /usr/bin/python3 python3 /usr/bin/python3.11 11
-        alternatives --set python3 /usr/bin/python3.11
-      elif [ x"$RHEL" = x9  -o x"$RHEL" = x2023 ]; then
-        dnf config-manager --enable ol9_codeready_builder
+            yum -y install python3.11 python3.11-devel python3.11-pip
+            alternatives --install /usr/bin/python3 python3 /usr/bin/python3.11 11
+            alternatives --set python3 /usr/bin/python3.11
+        elif [ x"$RHEL" = x9 -o x"$RHEL" = x2023 ]; then
+            dnf config-manager --enable ol9_codeready_builder
 
-        yum -y install $OPENSSL_EXCLUDE oracle-epel-release-el9
-        yum -y install $OPENSSL_EXCLUDE bzip2-devel libpcap-devel snappy-devel gcc gcc-c++ rpm-build rpmlint
-        yum -y install $OPENSSL_EXCLUDE cmake cyrus-sasl-devel make openssl-devel zlib-devel libcurl-devel git
-        yum -y install $OPENSSL_EXCLUDE python3 python3-pip python3-devel
+            yum -y install $OPENSSL_EXCLUDE oracle-epel-release-el9
+            yum -y install $OPENSSL_EXCLUDE bzip2-devel libpcap-devel snappy-devel gcc gcc-c++ rpm-build rpmlint
+            yum -y install $OPENSSL_EXCLUDE cmake cyrus-sasl-devel make openssl-devel zlib-devel libcurl-devel git
+            yum -y install $OPENSSL_EXCLUDE python3 python3-pip python3-devel
 
-        yum -y install $OPENSSL_EXCLUDE redhat-rpm-config which e2fsprogs-devel expat-devel lz4-devel
-        yum -y install $OPENSSL_EXCLUDE openldap-devel krb5-devel xz-devel
-        yum -y install $OPENSSL_EXCLUDE perl
-        # PSMDB-2072: RBE Bazel build deps, mirroring upstream mongo
-        # bazel/remote_execution_container/repin_dockerfiles.sh:
-        yum -y install $OPENSSL_EXCLUDE cyrus-sasl-gssapi glibc-devel procps-ng systemtap-sdt-devel ncurses-libs
-        # PSMDB-2090 (master only): SERVER-122806 (f81d6cee62e) test-deps
-        # — added to repin_dockerfiles.sh COMMON_PACKAGES["rhel"] on
-        # upstream master only:
-        yum -y install $OPENSSL_EXCLUDE zip
+            yum -y install $OPENSSL_EXCLUDE redhat-rpm-config which e2fsprogs-devel expat-devel lz4-devel
+            yum -y install $OPENSSL_EXCLUDE openldap-devel krb5-devel xz-devel
+            yum -y install $OPENSSL_EXCLUDE perl
+            # PSMDB-2072: RBE Bazel build deps, mirroring upstream mongo
+            # bazel/remote_execution_container/repin_dockerfiles.sh:
+            yum -y install $OPENSSL_EXCLUDE cyrus-sasl-gssapi glibc-devel procps-ng systemtap-sdt-devel ncurses-libs
+            # PSMDB-2090 (master only): SERVER-122806 (f81d6cee62e) test-deps
+            # — added to repin_dockerfiles.sh COMMON_PACKAGES["rhel"] on
+            # upstream master only:
+            yum -y install $OPENSSL_EXCLUDE zip
+            if [ x"$RHEL" = x2023 ]; then
+                # PSMDB-2072: libzstd is in ADDITIONAL_PACKAGES["amazonlinux:2023"]
+                # in upstream mongo repin_dockerfiles.sh (SERVER-93258
+                # d4c639cf4a7).
+                yum -y install $OPENSSL_EXCLUDE libzstd
+                # PSMDB-2090 (master only): SERVER-122806 (f81d6cee62e) test-deps
+                # — added to ADDITIONAL_PACKAGES["amazonlinux:2023"] on
+                # upstream master only. Note: rpm package name is `iproute`
+                # (not `iproute2` as on Debian);
+                yum -y install $OPENSSL_EXCLUDE hostname iproute openssl
+            fi
+        elif [ x"$RHEL" = x10 ]; then
+            dnf config-manager --enable ol10_codeready_builder
+
+            yum -y install $OPENSSL_EXCLUDE oracle-epel-release-el10
+            yum -y install $OPENSSL_EXCLUDE bzip2-devel libpcap-devel snappy-devel gcc gcc-c++ rpm-build rpmlint
+            yum -y install $OPENSSL_EXCLUDE cmake cyrus-sasl-devel make openssl-devel zlib-devel libcurl-devel git
+            yum -y install $OPENSSL_EXCLUDE python3 python3-pip python3-devel
+
+            yum -y install $OPENSSL_EXCLUDE redhat-rpm-config which e2fsprogs-devel expat-devel lz4-devel
+            yum -y install $OPENSSL_EXCLUDE openldap-devel krb5-devel xz-devel
+            yum -y install $OPENSSL_EXCLUDE perl
+            # PSMDB-2072: RBE Bazel build deps, mirroring upstream mongo
+            # bazel/remote_execution_container/repin_dockerfiles.sh:
+            yum -y install $OPENSSL_EXCLUDE cyrus-sasl-gssapi glibc-devel procps-ng systemtap-sdt-devel ncurses-libs
+            # same SERVER-122806 test-deps as rhel8/9 (COMMON_PACKAGES["rhel"])
+            yum -y install $OPENSSL_EXCLUDE zip
+        fi
+        if [ x"$RHEL" = x8 ]; then
+            if [ -f /opt/rh/gcc-toolset-9/enable ]; then
+                source /opt/rh/gcc-toolset-9/enable
+                source /opt/rh/gcc-toolset-11/enable
+            fi
+        fi
         if [ x"$RHEL" = x2023 ]; then
-          # PSMDB-2072: libzstd is in ADDITIONAL_PACKAGES["amazonlinux:2023"]
-          # in upstream mongo repin_dockerfiles.sh (SERVER-93258
-          # d4c639cf4a7).
-          yum -y install $OPENSSL_EXCLUDE libzstd
-          # PSMDB-2090 (master only): SERVER-122806 (f81d6cee62e) test-deps
-          # — added to ADDITIONAL_PACKAGES["amazonlinux:2023"] on
-          # upstream master only. Note: rpm package name is `iproute`
-          # (not `iproute2` as on Debian);
-          yum -y install $OPENSSL_EXCLUDE hostname iproute openssl
+            yum install -y lld
+            yum install -y python3.11*
+            alternatives --install /usr/bin/python3 python3 /usr/bin/python3.11 11
+            alternatives --install /usr/bin/python3 python3 /usr/bin/python3.9 10
+            alternatives --auto python3
         fi
-      elif [ x"$RHEL" = x10 ]; then
-        dnf config-manager --enable ol10_codeready_builder
-
-        yum -y install $OPENSSL_EXCLUDE oracle-epel-release-el10
-        yum -y install $OPENSSL_EXCLUDE bzip2-devel libpcap-devel snappy-devel gcc gcc-c++ rpm-build rpmlint
-        yum -y install $OPENSSL_EXCLUDE cmake cyrus-sasl-devel make openssl-devel zlib-devel libcurl-devel git
-        yum -y install $OPENSSL_EXCLUDE python3 python3-pip python3-devel
-
-        yum -y install $OPENSSL_EXCLUDE redhat-rpm-config which e2fsprogs-devel expat-devel lz4-devel
-        yum -y install $OPENSSL_EXCLUDE openldap-devel krb5-devel xz-devel
-        yum -y install $OPENSSL_EXCLUDE perl
-        # PSMDB-2072: RBE Bazel build deps, mirroring upstream mongo
-        # bazel/remote_execution_container/repin_dockerfiles.sh:
-        yum -y install $OPENSSL_EXCLUDE cyrus-sasl-gssapi glibc-devel procps-ng systemtap-sdt-devel ncurses-libs
-        # same SERVER-122806 test-deps as rhel8/9 (COMMON_PACKAGES["rhel"])
-        yum -y install $OPENSSL_EXCLUDE zip
-      fi
-      if [ x"$RHEL" = x8 ]; then
-        if [ -f /opt/rh/gcc-toolset-9/enable ]; then
-          source /opt/rh/gcc-toolset-9/enable
-          source /opt/rh/gcc-toolset-11/enable
-        fi
-      fi
-      if [ x"$RHEL" = x2023 ]; then
-          yum install -y lld
-          yum install -y python3.11*
-          alternatives --install /usr/bin/python3 python3 /usr/bin/python3.11 11
-          alternatives --install /usr/bin/python3 python3 /usr/bin/python3.9 10
-          alternatives --auto python3
-      fi
 
     else
-      apt-get -y update
-      DEBIAN_FRONTEND=noninteractive apt-get -y install curl lsb-release wget apt-transport-https
-      export DEBIAN=$(lsb_release -sc)
-      export ARCH=$(echo $(uname -m) | sed -e 's:i686:i386:g')
-      wget https://repo.percona.com/prel/apt/pool/main/p/percona-release/percona-release_1.0-33.generic_all.deb && DEBIAN_FRONTEND=noninteractive apt-get -y install ./percona-release_1.0-33.generic_all.deb
-      percona-release enable tools testing
-      apt-get update
-      if [ x"${DEBIAN}" = "xfocal" ]; then
-        INSTALL_LIST="dh-systemd"
-      fi
-      INSTALL_LIST="${INSTALL_LIST} git valgrind liblz4-dev devscripts debhelper debconf libpcap-dev libbz2-dev libsnappy-dev pkg-config zlib1g-dev libzlcore-dev libsasl2-dev gcc g++ cmake curl"
-      INSTALL_LIST="${INSTALL_LIST} libssl-dev libcurl4-openssl-dev libldap2-dev libkrb5-dev liblzma-dev patchelf libexpat1-dev sudo libfile-copy-recursive-perl"
-      INSTALL_LIST="${INSTALL_LIST} python3 python3-dev python3-pip python3-venv"
-      # PSMDB-2072: RBE Bazel build deps, mirroring upstream mongo
-      # bazel/remote_execution_container/repin_dockerfiles.sh.
-      INSTALL_LIST="${INSTALL_LIST} build-essential libgssapi-krb5-2 libxml2-dev"
-      # PSMDB-2090 (master only): SERVER-122806 (f81d6cee62e) test-deps
-      # — added to repin_dockerfiles.sh COMMON_PACKAGES["debian"] on
-      # upstream master only (not backported to r8.3.2 / r8.0.23).
-      INSTALL_LIST="${INSTALL_LIST} hostname iproute2 openssl zip"
-      # the v5 toolchain clang links libncurses.so.6, which slim debian/ubuntu
-      # images don't ship (upstream master adds it for debian:12 the same way)
-      INSTALL_LIST="${INSTALL_LIST} libncurses6"
-      # PSMDB-2072: systemtap-sdt-dev is in ADDITIONAL_PACKAGES for
-      # ubuntu:22.04 and ubuntu:24.04 (SERVER-93258 d4c639cf4a7 init).
+        apt-get -y update
+        DEBIAN_FRONTEND=noninteractive apt-get -y install curl lsb-release wget apt-transport-https
+        export DEBIAN=$(lsb_release -sc)
+        export ARCH=$(echo $(uname -m) | sed -e 's:i686:i386:g')
+        wget https://repo.percona.com/prel/apt/pool/main/p/percona-release/percona-release_1.0-33.generic_all.deb && DEBIAN_FRONTEND=noninteractive apt-get -y install ./percona-release_1.0-33.generic_all.deb
+        percona-release enable tools testing
+        apt-get update
+        if [ x"${DEBIAN}" = "xfocal" ]; then
+            INSTALL_LIST="dh-systemd"
+        fi
+        INSTALL_LIST="${INSTALL_LIST} git valgrind liblz4-dev devscripts debhelper debconf libpcap-dev libbz2-dev libsnappy-dev pkg-config zlib1g-dev libzlcore-dev libsasl2-dev gcc g++ cmake curl"
+        INSTALL_LIST="${INSTALL_LIST} libssl-dev libcurl4-openssl-dev libldap2-dev libkrb5-dev liblzma-dev patchelf libexpat1-dev sudo libfile-copy-recursive-perl"
+        INSTALL_LIST="${INSTALL_LIST} python3 python3-dev python3-pip python3-venv"
+        # PSMDB-2072: RBE Bazel build deps, mirroring upstream mongo
+        # bazel/remote_execution_container/repin_dockerfiles.sh.
+        INSTALL_LIST="${INSTALL_LIST} build-essential libgssapi-krb5-2 libxml2-dev"
+        # PSMDB-2090 (master only): SERVER-122806 (f81d6cee62e) test-deps
+        # — added to repin_dockerfiles.sh COMMON_PACKAGES["debian"] on
+        # upstream master only (not backported to r8.3.2 / r8.0.23).
+        INSTALL_LIST="${INSTALL_LIST} hostname iproute2 openssl zip"
+        # the v5 toolchain clang links libncurses.so.6, which slim debian/ubuntu
+        # images don't ship (upstream master adds it for debian:12 the same way)
+        INSTALL_LIST="${INSTALL_LIST} libncurses6"
+        # PSMDB-2072: systemtap-sdt-dev is in ADDITIONAL_PACKAGES for
+        # ubuntu:22.04 and ubuntu:24.04 (SERVER-93258 d4c639cf4a7 init).
 
-      # `jq` and `uuid-runtime` are needed by `generate_release_sbom`
-      INSTALL_LIST="${INSTALL_LIST} jq uuid-runtime"
+        # `jq` and `uuid-runtime` are needed by `generate_release_sbom`
+        INSTALL_LIST="${INSTALL_LIST} jq uuid-runtime"
 
-      if [ x"${DEBIAN}" = "xjammy" ] || [ x"${DEBIAN}" = "xnoble" ] || [ x"${DEBIAN}" = "xresolute" ]; then
-        INSTALL_LIST="${INSTALL_LIST} systemtap-sdt-dev"
-      fi
-      if [ x"${DEBIAN}" = "xnoble" ] || [ x"${DEBIAN}" = "xresolute" ]; then
-        INSTALL_LIST="${INSTALL_LIST} libncurses-dev"
-      fi
-      until apt-get -y install dirmngr; do
-        sleep 1
-        echo "waiting"
-      done
-      until DEBIAN_FRONTEND=noninteractive apt-get -y install ${INSTALL_LIST}; do
-        sleep 1
-        echo "waiting"
-      done
-      apt-get -y install libext2fs-dev || apt-get -y install e2fslibs-dev
+        if [ x"${DEBIAN}" = "xjammy" ] || [ x"${DEBIAN}" = "xnoble" ] || [ x"${DEBIAN}" = "xresolute" ]; then
+            INSTALL_LIST="${INSTALL_LIST} systemtap-sdt-dev"
+        fi
+        if [ x"${DEBIAN}" = "xnoble" ] || [ x"${DEBIAN}" = "xresolute" ]; then
+            INSTALL_LIST="${INSTALL_LIST} libncurses-dev"
+        fi
+        until apt-get -y install dirmngr; do
+            sleep 1
+            echo "waiting"
+        done
+        until DEBIAN_FRONTEND=noninteractive apt-get -y install ${INSTALL_LIST}; do
+            sleep 1
+            echo "waiting"
+        done
+        apt-get -y install libext2fs-dev || apt-get -y install e2fslibs-dev
     fi
     #keep symbol table in the binary
     sed -i 's:$strip, "--remove-section=.comment":$strip, "--strip-debug", "--remove-section=.comment":g' /usr/bin/dh_strip
-    return;
+    return
 }
 
 get_source_tarball() {
@@ -524,11 +519,10 @@ get_source_rpm_package() {
     echo "$(basename "$filepath")"
 }
 
-build_srpm(){
-    if [ $SRPM = 0 ]
-    then
+build_srpm() {
+    if [ $SRPM = 0 ]; then
         echo "SRC RPM will not be created"
-        return;
+        return
     fi
     [ "x$OS" = "xrpm" ] || abort "Can't build source rpm on a non-rpm-based OS"
     cd $WORKDIR
@@ -562,22 +556,22 @@ build_srpm(){
     sed -i 's:@@LOGDIR@@:mongo:g' rpmbuild/SOURCES/percona-server-mongodb-helper.sh
     #
     sed -e "s:@@SOURCE_TARBALL@@:$(basename ${TARFILE}):g" \
-    -e "s:@@VERSION@@:${VERSION}:g" \
-    -e "s:@@RELEASE@@:${RELEASE}:g" \
-    -e "s:@@SRC_DIR@@:$SRC_DIR:g" \
-    -e "s:@@PSMDB_GIT_HASH@@:${REVISION_LONG}:g" \
-    ${SPEC_TMPL} > rpmbuild/SPECS/$(basename ${SPEC_TMPL%.template})
+        -e "s:@@VERSION@@:${VERSION}:g" \
+        -e "s:@@RELEASE@@:${RELEASE}:g" \
+        -e "s:@@SRC_DIR@@:$SRC_DIR:g" \
+        -e "s:@@PSMDB_GIT_HASH@@:${REVISION_LONG}:g" \
+        ${SPEC_TMPL} >rpmbuild/SPECS/$(basename ${SPEC_TMPL%.template})
     mv -fv ${TARFILE} ${WORKDIR}/rpmbuild/SOURCES
     if [ x"$RHEL" = x7 ]; then
-      if [ -f /opt/rh/devtoolset-9/enable ]; then
-        source /opt/rh/devtoolset-9/enable
-        source /opt/rh/devtoolset-11/enable
-      fi
+        if [ -f /opt/rh/devtoolset-9/enable ]; then
+            source /opt/rh/devtoolset-9/enable
+            source /opt/rh/devtoolset-11/enable
+        fi
     elif [ x"$RHEL" = x8 ]; then
-      if [ -f /opt/rh/gcc-toolset-9/enable ]; then
-        source /opt/rh/gcc-toolset-9/enable
-        source /opt/rh/gcc-toolset-11/enable
-      fi
+        if [ -f /opt/rh/gcc-toolset-9/enable ]; then
+            source /opt/rh/gcc-toolset-9/enable
+            source /opt/rh/gcc-toolset-11/enable
+        fi
     fi
 
     cd ${WORKDIR}/rpmbuild/SPECS
@@ -587,11 +581,11 @@ build_srpm(){
     line_number=$(grep -n CALLHOME_SPLICE_MARKER percona-server-mongodb.spec | awk -F ':' '{print $1}')
     cp ../SOURCES/call-home.sh ./
     awk -v n=$line_number 'NR <= n {print > "part1.txt"} NR > n {print > "part2.txt"}' percona-server-mongodb.spec
-    head -n -1 part1.txt > temp && mv temp part1.txt
-    echo "bash -s -- -f \"PRODUCT_FAMILY_PSMDB\" -v \"%{version}-%{release}\" -d \"PACKAGE\" <<'CALLHOME' &>/dev/null || :" >> part1.txt
-    cat call-home.sh >> part1.txt
-    echo "CALLHOME" >> part1.txt
-    cat part2.txt >> part1.txt
+    head -n -1 part1.txt >temp && mv temp part1.txt
+    echo "bash -s -- -f \"PRODUCT_FAMILY_PSMDB\" -v \"%{version}-%{release}\" -d \"PACKAGE\" <<'CALLHOME' &>/dev/null || :" >>part1.txt
+    cat call-home.sh >>part1.txt
+    echo "CALLHOME" >>part1.txt
+    cat part2.txt >>part1.txt
     rm -f call-home.sh part2.txt
     mv part1.txt percona-server-mongodb.spec
     cd ${WORKDIR}
@@ -604,11 +598,10 @@ build_srpm(){
     return
 }
 
-build_rpm(){
-    if [ $RPM = 0 ]
-    then
+build_rpm() {
+    if [ $RPM = 0 ]; then
         echo "RPM will not be created"
-        return;
+        return
     fi
     [ "x$OS" = "xrpm" ] || abort "Can't build rpm on a non-rpm-based OS"
     SRC_RPM="$(get_source_rpm_package)"
@@ -623,15 +616,15 @@ build_rpm(){
     tar vxzf ${TARF} --wildcards '*/etc' --strip=1
     tar vxzf ${TARF} --wildcards '*/buildscripts' --strip=1
     if [ x"$RHEL" = x7 ]; then
-      if [ -f /opt/rh/devtoolset-9/enable ]; then
-        source /opt/rh/devtoolset-9/enable
-        source /opt/rh/devtoolset-11/enable
-      fi
+        if [ -f /opt/rh/devtoolset-9/enable ]; then
+            source /opt/rh/devtoolset-9/enable
+            source /opt/rh/devtoolset-11/enable
+        fi
     elif [ x"$RHEL" = x8 ]; then
-      if [ -f /opt/rh/gcc-toolset-9/enable ]; then
-        source /opt/rh/gcc-toolset-9/enable
-        source /opt/rh/gcc-toolset-11/enable
-      fi
+        if [ -f /opt/rh/gcc-toolset-9/enable ]; then
+            source /opt/rh/gcc-toolset-9/enable
+            source /opt/rh/gcc-toolset-11/enable
+        fi
     fi
 
     python3 buildscripts/install_bazel.py
@@ -639,8 +632,8 @@ build_rpm(){
 
     cd $WORKDIR
 
-    echo "RHEL=${RHEL}" >> percona-server-mongodb-90.properties
-    echo "ARCH=${ARCH}" >> percona-server-mongodb-90.properties
+    echo "RHEL=${RHEL}" >>percona-server-mongodb-90.properties
+    echo "ARCH=${ARCH}" >>percona-server-mongodb-90.properties
     #
     #
     export OPT_LINKFLAGS="${LINKFLAGS} -Wl,--build-id=sha1"
@@ -656,11 +649,10 @@ build_rpm(){
     cp rpmbuild/RPMS/*/*.rpm ${CURDIR}/rpm
 }
 
-build_source_deb(){
-    if [ $SDEB = 0 ]
-    then
+build_source_deb() {
+    if [ $SDEB = 0 ]; then
         echo "Source deb package will not be created"
-        return;
+        return
     fi
     [ "x$OS" = "xdeb" ] || abort "Can't build source deb on a non-deb-based OS"
     rm -rf percona-server-mongodb*
@@ -707,15 +699,13 @@ build_source_deb(){
     cp *.orig.tar.gz $CURDIR/source_deb
 }
 
-build_deb(){
-    if [ $DEB = 0 ]
-    then
+build_deb() {
+    if [ $DEB = 0 ]; then
         echo "Deb package will not be created"
-        return;
+        return
     fi
     [ "x$OS" = "xdeb" ] || abort "Can't build deb on a non-deb-based OS"
-    for file in 'dsc' 'orig.tar.gz' 'changes' 'debian.tar*'
-    do
+    for file in 'dsc' 'orig.tar.gz' 'changes' 'debian.tar*'; do
         get_deb_sources $file
     done
     cd $WORKDIR
@@ -724,8 +714,8 @@ build_deb(){
     export DEBIAN=$(lsb_release -sc)
     export ARCH=$(echo $(uname -m) | sed -e 's:i686:i386:g')
     #
-    echo "DEBIAN=${DEBIAN}" >> ${WORKDIR}/percona-server-mongodb-90.properties
-    echo "ARCH=${ARCH}" >> ${WORKDIR}/percona-server-mongodb-90.properties
+    echo "DEBIAN=${DEBIAN}" >>${WORKDIR}/percona-server-mongodb-90.properties
+    echo "ARCH=${ARCH}" >>${WORKDIR}/percona-server-mongodb-90.properties
     source ${WORKDIR}/percona-server-mongodb-90.properties
 
     #
@@ -749,21 +739,21 @@ build_deb(){
     export OPT_LINKFLAGS="${LINKFLAGS} -Wl,--build-id=sha1"
 
     cd debian/
-        # call-home.sh: pinned to upstream commit + SHA-256 verified.
-        # Keep CALLHOME_SHA / CALLHOME_SHA256 in sync with the RPM section in build_srpm().
-        CALLHOME_SHA="0e3a2ed40336c70727f9aad8402a8a820ebc8db0"
-        CALLHOME_SHA256="3497f6631e71799bed9dedb1d72350bf1f0565d93578955234ac30cf2fb6eba4"
-        wget -q "https://raw.githubusercontent.com/percona/telemetry-agent/${CALLHOME_SHA}/call-home.sh"
-        echo "${CALLHOME_SHA256}  call-home.sh" | sha256sum -c - || abort "call-home.sh checksum mismatch"
-        sed -i 's:exit 0::' percona-server-mongodb-server.postinst
-        # Inject call-home.sh into postinst via stdin heredoc (no /tmp file, no LPE race).
-        echo 'bash -s -- -f "PRODUCT_FAMILY_PSMDB" -v "'"${PSM_VER}-${PSM_RELEASE}"'" -d "PACKAGE" <<'"'"'CALLHOME'"'"' &>/dev/null || :' >> percona-server-mongodb-server.postinst
-        cat call-home.sh >> percona-server-mongodb-server.postinst
-        echo "CALLHOME" >> percona-server-mongodb-server.postinst
-        echo "chgrp percona-telemetry /usr/local/percona/telemetry_uuid &>/dev/null || :" >> percona-server-mongodb-server.postinst
-        echo "chmod 664 /usr/local/percona/telemetry_uuid &>/dev/null || :" >> percona-server-mongodb-server.postinst
-        echo "exit 0" >> percona-server-mongodb-server.postinst
-        rm -f call-home.sh
+    # call-home.sh: pinned to upstream commit + SHA-256 verified.
+    # Keep CALLHOME_SHA / CALLHOME_SHA256 in sync with the RPM section in build_srpm().
+    CALLHOME_SHA="0e3a2ed40336c70727f9aad8402a8a820ebc8db0"
+    CALLHOME_SHA256="3497f6631e71799bed9dedb1d72350bf1f0565d93578955234ac30cf2fb6eba4"
+    wget -q "https://raw.githubusercontent.com/percona/telemetry-agent/${CALLHOME_SHA}/call-home.sh"
+    echo "${CALLHOME_SHA256}  call-home.sh" | sha256sum -c - || abort "call-home.sh checksum mismatch"
+    sed -i 's:exit 0::' percona-server-mongodb-server.postinst
+    # Inject call-home.sh into postinst via stdin heredoc (no /tmp file, no LPE race).
+    echo 'bash -s -- -f "PRODUCT_FAMILY_PSMDB" -v "'"${PSM_VER}-${PSM_RELEASE}"'" -d "PACKAGE" <<'"'"'CALLHOME'"'"' &>/dev/null || :' >>percona-server-mongodb-server.postinst
+    cat call-home.sh >>percona-server-mongodb-server.postinst
+    echo "CALLHOME" >>percona-server-mongodb-server.postinst
+    echo "chgrp percona-telemetry /usr/local/percona/telemetry_uuid &>/dev/null || :" >>percona-server-mongodb-server.postinst
+    echo "chmod 664 /usr/local/percona/telemetry_uuid &>/dev/null || :" >>percona-server-mongodb-server.postinst
+    echo "exit 0" >>percona-server-mongodb-server.postinst
+    rm -f call-home.sh
     cd ../
 
     dpkg-buildpackage -rfakeroot -us -uc -b
@@ -774,11 +764,10 @@ build_deb(){
     cp $WORKDIR/*.deb $CURDIR/deb
 }
 
-build_tarball(){
-    if [ $TARBALL = 0 ]
-    then
+build_tarball() {
+    if [ $TARBALL = 0 ]; then
         echo "Binary tarball will not be created"
-        return;
+        return
     fi
     get_source_tarball
     cd $WORKDIR
@@ -792,35 +781,34 @@ build_tarball(){
     #
     PSM_TARGETS="mongod mongos perconadecrypt mongobridge $SPECIAL_TAR"
     PSM_REAL_TARGETS=() # transformed targets with 'install-' prefix
-    for pp in $PSM_TARGETS
-    do
+    for pp in $PSM_TARGETS; do
         # using regex to find '=' characters in string
         # don't touch if it starts from '-' character or 'install-' string
         # also don't change parameter if it contains slash to preserve targets specifying full path to unittests or object files
         if [[ $pp =~ ^install-|^-|=|/ ]]; then
             # if - or = is found parameter is unchanged
-            PSM_REAL_TARGETS+=( $pp )
+            PSM_REAL_TARGETS+=($pp)
         else
             # otherwise add 'install-' prefix required by hygienic build
-            PSM_REAL_TARGETS+=( install-$pp )
+            PSM_REAL_TARGETS+=(install-$pp)
         fi
     done
 
     TARBALL_SUFFIX=""
     if [ ${DEBUG} = 1 ]; then
-    TARBALL_SUFFIX=".dbg"
+        TARBALL_SUFFIX=".dbg"
     fi
     #
     if [ -f /etc/redhat-release -o -f /etc/amazon-linux-release ]; then
         if [ x"$RHEL" = x8 ]; then
             if [ -f /opt/rh/gcc-toolset-9/enable ]; then
-              source /opt/rh/gcc-toolset-9/enable
-              source /opt/rh/gcc-toolset-11/enable
+                source /opt/rh/gcc-toolset-9/enable
+                source /opt/rh/gcc-toolset-11/enable
             fi
         fi
     fi
     #
-    ARCH=$(uname -m 2>/dev/null||true)
+    ARCH=$(uname -m 2>/dev/null || true)
     TARFILE=$(basename $(find . -name 'percona-server-mongodb*.tar.gz' | sort | grep -v "tools" | tail -n1))
     PSMDIR=${TARFILE%.tar.gz}
     PSMDIR_ABS=${WORKDIR}/${PSMDIR}
@@ -835,7 +823,7 @@ build_tarball(){
     export CFLAGS="${CFLAGS:-} -fno-omit-frame-pointer"
     export CXXFLAGS="${CFLAGS}"
     if [ ${DEBUG} = 1 ]; then
-    export CXXFLAGS="${CFLAGS} -Wno-error=deprecated-declarations"
+        export CXXFLAGS="${CFLAGS} -Wno-error=deprecated-declarations"
     fi
     export INSTALLDIR=/usr/local
     export AWS_LIBS=/usr/local
@@ -934,8 +922,7 @@ build_tarball(){
         patchelf --remove-needed libsasl2.so.2 bin/mongos
 
         # Details are in tickets PSMDB-1160
-        if [ "x$OS" = "xrpm" ]
-        then
+        if [ "x$OS" = "xrpm" ]; then
             patchelf --remove-needed libsasl2.so bin/mongod
             patchelf --remove-needed libsasl2.so bin/mongo
         fi
@@ -945,10 +932,10 @@ build_tarball(){
         local elf_path=$1
         for libpath_sorted in ${LIBPATH}; do
             for elf in $(find ${elf_path} -maxdepth 1 -exec file {} \; | grep 'ELF ' | cut -d':' -f1); do
-                LDD=$(ldd ${elf} | grep ${libpath_sorted}|head -n1|awk '{print $1}')
+                LDD=$(ldd ${elf} | grep ${libpath_sorted} | head -n1 | awk '{print $1}')
                 lib_realpath_basename="$(basename $(readlink -f ${libpath_sorted}))"
                 lib_without_version_suffix="$(echo ${lib_realpath_basename} | awk -F"." 'BEGIN { OFS = "." }{ print $1, $2}')"
-                if [[ ! -z $LDD  ]]; then
+                if [[ ! -z $LDD ]]; then
                     echo "Replacing lib ${lib_realpath_basename} to ${lib_without_version_suffix} for ${elf}"
                     patchelf --replace-needed ${LDD} ${lib_without_version_suffix} ${elf}
                 fi
@@ -1037,15 +1024,15 @@ build_tarball(){
     tar --owner=0 --group=0 -czf ${WORKDIR}/${PSMDIR}-${ARCH}${GLIBC_VER}${TARBALL_SUFFIX}.tar.gz ${PSMDIR}-${ARCH}${GLIBC_VER}${TARBALL_SUFFIX}
     DIRNAME="tarball"
     if [ "${DEBUG}" = 1 ]; then
-    DIRNAME="debug"
+        DIRNAME="debug"
     fi
     mkdir -p ${WORKDIR}/${DIRNAME}
     mkdir -p ${CURDIR}/${DIRNAME}
     cp ${WORKDIR}/${PSMDIR}-${ARCH}${GLIBC_VER}${TARBALL_SUFFIX}.tar.gz ${WORKDIR}/${DIRNAME}
     cp ${WORKDIR}/${PSMDIR}-${ARCH}${GLIBC_VER}${TARBALL_SUFFIX}.tar.gz ${CURDIR}/${DIRNAME}
     if [[ ${DEBUG} = 0 ]]; then
-    cp ${WORKDIR}/${PSMDIR}-${ARCH}${GLIBC_VER}${TARBALL_SUFFIX}-minimal.tar.gz ${WORKDIR}/${DIRNAME}
-    cp ${WORKDIR}/${PSMDIR}-${ARCH}${GLIBC_VER}${TARBALL_SUFFIX}-minimal.tar.gz ${CURDIR}/${DIRNAME}
+        cp ${WORKDIR}/${PSMDIR}-${ARCH}${GLIBC_VER}${TARBALL_SUFFIX}-minimal.tar.gz ${WORKDIR}/${DIRNAME}
+        cp ${WORKDIR}/${PSMDIR}-${ARCH}${GLIBC_VER}${TARBALL_SUFFIX}-minimal.tar.gz ${CURDIR}/${DIRNAME}
     fi
 }
 
@@ -1082,10 +1069,9 @@ RELEASE=${PSM_RELEASE}
 PRODUCT_FULL=${PRODUCT}-${PSM_VER}-${PSM_RELEASE}
 PSM_BRANCH=${BRANCH}
 if [ ${DEBUG} = 1 ]; then
-  TARBALL=1
+    TARBALL=1
 fi
-if test -e "/proc/cpuinfo"
-then
+if test -e "/proc/cpuinfo"; then
     NCPU="$(grep -c ^processor /proc/cpuinfo)"
 else
     NCPU=4
