@@ -1,0 +1,165 @@
+{
+  "merge_info": {
+    "target_branch": "master",
+    "target_branch_sha": "0505624d71a642cec574ab6650670b2686e3e0b0",
+    "merge_commit": "f785d6a940b7dc8db8afed098adb67d289b8334b"
+  },
+  "mergai_version": "0.1.dev1+g9f8ddcccc",
+  "merge_context": {
+    "merge_commit": "f785d6a940b7dc8db8afed098adb67d289b8334b",
+    "merged_commits": [
+      "f785d6a940b7dc8db8afed098adb67d289b8334b",
+      "1ab841cd1246169e6a1b354095b3ac0d1e0f619e",
+      "5a0938d0202abcce33f165096c1b6e3fc984af30",
+      "e9de0e4aa1c9f0625c8572fa390f0c881d7d9eb2",
+      "8c5b5fe83c30d88d0947f82e71b6f8a5f38152e6",
+      "78098a8674f5c29453a47b5f45db6930a7a3b0e8",
+      "62ccbd8406d8bed58cde372578de9a05521f190d",
+      "6b3862cb099299a531f12a4eb6980c1f670a0345",
+      "1aa8cf386f7b20b3d67b96c82b1390a9bd1b2e71",
+      "139250ce2396cc3e6455c1e0d5c47693e361d2b9",
+      "66dad57fc6fbcdcd9eb050cc37616d88eb8bf799",
+      "a054ceada4ded82be02557eecaa4d70688ff4210",
+      "b04b0e1ab1df75cf5ed12622f48713c8d2f18088",
+      "1ef74b54abeb5617d7db2719831728ba0185cc2d",
+      "4a980531654fada63a7ec349c74dc9a6bb171b1e",
+      "a667bfba40ff6645dd3bc3be0c6ea66f38e9856f",
+      "adc703f6e59744dc173563e922b36f75b2185541",
+      "a35bfaf91898978472e506e2ef72730f2ee9ad14",
+      "7caa8f6d7d125d625ea5918ac4695c853f2b421c",
+      "0f4e89bde417345072925bcb8dfe9d1f36169299",
+      "b8d84d204675856ea4463e9d2ae7268a32917ac1",
+      "daa67dd7e0354e4d74873c1d2bb28e385b018123",
+      "941fa38a6f65772745b42a712f805dc307b51bad",
+      "91c49a7fc6b8e304f068a1251233e0620b5e2005",
+      "cc0f6ae6fd1a4ab2af3610657da9b56163eb93fa",
+      "ff110e4900612cc6880d1720022153ff5acd49ab",
+      "2b019969802f22c26b9835e5c08007a8fb855980",
+      "33159a59b6aa1e39b0429d8b530a41605d997000",
+      "915023c95e80d3f5f49c61e9339139fac7a4d395",
+      "d1102696b72d0eb518df2045488aec5401494a19",
+      "1c9c3ce34718559ba95e37344f8d5d4c8614a5e1",
+      "f661937e0a6f59fa88d6a06bb62ff7afa9a91951",
+      "7405f658809c14a264022951b5df8aa93d3db404",
+      "9b8de6e8d1cb6a061089663077ce03ea9a5e1301",
+      "ffae0ce3faed4a617c5865c1cb9074a589e3e3b0",
+      "a7a8881eb9f5438ed294bc5c43a6648fcbbd485f",
+      "084664154dd7a7d8e236bf5c3246976be2b824cc"
+    ],
+    "important_files_modified": [],
+    "auto_merged": {
+      "strategy": "ort",
+      "files": [
+        ".bazelrc",
+        "jstests/noPassthrough/query/profile/profile_filter.js",
+        "src/mongo/base/error_codes.yml",
+        "src/mongo/db/BUILD.bazel",
+        "src/mongo/db/curop_test.cpp",
+        "src/mongo/db/op_debug.cpp"
+      ]
+    }
+  },
+  "merge_description": {
+    "status": "success",
+    "is_error": false,
+    "duration_ms": 38163,
+    "num_turns": 3,
+    "stop_reason": "end_turn",
+    "total_cost_usd": 0.2122235,
+    "modelUsage": {
+      "claude-opus-4-8": {
+        "inputTokens": 6,
+        "outputTokens": 2922,
+        "cacheReadInputTokens": 46737,
+        "cacheCreationInputTokens": 18524,
+        "webSearchRequests": 0,
+        "costUSD": 0.2122235,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 64000,
+        "thinkingTokens": 317,
+        "cacheCreationEphemeral5mInputTokens": 18524,
+        "cacheCreationEphemeral1hInputTokens": 0,
+        "canonicalModel": "claude-opus-4-8",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "stats": {
+      "models": {
+        "claude-opus-4-8": {
+          "tokens": {
+            "input": 6,
+            "output": 2922,
+            "cache_read": 46737,
+            "cache_creation": 18524
+          },
+          "cost_usd": 0.2122235
+        }
+      }
+    },
+    "text_result": "I've read the incoming diff for each of the six auto-merged files (using the authoritative `diff base \u2192 merge commit` range) and written the JSON description to the response file.\n\nSummary of what this merge introduces:\n\n- **`src/mongo/db/op_debug.cpp` + `curop_test.cpp`** (main theme): moves the query `planSelectionStrategy` (the `planRanker` field) from a standalone `OpDebug` member into `OpDebug::AdditiveMetrics`, so it aggregates across getMores, data-bearing-node metrics and cursor metrics, and travels between shards/router as a string name (with graceful handling of unknown names).\n- **`src/mongo/base/error_codes.yml`**: new error code `542 StreamProcessorLateDocument`.\n- **`.bazelrc`**: clang-tidy bazel flags/aspect repointed from external `@bazel_clang_tidy//...` to in-repo `//bazel/clang_tidy:...`.\n- **`src/mongo/db/BUILD.bazel`**: new `operation_id_parameters_gen` IDL target wired into `service_context`.\n- **`profile_filter.js`**: standalone mongod started with `overdueInterruptCheckSamplingRate: 1.0` to make a sampled profiler field deterministic.\n\nEvery statement maps to lines in the diffs I read. None of these files touch the PSMDB-tagged conflict areas, so there were no Percona-specific concerns to reconcile.",
+    "response": {
+      "summary": "Upstream merge pulling in several independent changes. The largest theme moves the query 'planSelectionStrategy' (planRanker) from a standalone OpDebug member into OpDebug::AdditiveMetrics so it aggregates across getMores, data-bearing-node metrics and cursor metrics, and propagates between shards and the router as a string name. Other changes: a new error code 542 StreamProcessorLateDocument; the clang-tidy bazel integration moves from the external @bazel_clang_tidy repo to an in-repo //bazel/clang_tidy package; a new operation_id_parameters IDL generator target in src/mongo/db; and a profiler test tweak making a sampled field deterministic.",
+      "auto_merged": {
+        ".bazelrc": "Repoints all clang-tidy bazel flags from the external repo label prefix '@bazel_clang_tidy//...' to the in-repo package '//bazel/clang_tidy:...' (clang_tidy_excludes, clang_tidy_additional_configs, clang_tidy_config, clang_tidy_merge_tool, clang_tidy_executable, clang_tidy_additional_deps, clang_tidy_plugin_deps), and updates the clang-tidy aspect reference from '@bazel_clang_tidy//clang_tidy:clang_tidy.bzl%clang_tidy_aspect' to '//bazel/clang_tidy:clang_tidy.bzl%clang_tidy_aspect'.",
+        "jstests/noPassthrough/query/profile/profile_filter.js": "In the standalone test case, MongoRunner.runMongod is now started with setParameter {overdueInterruptCheckSamplingRate: 1.0} (replacing the empty '{}' options), with a comment noting this makes sampled-only profiler fields deterministic for the field-filter checks.",
+        "src/mongo/base/error_codes.yml": "Adds a new error code: {code: 542, name: StreamProcessorLateDocument, categories: [StreamProcessorUserError]}, for a document arriving after the watermark closed its window.",
+        "src/mongo/db/BUILD.bazel": "Adds a new idl_generator target 'operation_id_parameters_gen' (src = operation_id_parameters.idl) and lists 'operation_id_parameters_gen' among the srcs of the 'service_context' mongo_cc_library.",
+        "src/mongo/db/curop_test.cpp": "Updates the CurOp tests to the relocated planSelectionStrategy field. In AdditiveMetricsShouldAggregateCursorMetrics it sets additiveMetrics.planSelectionStrategy = kMultiPlanner, calls cursorMetrics.setPlanSelectionStrategy(\"cachedPlan\"), and asserts additiveMetrics.planSelectionStrategy == kCachedPlan after aggregation. The PlanSelectionStrategyAppendedToProfilerOutput, PlanSelectionStrategyInSlowQueryLogReport and PlanSelectionStrategyInProfileFilterAppendStaged tests now set the strategy via curop->debug().getAdditiveMetrics().planSelectionStrategy instead of curop->debug().planSelectionStrategy.",
+        "src/mongo/db/op_debug.cpp": "Migrates planSelectionStrategy into AdditiveMetrics. report(), append() and appendStaged() now emit planRanker via getPlanSelectionStrategy()/args.op.getPlanSelectionStrategy() instead of the direct planSelectionStrategy member. setPlanSummaryMetrics writes to additiveMetrics.planSelectionStrategy. getCursorMetrics serializes the strategy name into CursorMetrics via setPlanSelectionStrategy when present. AdditiveMetrics::add and aggregateDataBearingNodeMetrics copy over a non-empty planSelectionStrategy (last-seen wins, with explanatory comments). aggregateCursorMetrics parses the incoming strategy name back into a PlanSelectionStrategy (unknown names are ignored) and passes it through DataBearingNodeMetrics."
+      },
+      "review_notes": "All six files are standard upstream auto-merges with no Percona-specific conflict concerns; none touch the PSMDB-tagged bazel integration-test seams or sbom.json. The dominant change is the planSelectionStrategy relocation into OpDebug::AdditiveMetrics (op_debug.cpp + curop_test.cpp), which depends on CursorMetrics gaining get/setPlanSelectionStrategy accessors and on parsePlanSelectionStrategy/getPlanSelectionStrategyName helpers defined elsewhere \u2014 worth confirming those compile together. The .bazelrc change requires the in-repo //bazel/clang_tidy package (present as added files in the working tree) to exist. Changes are otherwise unrelated to each other."
+    },
+    "session": {
+      "messages": [
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "I'll read the incoming diff for each file in the changeset, then write the JSON response."
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Write"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "I've read the incoming diff for each of the six auto-merged files (using the authoritative `diff base \u2192 merge commit` range) and written the JSON description to the response file.\n\nSummary of what this merge introduces:\n\n- **`src/mongo/db/op_debug.cpp` + `curop_test.cpp`** (main theme): moves the query `planSelectionStrategy` (the `planRanker` field) from a standalone `OpDebug` member into `OpDebug::AdditiveMetrics`, so it aggregates across getMores, data-bearing-node metrics and cursor metrics, and travels between shards/router as a string name (with graceful handling of unknown names).\n- **`src/mongo/base/error_codes.yml`**: new error code `542 StreamProcessorLateDocument`.\n- **`.bazelrc`**: clang-tidy bazel flags/aspect repointed from external `@bazel_clang_tidy//...` to in-repo `//bazel/clang_tidy:...`.\n- **`src/mongo/db/BUILD.bazel`**: new `operation_id_parameters_gen` IDL target wired into `service_context`.\n- **`profile_filter.js`**: standalone mongod started with `overdueInterruptCheckSamplingRate: 1.0` to make a sampled profiler field deterministic.\n\nEvery statement maps to lines in the diffs I read. None of these files touch the PSMDB-tagged conflict areas, so there were no Percona-specific concerns to reconcile."
+          ],
+          "tools_used": []
+        }
+      ],
+      "metadata": {
+        "lastPrompt": "Read @/home/runner/work/percona-server-mongodb/percona-server-mongodb/.cache/mergai/prompt_20261219_050954_990217.md and write your JSON response to @/home/runner/work/percona-server-mongodb/percona-s\u2026"
+      }
+    },
+    "agent_info": {
+      "agent_type": "claude_cli",
+      "version": "2.1.353 (Claude Code)"
+    }
+  },
+  "merge_pick": {
+    "type": "ai",
+    "sha": "f785d6a940b7dc8db8afed098adb67d289b8334b",
+    "short_sha": "f785d6a940b",
+    "strategy": null,
+    "summary": "The newest candidate f785d6a9 is an auto-revert of SERVER-138024 (5a0938d0), which is also in this window. Per the keep-a-revert-with-what-it-reverts rule, the original and its revert must land in the same batch so they cancel out instead of importing a feature now and removing it next merge. Stopping at the otherwise-tempting boundary 1ab841cd (the vendored Bazel clang-tidy rules import, index 36) would split the pair, since it sits between 5a0938d0 and its revert. Taking the full 37-commit window settles the SERVER-138024 back-and-forth to a no-op and lands the fork in a clean, settled state. 37 commits is within the comfortable target band, and the gate (max_age 8.3d) already decided it is time to merge the whole window (omitted_tail 0).",
+    "run_url": "https://github.com/percona/percona-server-mongodb/actions/runs/50447000966"
+  }
+}
