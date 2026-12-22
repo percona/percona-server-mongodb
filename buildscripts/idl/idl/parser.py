@@ -339,9 +339,10 @@ def _parse_expression(
     return expr
 
 
-<<<<<<< HEAD
-def _parse_expression_or_sequence(ctxt, node):
-    # type: (errors.ParserContext, Union[yaml.nodes.ScalarNode,yaml.nodes.SequenceNode,yaml.nodes.MappingNode]) -> Union[syntax.Expression,List[syntax.Expression]]
+def _parse_expression_or_sequence(
+    ctxt: errors.ParserContext,
+    node: yaml.nodes.ScalarNode | yaml.nodes.SequenceNode | yaml.nodes.MappingNode,
+) -> syntax.Expression | list[syntax.Expression]:
     """Parse an expression as either a scalar, sequence or a mapping."""
     if node.id == "sequence":
         return [_parse_expression(ctxt, child) for child in node.value]
@@ -349,22 +350,16 @@ def _parse_expression_or_sequence(ctxt, node):
         return _parse_expression(ctxt, node)
 
 
-def _parse_sequence_of_scalar_or_mapping(ctxt, node):
-    # type: (errors.ParserContext, yaml.nodes.SequenceNode) -> List[Union[str,syntax.Expression]]
+def _parse_sequence_of_scalar_or_mapping(
+    ctxt: errors.ParserContext, node: yaml.nodes.SequenceNode
+) -> list[str | syntax.Expression]:
     """Parse a sequence of scalars or mappings."""
     if node.id == "sequence":
         return [_parse_expression(ctxt, child) for child in node.value]
     return [_parse_expression(ctxt, node)]
 
 
-def _parse_validator(ctxt, node):
-    # type: (errors.ParserContext, yaml.nodes.MappingNode) -> syntax.Validator
-||||||| f785d6a940b
-def _parse_validator(ctxt, node):
-    # type: (errors.ParserContext, yaml.nodes.MappingNode) -> syntax.Validator
-=======
 def _parse_validator(ctxt: errors.ParserContext, node: yaml.nodes.MappingNode) -> syntax.Validator:
->>>>>>> 0c12e3f3a5a89a04456503799b2c82ffdb19af06
     """Parse a validator for a field."""
     validator = syntax.Validator(ctxt.file_name, node.start_mark.line, node.start_mark.column)
 

@@ -335,9 +335,11 @@ class ParserContext(object):
             return True
         return False
 
-<<<<<<< HEAD
-    def is_sequence_mapping_or_scalar(self, node, node_name):
-        # type: (Union[yaml.nodes.MappingNode, yaml.nodes.ScalarNode, yaml.nodes.SequenceNode], str) -> bool
+    def is_sequence_mapping_or_scalar(
+        self,
+        node: yaml.nodes.MappingNode | yaml.nodes.ScalarNode | yaml.nodes.SequenceNode,
+        node_name: str,
+    ) -> bool:
         """Return True if this YAML node is a Sequence of Mappings or Scalars."""
         if self._is_node_type(node, node_name, "sequence"):
             for seq_node in node.value:
@@ -346,18 +348,11 @@ class ParserContext(object):
             return True
         return False
 
-    def is_scalar_sequence_or_scalar_node(self, node, node_name):
-        # type: (Union[yaml.nodes.MappingNode, yaml.nodes.ScalarNode, yaml.nodes.SequenceNode], str) -> bool
-||||||| f785d6a940b
-    def is_scalar_sequence_or_scalar_node(self, node, node_name):
-        # type: (Union[yaml.nodes.MappingNode, yaml.nodes.ScalarNode, yaml.nodes.SequenceNode], str) -> bool
-=======
     def is_scalar_sequence_or_scalar_node(
         self,
         node: yaml.nodes.MappingNode | yaml.nodes.ScalarNode | yaml.nodes.SequenceNode,
         node_name: str,
     ) -> bool:
->>>>>>> 0c12e3f3a5a89a04456503799b2c82ffdb19af06
         """Return True if the YAML node is a Scalar or Sequence."""
         if not node.id == "scalar" and not node.id == "sequence":
             self._add_node_error(
@@ -373,9 +368,11 @@ class ParserContext(object):
 
         return True
 
-<<<<<<< HEAD
-    def is_scalar_or_sequence_or_mapping_node(self, node, node_name):
-        # type: (Union[yaml.nodes.MappingNode, yaml.nodes.ScalarNode, yaml.nodes.SequenceNode], str) -> bool
+    def is_scalar_or_sequence_or_mapping_node(
+        self,
+        node: yaml.nodes.MappingNode | yaml.nodes.ScalarNode | yaml.nodes.SequenceNode,
+        node_name: str,
+    ) -> bool:
         """Return True if the YAML node is a Scalar or Mapping."""
         if not node.id == "scalar" and not node.id == "sequence" and not node.id == "mapping":
             self._add_node_error(
@@ -391,18 +388,11 @@ class ParserContext(object):
 
         return True
 
-    def is_scalar_or_mapping_node(self, node, node_name):
-        # type: (Union[yaml.nodes.MappingNode, yaml.nodes.ScalarNode, yaml.nodes.SequenceNode], str) -> bool
-||||||| f785d6a940b
-    def is_scalar_or_mapping_node(self, node, node_name):
-        # type: (Union[yaml.nodes.MappingNode, yaml.nodes.ScalarNode, yaml.nodes.SequenceNode], str) -> bool
-=======
     def is_scalar_or_mapping_node(
         self,
         node: yaml.nodes.MappingNode | yaml.nodes.ScalarNode | yaml.nodes.SequenceNode,
         node_name: str,
     ) -> bool:
->>>>>>> 0c12e3f3a5a89a04456503799b2c82ffdb19af06
         """Return True if the YAML node is a Scalar or Mapping."""
         if not node.id == "scalar" and not node.id == "mapping":
             self._add_node_error(
