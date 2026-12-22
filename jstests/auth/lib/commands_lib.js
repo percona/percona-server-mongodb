@@ -2100,17 +2100,46 @@ export const authCommandsLib = {
             ],
         },
         {
-            testname: "aggregate_persistedStats",
+            testname: "aggregate_persistedStats_unsharded",
             command: {
                 aggregate: "foo",
                 pipeline: [{$persistedStats: {statType: "samples"}}],
                 cursor: {},
             },
-            // TODO SERVER-124352: update this when $persistedStats supports mongos
+            skipTest: (conn) => !isFeatureEnabled(conn, "featureFlagPersistentStats"),
             skipSharded: true,
+            setup: function (db) {
+                assert.commandWorked(db.createCollection("foo"));
+            },
+            teardown: function (db) {
+                db.foo.drop();
+            },
+            testcases: [
+                {
+                    runOnDb: firstDbName,
+                    roles: {dbOwner: 1, root: 1, __system: 1},
+                    privileges: [
+                        {resource: {db: firstDbName, collection: ""}, actions: ["persistedStats"]},
+                        {resource: {db: firstDbName, collection: "foo"}, actions: ["find"]},
+                    ],
+                },
+            ],
+        },
+        {
+            testname: "aggregate_persistedStats",
+            command: function (state) {
+                return {
+                    aggregate: "foo",
+                    pipeline: [{$persistedStats: {statType: "samples", ...state}}],
+                    cursor: {},
+                };
+            },
             skipTest: (conn) => !isFeatureEnabled(conn, "featureFlagPersistentStats"),
             setup: function (db) {
                 assert.commandWorked(db.createCollection("foo"));
+                return db.getMongo().isMongos()
+                    ? {targetedShard: db.adminCommand({listShards: 1}).shards[0]._id}
+                    : {};
             },
             teardown: function (db) {
                 db.foo.drop();
@@ -8529,25 +8558,25 @@ export const authCommandsLib = {
             testcases: [
                 {
                     runOnDb: adminDbName,
-                    roles: roles_clusterManager,
+                    roles: {root: 1, __system: 1},
                     privileges: [
-                        {resource: {db: "test", collection: "x"}, actions: ["splitVector"]},
+                        {resource: {db: "test", collection: "x"}, actions: ["find", "splitVector"]},
                     ],
                     expectFail: true,
                 },
                 {
                     runOnDb: firstDbName,
-                    roles: roles_clusterManager,
+                    roles: {root: 1, __system: 1},
                     privileges: [
-                        {resource: {db: "test", collection: "x"}, actions: ["splitVector"]},
+                        {resource: {db: "test", collection: "x"}, actions: ["find", "splitVector"]},
                     ],
                     expectFail: true,
                 },
                 {
                     runOnDb: secondDbName,
-                    roles: roles_clusterManager,
+                    roles: {root: 1, __system: 1},
                     privileges: [
-                        {resource: {db: "test", collection: "x"}, actions: ["splitVector"]},
+                        {resource: {db: "test", collection: "x"}, actions: ["find", "splitVector"]},
                     ],
                     expectFail: true,
                 },

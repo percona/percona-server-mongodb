@@ -139,15 +139,13 @@ class ParserError(common.SourceLocation):
     - column - the column number of the error or near enough.
     """
 
-    def __init__(self, error_id, msg, file_name, line, column):
-        # type: (str, str, str, int, int) -> None
+    def __init__(self, error_id: str, msg: str, file_name: str, line: int, column: int) -> None:
         """Construct a parser error with source location information."""
         self.error_id = error_id
         self.msg = msg
         super(ParserError, self).__init__(file_name, line, column)
 
-    def __str__(self):
-        # type: () -> str
+    def __str__(self) -> str:
         """Return a formatted error.
 
         Example error message:
@@ -166,48 +164,40 @@ class ParserError(common.SourceLocation):
 class ParserErrorCollection(object):
     """Collection of parser errors with source context information."""
 
-    def __init__(self):
-        # type: () -> None
+    def __init__(self) -> None:
         """Initialize ParserErrorCollection."""
-        self._errors = []  # type: List[ParserError]
+        self._errors: list[ParserError] = []
 
-    def add(self, location, error_id, msg):
-        # type: (common.SourceLocation, str, str) -> None
+    def add(self, location: common.SourceLocation, error_id: str, msg: str) -> None:
         """Add an error message with file (line, column) information."""
         self._errors.append(
             ParserError(error_id, msg, location.file_name, location.line, location.column)
         )
 
-    def has_errors(self):
-        # type: () -> bool
+    def has_errors(self) -> bool:
         """Have any errors been added to the collection?."""
         return len(self._errors) > 0
 
-    def contains(self, error_id):
-        # type: (str) -> bool
+    def contains(self, error_id: str) -> bool:
         """Check if the error collection has at least one message of a given error_id."""
         return len([a for a in self._errors if a.error_id == error_id]) > 0
 
-    def to_list(self):
-        # type: () -> List[str]
+    def to_list(self) -> list[str]:
         """Return a list of formatted error messages."""
         return [str(error) for error in self._errors]
 
-    def dump_errors(self):
-        # type: () -> None
+    def dump_errors(self) -> None:
         """Print the list of errors."""
         print("Errors found while compiling IDL")
         for error_msg in self.to_list():
             print("%s\n\n" % error_msg)
         print("Found %s errors" % (len(self.to_list())))
 
-    def count(self):
-        # type: () -> int
+    def count(self) -> int:
         """Return the count of errors."""
         return len(self._errors)
 
-    def __str__(self):
-        # type: () -> str
+    def __str__(self) -> str:
         """Return a list of errors."""
         return ", ".join(self.to_list())  # type: ignore
 
@@ -221,14 +211,12 @@ class ParserContext(object):
     - single class responsible for producing actual error messages.
     """
 
-    def __init__(self, file_name, errors):
-        # type: (str, ParserErrorCollection) -> None
+    def __init__(self, file_name: str, errors: ParserErrorCollection) -> None:
         """Construct a new ParserContext."""
         self.errors = errors
         self.file_name = file_name
 
-    def _add_error(self, location, error_id, msg):
-        # type: (common.SourceLocation, str, str) -> None
+    def _add_error(self, location: common.SourceLocation, error_id: str, msg: str) -> None:
         """
         Add an error with a source location information.
 
@@ -236,8 +224,7 @@ class ParserContext(object):
         """
         self.errors.add(location, error_id, msg)
 
-    def _add_node_error(self, node, error_id, msg):
-        # type: (yaml.nodes.Node, str, str) -> None
+    def _add_node_error(self, node: yaml.nodes.Node, error_id: str, msg: str) -> None:
         """Add an error with source location information based on a YAML node."""
         self.errors.add(
             common.SourceLocation(self.file_name, node.start_mark.line, node.start_mark.column),
@@ -245,8 +232,7 @@ class ParserContext(object):
             msg,
         )
 
-    def add_unknown_root_node_error(self, node):
-        # type: (yaml.nodes.Node) -> None
+    def add_unknown_root_node_error(self, node: yaml.nodes.Node) -> None:
         """Add an error about an unknown YAML root node."""
         self._add_node_error(
             node,
@@ -258,8 +244,7 @@ class ParserContext(object):
             % (node.value),
         )
 
-    def add_unknown_node_error(self, node, name):
-        # type: (yaml.nodes.Node, str) -> None
+    def add_unknown_node_error(self, node: yaml.nodes.Node, name: str) -> None:
         """Add an error about an unknown node."""
         self._add_node_error(
             node,
@@ -267,8 +252,9 @@ class ParserContext(object):
             "Unknown IDL node '%s' for YAML entity '%s'" % (node.value, name),
         )
 
-    def add_unknown_type_error(self, location, field_name, type_name):
-        # type: (common.SourceLocation, str, str) -> None
+    def add_unknown_type_error(
+        self, location: common.SourceLocation, field_name: str, type_name: str
+    ) -> None:
         """Add an error about an unknown type."""
         self._add_error(
             location,
@@ -276,22 +262,26 @@ class ParserContext(object):
             "'%s' is an unknown type for field '%s'" % (type_name, field_name),
         )
 
-    def add_unknown_command_type_error(self, location, struct_name):
-        # type: (common.SourceLocation, str) -> None
+    def add_unknown_command_type_error(
+        self, location: common.SourceLocation, struct_name: str
+    ) -> None:
         """Add an error about an unknown command type."""
         self._add_error(
             location, ERROR_ID_UNKNOWN_TYPE, "'%s' is an unknown command type." % (struct_name)
         )
 
-    def add_unknown_symbol_error(self, location, symbol_name):
-        # type: (common.SourceLocation, str) -> None
+    def add_unknown_symbol_error(self, location: common.SourceLocation, symbol_name: str) -> None:
         """Add an error about an unknown symbol."""
         self._add_error(
             location, ERROR_ID_UNKNOWN_TYPE, "'%s' is an unknown symbol" % (symbol_name)
         )
 
-    def _is_node_type(self, node, node_name, expected_node_type):
-        # type: (Union[yaml.nodes.MappingNode, yaml.nodes.ScalarNode, yaml.nodes.SequenceNode], str, str) -> bool
+    def _is_node_type(
+        self,
+        node: yaml.nodes.MappingNode | yaml.nodes.ScalarNode | yaml.nodes.SequenceNode,
+        node_name: str,
+        expected_node_type: str,
+    ) -> bool:
         """Return True if the yaml node type is expected, otherwise returns False and logs an error."""
         if not node.id == expected_node_type:
             self._add_node_error(
@@ -303,18 +293,27 @@ class ParserContext(object):
             return False
         return True
 
-    def is_mapping_node(self, node, node_name):
-        # type: (Union[yaml.nodes.MappingNode, yaml.nodes.ScalarNode, yaml.nodes.SequenceNode], str) -> bool
+    def is_mapping_node(
+        self,
+        node: yaml.nodes.MappingNode | yaml.nodes.ScalarNode | yaml.nodes.SequenceNode,
+        node_name: str,
+    ) -> bool:
         """Return True if this YAML node is a Map."""
         return self._is_node_type(node, node_name, "mapping")
 
-    def is_scalar_node(self, node, node_name):
-        # type: (Union[yaml.nodes.MappingNode, yaml.nodes.ScalarNode, yaml.nodes.SequenceNode], str) -> bool
+    def is_scalar_node(
+        self,
+        node: yaml.nodes.MappingNode | yaml.nodes.ScalarNode | yaml.nodes.SequenceNode,
+        node_name: str,
+    ) -> bool:
         """Return True if this YAML node is a Scalar."""
         return self._is_node_type(node, node_name, "scalar")
 
-    def is_scalar_sequence(self, node, node_name):
-        # type: (Union[yaml.nodes.MappingNode, yaml.nodes.ScalarNode, yaml.nodes.SequenceNode], str) -> bool
+    def is_scalar_sequence(
+        self,
+        node: yaml.nodes.MappingNode | yaml.nodes.ScalarNode | yaml.nodes.SequenceNode,
+        node_name: str,
+    ) -> bool:
         """Return True if this YAML node is a Sequence of Scalars."""
         if self._is_node_type(node, node_name, "sequence"):
             for seq_node in node.value:
@@ -323,8 +322,11 @@ class ParserContext(object):
             return True
         return False
 
-    def is_sequence_mapping(self, node, node_name):
-        # type: (Union[yaml.nodes.MappingNode, yaml.nodes.ScalarNode, yaml.nodes.SequenceNode], str) -> bool
+    def is_sequence_mapping(
+        self,
+        node: yaml.nodes.MappingNode | yaml.nodes.ScalarNode | yaml.nodes.SequenceNode,
+        node_name: str,
+    ) -> bool:
         """Return True if this YAML node is a Sequence of Mappings."""
         if self._is_node_type(node, node_name, "sequence"):
             for seq_node in node.value:
@@ -333,8 +335,11 @@ class ParserContext(object):
             return True
         return False
 
-    def is_sequence_mapping_or_scalar(self, node, node_name):
-        # type: (Union[yaml.nodes.MappingNode, yaml.nodes.ScalarNode, yaml.nodes.SequenceNode], str) -> bool
+    def is_sequence_mapping_or_scalar(
+        self,
+        node: yaml.nodes.MappingNode | yaml.nodes.ScalarNode | yaml.nodes.SequenceNode,
+        node_name: str,
+    ) -> bool:
         """Return True if this YAML node is a Sequence of Mappings or Scalars."""
         if self._is_node_type(node, node_name, "sequence"):
             for seq_node in node.value:
@@ -343,8 +348,11 @@ class ParserContext(object):
             return True
         return False
 
-    def is_scalar_sequence_or_scalar_node(self, node, node_name):
-        # type: (Union[yaml.nodes.MappingNode, yaml.nodes.ScalarNode, yaml.nodes.SequenceNode], str) -> bool
+    def is_scalar_sequence_or_scalar_node(
+        self,
+        node: yaml.nodes.MappingNode | yaml.nodes.ScalarNode | yaml.nodes.SequenceNode,
+        node_name: str,
+    ) -> bool:
         """Return True if the YAML node is a Scalar or Sequence."""
         if not node.id == "scalar" and not node.id == "sequence":
             self._add_node_error(
@@ -360,8 +368,11 @@ class ParserContext(object):
 
         return True
 
-    def is_scalar_or_sequence_or_mapping_node(self, node, node_name):
-        # type: (Union[yaml.nodes.MappingNode, yaml.nodes.ScalarNode, yaml.nodes.SequenceNode], str) -> bool
+    def is_scalar_or_sequence_or_mapping_node(
+        self,
+        node: yaml.nodes.MappingNode | yaml.nodes.ScalarNode | yaml.nodes.SequenceNode,
+        node_name: str,
+    ) -> bool:
         """Return True if the YAML node is a Scalar or Mapping."""
         if not node.id == "scalar" and not node.id == "sequence" and not node.id == "mapping":
             self._add_node_error(
@@ -377,8 +388,11 @@ class ParserContext(object):
 
         return True
 
-    def is_scalar_or_mapping_node(self, node, node_name):
-        # type: (Union[yaml.nodes.MappingNode, yaml.nodes.ScalarNode, yaml.nodes.SequenceNode], str) -> bool
+    def is_scalar_or_mapping_node(
+        self,
+        node: yaml.nodes.MappingNode | yaml.nodes.ScalarNode | yaml.nodes.SequenceNode,
+        node_name: str,
+    ) -> bool:
         """Return True if the YAML node is a Scalar or Mapping."""
         if not node.id == "scalar" and not node.id == "mapping":
             self._add_node_error(
@@ -391,8 +405,11 @@ class ParserContext(object):
 
         return True
 
-    def is_scalar_bool_node(self, node, node_name):
-        # type: (Union[yaml.nodes.MappingNode, yaml.nodes.ScalarNode, yaml.nodes.SequenceNode], str) -> bool
+    def is_scalar_bool_node(
+        self,
+        node: yaml.nodes.MappingNode | yaml.nodes.ScalarNode | yaml.nodes.SequenceNode,
+        node_name: str,
+    ) -> bool:
         """Return True if this YAML node is a Scalar and a valid boolean."""
         if not self._is_node_type(node, node_name, "scalar"):
             return False
@@ -407,8 +424,9 @@ class ParserContext(object):
 
         return True
 
-    def get_bool(self, node):
-        # type: (Union[yaml.nodes.MappingNode, yaml.nodes.ScalarNode, yaml.nodes.SequenceNode]) -> bool
+    def get_bool(
+        self, node: yaml.nodes.MappingNode | yaml.nodes.ScalarNode | yaml.nodes.SequenceNode
+    ) -> bool:
         """Convert a scalar to a bool."""
         assert self.is_scalar_bool_node(node, "unknown")
 
@@ -416,8 +434,9 @@ class ParserContext(object):
             return True
         return False
 
-    def get_required_bool(self, node):
-        # type: (Union[yaml.nodes.MappingNode, yaml.nodes.ScalarNode, yaml.nodes.SequenceNode]) -> bool
+    def get_required_bool(
+        self, node: yaml.nodes.MappingNode | yaml.nodes.ScalarNode | yaml.nodes.SequenceNode
+    ) -> bool:
         boolean_value = yaml.safe_load(node.value)
         if not isinstance(boolean_value, bool):
             self._add_node_error(
@@ -427,8 +446,9 @@ class ParserContext(object):
             )
         return boolean_value
 
-    def get_list(self, node):
-        # type: (Union[yaml.nodes.MappingNode, yaml.nodes.ScalarNode, yaml.nodes.SequenceNode]) -> List[str]
+    def get_list(
+        self, node: yaml.nodes.MappingNode | yaml.nodes.ScalarNode | yaml.nodes.SequenceNode
+    ) -> list[str]:
         """Get a YAML scalar or sequence node as a list of strings."""
         assert self.is_scalar_sequence_or_scalar_node(node, "unknown")
         if node.id == "scalar":
@@ -436,15 +456,15 @@ class ParserContext(object):
         # Unzip the list of ScalarNode
         return [v.value for v in node.value]
 
-    def add_duplicate_error(self, node, node_name):
-        # type: (yaml.nodes.Node, str) -> None
+    def add_duplicate_error(self, node: yaml.nodes.Node, node_name: str) -> None:
         """Add an error about a duplicate node."""
         self._add_node_error(
             node, ERROR_ID_DUPLICATE_NODE, "Duplicate node found for '%s'" % (node_name)
         )
 
-    def add_missing_required_field_error(self, node, node_parent, node_name):
-        # type: (yaml.nodes.Node, str, str) -> None
+    def add_missing_required_field_error(
+        self, node: yaml.nodes.Node, node_parent: str, node_name: str
+    ) -> None:
         """Add an error about a YAML node missing a required child."""
         self._add_node_error(
             node,
@@ -452,8 +472,9 @@ class ParserContext(object):
             "IDL node '%s' is missing required scalar '%s'" % (node_parent, node_name),
         )
 
-    def add_missing_ast_required_field_error(self, location, ast_type, ast_parent, ast_name):
-        # type: (common.SourceLocation, str, str, str) -> None
+    def add_missing_ast_required_field_error(
+        self, location: common.SourceLocation, ast_type: str, ast_parent: str, ast_name: str
+    ) -> None:
         """Add an error about a AST node missing a required child."""
         self._add_error(
             location,
@@ -461,8 +482,9 @@ class ParserContext(object):
             "%s '%s' is missing required scalar '%s'" % (ast_type, ast_parent, ast_name),
         )
 
-    def add_array_not_valid_error(self, location, ast_type, name):
-        # type: (common.SourceLocation, str, str) -> None
+    def add_array_not_valid_error(
+        self, location: common.SourceLocation, ast_type: str, name: str
+    ) -> None:
         """Add an error about a 'array' not being a valid type name."""
         self._add_error(
             location,
@@ -470,8 +492,9 @@ class ParserContext(object):
             "The %s '%s' cannot be named 'array'" % (ast_type, name),
         )
 
-    def add_bad_bson_type_error(self, location, ast_type, ast_parent, bson_type_name):
-        # type: (common.SourceLocation, str, str, str) -> None
+    def add_bad_bson_type_error(
+        self, location: common.SourceLocation, ast_type: str, ast_parent: str, bson_type_name: str
+    ) -> None:
         """Add an error about a bad bson type."""
         self._add_error(
             location,
@@ -480,8 +503,9 @@ class ParserContext(object):
             % (bson_type_name, ast_type, ast_parent),
         )
 
-    def add_bad_bson_scalar_type_error(self, location, ast_type, ast_parent, bson_type_name):
-        # type: (common.SourceLocation, str, str, str) -> None
+    def add_bad_bson_scalar_type_error(
+        self, location: common.SourceLocation, ast_type: str, ast_parent: str, bson_type_name: str
+    ) -> None:
         """Add an error about a bad list of bson types."""
         self._add_error(
             location,
@@ -493,8 +517,9 @@ class ParserContext(object):
             % (bson_type_name, ast_type, ast_parent),
         )
 
-    def add_bad_bson_bindata_subtype_error(self, location, ast_type, ast_parent, bson_type_name):
-        # type: (common.SourceLocation, str, str, str) -> None
+    def add_bad_bson_bindata_subtype_error(
+        self, location: common.SourceLocation, ast_type: str, ast_parent: str, bson_type_name: str
+    ) -> None:
         """Add an error about a bindata_subtype associated with a type that is not bindata."""
         self._add_error(
             location,
@@ -503,8 +528,9 @@ class ParserContext(object):
             % (ast_type, ast_parent, bson_type_name),
         )
 
-    def add_bad_bson_bindata_subtype_value_error(self, location, ast_type, ast_parent, value):
-        # type: (common.SourceLocation, str, str, str) -> None
+    def add_bad_bson_bindata_subtype_value_error(
+        self, location: common.SourceLocation, ast_type: str, ast_parent: str, value: str
+    ) -> None:
         """Add an error about a bad value for bindata_subtype."""
         self._add_error(
             location,
@@ -513,8 +539,7 @@ class ParserContext(object):
             % (value, ast_type, ast_parent),
         )
 
-    def add_bad_setat_specifier(self, location, specifier):
-        # type: (common.SourceLocation, str) -> None
+    def add_bad_setat_specifier(self, location: common.SourceLocation, specifier: str) -> None:
         """Add an error about a bad set_at specifier."""
         self._add_error(
             location,
@@ -522,8 +547,9 @@ class ParserContext(object):
             ("Unexpected set_at specifier: '%s', expected 'startup' or 'runtime'") % (specifier),
         )
 
-    def add_no_string_data_error(self, location, ast_type, ast_parent):
-        # type: (common.SourceLocation, str, str) -> None
+    def add_no_string_data_error(
+        self, location: common.SourceLocation, ast_type: str, ast_parent: str
+    ) -> None:
         """Add an error about using std::string_view for cpp_type."""
         self._add_error(
             location,
@@ -532,8 +558,9 @@ class ParserContext(object):
             % (ast_type, ast_parent),
         )
 
-    def add_ignored_field_must_be_empty_error(self, location, name, field_name):
-        # type: (common.SourceLocation, str, str) -> None
+    def add_ignored_field_must_be_empty_error(
+        self, location: common.SourceLocation, name: str, field_name: str
+    ) -> None:
         """Add an error about field must be empty for ignored fields."""
         self._add_error(
             location,
@@ -544,8 +571,9 @@ class ParserContext(object):
             % (name, field_name),
         )
 
-    def add_struct_default_must_be_true_or_empty_error(self, location, name):
-        # type: (common.SourceLocation, str) -> None
+    def add_struct_default_must_be_true_or_empty_error(
+        self, location: common.SourceLocation, name: str
+    ) -> None:
         """Add an error about default must be True or empty for fields of type struct."""
         self._add_error(
             location,
@@ -557,9 +585,8 @@ class ParserContext(object):
         )
 
     def add_not_custom_scalar_serialization_not_supported_error(
-        self, location, ast_type, ast_parent, bson_type_name
-    ):
-        # type: (common.SourceLocation, str, str, str) -> None
+        self, location: common.SourceLocation, ast_type: str, ast_parent: str, bson_type_name: str
+    ) -> None:
         """Add an error about field must be empty for fields of type struct."""
         self._add_error(
             location,
@@ -571,8 +598,9 @@ class ParserContext(object):
             % (ast_type, ast_parent, bson_type_name),
         )
 
-    def add_bad_any_type_use_error(self, location, bson_type, ast_type, ast_parent):
-        # type: (common.SourceLocation, str, str, str) -> None
+    def add_bad_any_type_use_error(
+        self, location: common.SourceLocation, bson_type: str, ast_type: str, ast_parent: str
+    ) -> None:
         """Add an error about any being used in a list of bson types."""
         self._add_error(
             location,
@@ -584,8 +612,9 @@ class ParserContext(object):
             % (bson_type, ast_type, ast_parent),
         )
 
-    def add_bad_cpp_numeric_type_use_error(self, location, ast_type, ast_parent, cpp_type):
-        # type: (common.SourceLocation, str, str, str) -> None
+    def add_bad_cpp_numeric_type_use_error(
+        self, location: common.SourceLocation, ast_type: str, ast_parent: str, cpp_type: str
+    ) -> None:
         """Add an error about any being used in a list of bson types."""
         self._add_error(
             location,
@@ -597,8 +626,9 @@ class ParserContext(object):
             % (cpp_type, ast_type, ast_parent),
         )
 
-    def add_bad_array_type_name_error(self, location, field_name, type_name):
-        # type: (common.SourceLocation, str, str) -> None
+    def add_bad_array_type_name_error(
+        self, location: common.SourceLocation, field_name: str, type_name: str
+    ) -> None:
         """Add an error about a field type having a malformed type name."""
         self._add_error(
             location,
@@ -610,8 +640,7 @@ class ParserContext(object):
             % (type_name, field_name),
         )
 
-    def add_array_no_default_error(self, location, field_name):
-        # type: (common.SourceLocation, str) -> None
+    def add_array_no_default_error(self, location: common.SourceLocation, field_name: str) -> None:
         """Add an error about an array having a type with a default value."""
         self._add_error(
             location,
@@ -620,8 +649,9 @@ class ParserContext(object):
             % (field_name),
         )
 
-    def add_cannot_find_import(self, location, imported_file_name):
-        # type: (common.SourceLocation, str) -> None
+    def add_cannot_find_import(
+        self, location: common.SourceLocation, imported_file_name: str
+    ) -> None:
         """Add an error about not being able to find an import."""
         self._add_error(
             location,
@@ -629,8 +659,9 @@ class ParserContext(object):
             "Could not resolve import '%s', file not found" % (imported_file_name),
         )
 
-    def add_bindata_no_default(self, location, ast_type, ast_parent):
-        # type: (common.SourceLocation, str, str) -> None
+    def add_bindata_no_default(
+        self, location: common.SourceLocation, ast_type: str, ast_parent: str
+    ) -> None:
         """Add an error about a bindata type with a default value."""
         self._add_error(
             location,
@@ -638,8 +669,13 @@ class ParserContext(object):
             ("Default values are not allowed for %s '%s'") % (ast_type, ast_parent),
         )
 
-    def add_duplicate_field_error(self, location, field_container, field_name, duplicate_location):
-        # type: (common.SourceLocation, str, str, common.SourceLocation) -> None
+    def add_duplicate_field_error(
+        self,
+        location: common.SourceLocation,
+        field_container: str,
+        field_name: str,
+        duplicate_location: common.SourceLocation,
+    ) -> None:
         """Add an error about duplicate fields as a result of chained structs/types."""
         self._add_error(
             location,
@@ -648,8 +684,9 @@ class ParserContext(object):
             % (field_container, field_name, duplicate_location),
         )
 
-    def add_chained_struct_not_found_error(self, location, struct_name):
-        # type: (common.SourceLocation, str) -> None
+    def add_chained_struct_not_found_error(
+        self, location: common.SourceLocation, struct_name: str
+    ) -> None:
         """Add an error about a chained_struct not found."""
         self._add_error(
             location,
@@ -657,8 +694,9 @@ class ParserContext(object):
             ("Type '%s' is not a valid chained struct") % (struct_name),
         )
 
-    def add_chained_nested_struct_no_strict_error(self, location, struct_name, nested_struct_name):
-        # type: (common.SourceLocation, str, str) -> None
+    def add_chained_nested_struct_no_strict_error(
+        self, location: common.SourceLocation, struct_name: str, nested_struct_name: str
+    ) -> None:
         """Add an error about strict parser validate and chained types."""
         self._add_error(
             location,
@@ -670,8 +708,7 @@ class ParserContext(object):
             % (nested_struct_name, struct_name),
         )
 
-    def add_empty_enum_error(self, node, name):
-        # type: (yaml.nodes.Node, str) -> None
+    def add_empty_enum_error(self, node: yaml.nodes.Node, name: str) -> None:
         """Add an error about an enum without values."""
         self._add_node_error(
             node,
@@ -679,8 +716,7 @@ class ParserContext(object):
             "Enum '%s' must have values specified but no values were found" % (name),
         )
 
-    def add_array_enum_error(self, location, field_name):
-        # type: (common.SourceLocation, str) -> None
+    def add_array_enum_error(self, location: common.SourceLocation, field_name: str) -> None:
         """Add an error for a field being an array of enums."""
         self._add_error(
             location,
@@ -688,8 +724,9 @@ class ParserContext(object):
             "Field '%s' cannot be an array of enums" % (field_name),
         )
 
-    def add_enum_bad_type_error(self, location, enum_name, enum_type):
-        # type: (common.SourceLocation, str, str) -> None
+    def add_enum_bad_type_error(
+        self, location: common.SourceLocation, enum_name: str, enum_type: str
+    ) -> None:
         """Add an error for an enum having the wrong type."""
         self._add_error(
             location,
@@ -697,8 +734,9 @@ class ParserContext(object):
             "Enum '%s' type '%s' is not a supported enum type" % (enum_name, enum_type),
         )
 
-    def add_enum_value_not_int_error(self, location, enum_name, enum_value, err_msg):
-        # type: (common.SourceLocation, str, str, str) -> None
+    def add_enum_value_not_int_error(
+        self, location: common.SourceLocation, enum_name: str, enum_value: str, err_msg: str
+    ) -> None:
         """Add an error for an enum value not being an integer."""
         self._add_error(
             location,
@@ -707,8 +745,9 @@ class ParserContext(object):
             % (enum_name, enum_value, err_msg),
         )
 
-    def add_enum_value_not_unique_error(self, location, enum_name):
-        # type: (common.SourceLocation, str) -> None
+    def add_enum_value_not_unique_error(
+        self, location: common.SourceLocation, enum_name: str
+    ) -> None:
         """Add an error for an enum having duplicate values."""
         self._add_error(
             location,
@@ -717,9 +756,12 @@ class ParserContext(object):
         )
 
     def add_bad_command_namespace_error(
-        self, location, command_name, command_namespace, valid_commands
-    ):
-        # type: (common.SourceLocation, str, str, List[str]) -> None
+        self,
+        location: common.SourceLocation,
+        command_name: str,
+        command_namespace: str,
+        valid_commands: list[str],
+    ) -> None:
         """Add an error about the namespace value not being a valid choice."""
         self._add_error(
             location,
@@ -728,8 +770,9 @@ class ParserContext(object):
             % (command_namespace, command_name, valid_commands),
         )
 
-    def add_bad_command_as_field_error(self, location, command_name):
-        # type: (common.SourceLocation, str) -> None
+    def add_bad_command_as_field_error(
+        self, location: common.SourceLocation, command_name: str
+    ) -> None:
         """Add an error about using a command for a field."""
         self._add_error(
             location,
@@ -741,8 +784,7 @@ class ParserContext(object):
             % (command_name),
         )
 
-    def add_bad_array_of_chain(self, location, field_name):
-        # type: (common.SourceLocation, str) -> None
+    def add_bad_array_of_chain(self, location: common.SourceLocation, field_name: str) -> None:
         """Add an error about a field being an array of chain_types."""
         self._add_error(
             location,
@@ -750,8 +792,9 @@ class ParserContext(object):
             "Field '%s' cannot be an array of chained types" % (field_name),
         )
 
-    def add_bad_field_default_and_optional(self, location, field_name):
-        # type: (common.SourceLocation, str) -> None
+    def add_bad_field_default_and_optional(
+        self, location: common.SourceLocation, field_name: str
+    ) -> None:
         """Add an error about a field being optional and having a default value."""
         self._add_error(
             location,
@@ -760,8 +803,9 @@ class ParserContext(object):
             % (field_name),
         )
 
-    def add_bad_struct_field_as_doc_sequence_error(self, location, struct_name, field_name):
-        # type: (common.SourceLocation, str, str) -> None
+    def add_bad_struct_field_as_doc_sequence_error(
+        self, location: common.SourceLocation, struct_name: str, field_name: str
+    ) -> None:
         """Add an error about using a field in a struct being marked with supports_doc_sequence."""
         self._add_error(
             location,
@@ -773,8 +817,9 @@ class ParserContext(object):
             % (field_name, struct_name),
         )
 
-    def add_bad_non_array_as_doc_sequence_error(self, location, struct_name, field_name):
-        # type: (common.SourceLocation, str, str) -> None
+    def add_bad_non_array_as_doc_sequence_error(
+        self, location: common.SourceLocation, struct_name: str, field_name: str
+    ) -> None:
         """Add an error about using a non-array type field being marked with supports_doc_sequence."""
         self._add_error(
             location,
@@ -786,8 +831,9 @@ class ParserContext(object):
             % (field_name, struct_name),
         )
 
-    def add_bad_non_object_as_doc_sequence_error(self, location, field_name):
-        # type: (common.SourceLocation, str) -> None
+    def add_bad_non_object_as_doc_sequence_error(
+        self, location: common.SourceLocation, field_name: str
+    ) -> None:
         """Add an error about using a non-struct or BSON object for a doc sequence."""
         self._add_error(
             location,
@@ -799,8 +845,9 @@ class ParserContext(object):
             % (field_name),
         )
 
-    def add_bad_command_name_duplicates_field(self, location, command_name):
-        # type: (common.SourceLocation, str) -> None
+    def add_bad_command_name_duplicates_field(
+        self, location: common.SourceLocation, command_name: str
+    ) -> None:
         """Add an error about a command and field having the same name."""
         self._add_error(
             location,
@@ -809,9 +856,8 @@ class ParserContext(object):
         )
 
     def add_bad_field_non_const_getter_in_immutable_struct_error(
-        self, location, struct_name, field_name
-    ):
-        # type: (common.SourceLocation, str, str) -> None
+        self, location: common.SourceLocation, struct_name: str, field_name: str
+    ) -> None:
         """Add an error about marking a field with non_const_getter in an immutable struct."""
         self._add_error(
             location,
@@ -823,8 +869,7 @@ class ParserContext(object):
             % (field_name, struct_name, struct_name),
         )
 
-    def add_useless_variant_error(self, location):
-        # type: (common.SourceLocation) -> None
+    def add_useless_variant_error(self, location: common.SourceLocation) -> None:
         """Add an error about a variant with 0 or 1 variant types."""
         self._add_error(
             location,
@@ -832,8 +877,7 @@ class ParserContext(object):
             ("Cannot declare a variant with only 0 or 1 variant types"),
         )
 
-    def add_variant_comparison_error(self, location):
-        # type: (common.SourceLocation) -> None
+    def add_variant_comparison_error(self, location: common.SourceLocation) -> None:
         """Add an error about a struct with generate_comparison_operators and a variant field."""
         self._add_error(
             location,
@@ -841,8 +885,9 @@ class ParserContext(object):
             ("generate_comparison_operators is not supported with variant types"),
         )
 
-    def add_variant_duplicate_types_error(self, location, field_name, type_name):
-        # type: (common.SourceLocation, str, str) -> None
+    def add_variant_duplicate_types_error(
+        self, location: common.SourceLocation, field_name: str, type_name: str
+    ) -> None:
         """Add an error about a variant having more than one alternative of the same BSON type."""
         self._add_error(
             location,
@@ -854,8 +899,7 @@ class ParserContext(object):
             % (field_name, type_name),
         )
 
-    def add_variant_structs_error(self, location, field_name):
-        # type: (common.SourceLocation, str) -> None
+    def add_variant_structs_error(self, location: common.SourceLocation, field_name: str) -> None:
         """Add an error about a variant having more than one struct alternative."""
         self._add_error(
             location,
@@ -867,8 +911,9 @@ class ParserContext(object):
             % (field_name,),
         )
 
-    def add_variant_enum_error(self, location, field_name, type_name):
-        # type: (common.SourceLocation, str, str) -> None
+    def add_variant_enum_error(
+        self, location: common.SourceLocation, field_name: str, type_name: str
+    ) -> None:
         """Add an error for a variant that can be an enum."""
         self._add_error(
             location,
@@ -877,8 +922,9 @@ class ParserContext(object):
             % (field_name, type_name),
         )
 
-    def add_bad_array_variant_types_error(self, location, type_name):
-        # type: (common.SourceLocation, str) -> None
+    def add_bad_array_variant_types_error(
+        self, location: common.SourceLocation, type_name: str
+    ) -> None:
         """Add an error about a field type having a malformed type name."""
         self._add_error(
             location,
@@ -890,8 +936,11 @@ class ParserContext(object):
             % (type_name),
         )
 
-    def is_scalar_non_negative_int_node(self, node, node_name):
-        # type: (Union[yaml.nodes.MappingNode, yaml.nodes.ScalarNode, yaml.nodes.SequenceNode], str) -> bool
+    def is_scalar_non_negative_int_node(
+        self,
+        node: yaml.nodes.MappingNode | yaml.nodes.ScalarNode | yaml.nodes.SequenceNode,
+        node_name: str,
+    ) -> bool:
         """Return True if this YAML node is a Scalar and a valid non-negative int."""
         if not self._is_node_type(node, node_name, "scalar"):
             return False
@@ -917,15 +966,17 @@ class ParserContext(object):
 
         return True
 
-    def get_non_negative_int(self, node):
-        # type: (Union[yaml.nodes.MappingNode, yaml.nodes.ScalarNode, yaml.nodes.SequenceNode]) -> int
+    def get_non_negative_int(
+        self, node: yaml.nodes.MappingNode | yaml.nodes.ScalarNode | yaml.nodes.SequenceNode
+    ) -> int:
         """Convert a scalar to an int."""
         assert self.is_scalar_non_negative_int_node(node, "unknown")
 
         return int(node.value)
 
-    def add_duplicate_comparison_order_field_error(self, location, struct_name, comparison_order):
-        # type: (common.SourceLocation, str, int) -> None
+    def add_duplicate_comparison_order_field_error(
+        self, location: common.SourceLocation, struct_name: str, comparison_order: int
+    ) -> None:
         """Add an error about fields having duplicate comparison_orders."""
         self._add_error(
             location,
@@ -934,8 +985,9 @@ class ParserContext(object):
             % (struct_name, comparison_order),
         )
 
-    def add_extranous_command_type(self, location, command_name):
-        # type: (common.SourceLocation, str) -> None
+    def add_extranous_command_type(
+        self, location: common.SourceLocation, command_name: str
+    ) -> None:
         """Add an error about commands having type when not needed."""
         self._add_error(
             location,
@@ -944,8 +996,9 @@ class ParserContext(object):
             % (command_name),
         )
 
-    def add_value_not_numeric_error(self, location, attrname, value):
-        # type: (common.SourceLocation, str, str) -> None
+    def add_value_not_numeric_error(
+        self, location: common.SourceLocation, attrname: str, value: str
+    ) -> None:
         """Add an error about non-numeric value where number expected."""
         self._add_error(
             location,
@@ -953,8 +1006,9 @@ class ParserContext(object):
             ("'%s' requires a numeric value, but %s can not be cast") % (attrname, value),
         )
 
-    def add_server_parameter_invalid_attr(self, location, attrname, conflicts):
-        # type: (common.SourceLocation, str, str) -> None
+    def add_server_parameter_invalid_attr(
+        self, location: common.SourceLocation, attrname: str, conflicts: str
+    ) -> None:
         """Add an error about invalid fields in a server parameter definition."""
         self._add_error(
             location,
@@ -962,8 +1016,9 @@ class ParserContext(object):
             ("'%s' attribute not permitted with '%s' server parameter") % (attrname, conflicts),
         )
 
-    def add_server_parameter_required_attr(self, location, attrname, required, dependant=None):
-        # type: (common.SourceLocation, str, str, str) -> None
+    def add_server_parameter_required_attr(
+        self, location: common.SourceLocation, attrname: str, required: str, dependant: str = None
+    ) -> None:
         """Add an error about missing fields in a server parameter definition."""
         qualifier = "" if dependant is None else (" when using '%s' attribute" % (dependant))
         self._add_error(
@@ -973,8 +1028,9 @@ class ParserContext(object):
             % (attrname, qualifier, required),
         )
 
-    def add_server_parameter_invalid_method_override(self, location, method):
-        # type: (common.SourceLocation, str) -> None
+    def add_server_parameter_invalid_method_override(
+        self, location: common.SourceLocation, method: str
+    ) -> None:
         """Add an error about invalid method override in SCP method override."""
         self._add_error(
             location,
@@ -982,8 +1038,7 @@ class ParserContext(object):
             ("No such method to override in server parameter class: '%s'") % (method),
         )
 
-    def add_bad_source_specifier(self, location, value):
-        # type: (common.SourceLocation, str) -> None
+    def add_bad_source_specifier(self, location: common.SourceLocation, value: str) -> None:
         """Add an error about invalid source specifier."""
         self._add_error(
             location,
@@ -991,8 +1046,7 @@ class ParserContext(object):
             ("'%s' is not a valid source specifier") % (value),
         )
 
-    def add_bad_duplicate_behavior(self, location, value):
-        # type: (common.SourceLocation, str) -> None
+    def add_bad_duplicate_behavior(self, location: common.SourceLocation, value: str) -> None:
         """Add an error about invalid duplicate behavior specifier."""
         self._add_error(
             location,
@@ -1000,8 +1054,9 @@ class ParserContext(object):
             ("'%s' is not a valid duplicate behavior specifier") % (value),
         )
 
-    def add_bad_numeric_range(self, location, attrname, value):
-        # type: (common.SourceLocation, str, str) -> None
+    def add_bad_numeric_range(
+        self, location: common.SourceLocation, attrname: str, value: str
+    ) -> None:
         """Add an error about invalid range specifier."""
         self._add_error(
             location,
@@ -1009,8 +1064,7 @@ class ParserContext(object):
             ("'%s' is not a valid numeric range for '%s'") % (value, attrname),
         )
 
-    def add_missing_shortname_for_positional_arg(self, location):
-        # type: (common.SourceLocation) -> None
+    def add_missing_shortname_for_positional_arg(self, location: common.SourceLocation) -> None:
         """Add an error about required short_name for positional args."""
         self._add_error(
             location,
@@ -1018,22 +1072,21 @@ class ParserContext(object):
             "Missing 'short_name' for positional arg",
         )
 
-    def add_invalid_short_name(self, location, name):
-        # type: (common.SourceLocation, str) -> None
+    def add_invalid_short_name(self, location: common.SourceLocation, name: str) -> None:
         """Add an error about invalid short names."""
         self._add_error(
             location, ERROR_ID_INVALID_SHORT_NAME, ("Invalid 'short_name' value '%s'") % (name)
         )
 
-    def add_invalid_single_name(self, location, name):
-        # type: (common.SourceLocation, str) -> None
+    def add_invalid_single_name(self, location: common.SourceLocation, name: str) -> None:
         """Add an error about invalid single names."""
         self._add_error(
             location, ERROR_ID_INVALID_SINGLE_NAME, ("Invalid 'single_name' value '%s'") % (name)
         )
 
-    def add_missing_short_name_with_single_name(self, location, name):
-        # type: (common.SourceLocation, str) -> None
+    def add_missing_short_name_with_single_name(
+        self, location: common.SourceLocation, name: str
+    ) -> None:
         """Add an error about missing required short name when using single name."""
         self._add_error(
             location,
@@ -1041,8 +1094,9 @@ class ParserContext(object):
             ("Missing 'short_name' required with 'single_name' value '%s'") % (name),
         )
 
-    def add_feature_flag_default_true_missing_version(self, location):
-        # type: (common.SourceLocation) -> None
+    def add_feature_flag_default_true_missing_version(
+        self, location: common.SourceLocation
+    ) -> None:
         """Add an error about a default flag with a default value of true and should be FCV gated but no version."""
         self._add_error(
             location,
@@ -1052,8 +1106,7 @@ class ParserContext(object):
             ),
         )
 
-    def add_feature_flag_default_false_has_version(self, location):
-        # type: (common.SourceLocation) -> None
+    def add_feature_flag_default_false_has_version(self, location: common.SourceLocation) -> None:
         """Add an error about a default flag with a default value of false but has a version."""
         self._add_error(
             location,
@@ -1061,8 +1114,9 @@ class ParserContext(object):
             ("The 'version' attribute is not allowed for feature flag that defaults to false"),
         )
 
-    def add_feature_flag_fcv_gated_false_has_unsupported_option(self, location, option_name):
-        # type: (common.SourceLocation) -> None
+    def add_feature_flag_fcv_gated_false_has_unsupported_option(
+        self, location: common.SourceLocation, option_name: str
+    ) -> None:
         """Add an error about a feature flag that should not be FCV gated but has an option for FCV gated feature flags."""
         self._add_error(
             location,
@@ -1073,8 +1127,9 @@ class ParserContext(object):
             ),
         )
 
-    def add_feature_flag_enabled_on_transitional_fcv_missing_safety_explanation(self, location):
-        # type: (common.SourceLocation) -> None
+    def add_feature_flag_enabled_on_transitional_fcv_missing_safety_explanation(
+        self, location: common.SourceLocation
+    ) -> None:
         """Add an error about a FCV gated feature flag enabled on transitional FCV with no safety explanation."""
         self._add_error(
             location,
@@ -1114,8 +1169,9 @@ class ParserContext(object):
             ),
         )
 
-    def add_invalid_feature_flag_default_value(self, location, flag_kind, desired_value):
-        # type: (common.SourceLocation, str, bool) -> None
+    def add_invalid_feature_flag_default_value(
+        self, location: common.SourceLocation, flag_kind: str, desired_value: str
+    ) -> None:
         """
         Add an error about an incremental rollout feature flag with an incompatible 'default'
         setting.
@@ -1138,8 +1194,9 @@ class ParserContext(object):
             ),
         )
 
-    def add_serialize_on_outgoing_requests_on_non_ifr_flag(self, location):
-        # type: (common.SourceLocation) -> None
+    def add_serialize_on_outgoing_requests_on_non_ifr_flag(
+        self, location: common.SourceLocation
+    ) -> None:
         """Add an error about serialize_on_outgoing_requests being used on a non-IFR flag."""
         self._add_error(
             location,
@@ -1150,8 +1207,9 @@ class ParserContext(object):
             ),
         )
 
-    def add_serialize_on_outgoing_requests_missing_version(self, location):
-        # type: (common.SourceLocation) -> None
+    def add_serialize_on_outgoing_requests_missing_version(
+        self, location: common.SourceLocation
+    ) -> None:
         """Add an error about serialize_on_outgoing_requests: true without version."""
         self._add_error(
             location,
@@ -1162,8 +1220,9 @@ class ParserContext(object):
             ),
         )
 
-    def add_reply_type_invalid_type(self, location, command_name, reply_type_name):
-        # type: (common.SourceLocation, str, str) -> None
+    def add_reply_type_invalid_type(
+        self, location: common.SourceLocation, command_name: str, reply_type_name: str
+    ) -> None:
         """Add an error about a command whose reply_type refers to an unknown type."""
         self._add_error(
             location,
@@ -1171,8 +1230,9 @@ class ParserContext(object):
             ("Command '%s' has invalid reply_type '%s'" % (command_name, reply_type_name)),
         )
 
-    def add_stability_no_api_version(self, location, command_name):
-        # type: (common.SourceLocation, str) -> None
+    def add_stability_no_api_version(
+        self, location: common.SourceLocation, command_name: str
+    ) -> None:
         """Add an error about a command with 'stability' but no 'api_version'."""
         self._add_error(
             location,
@@ -1180,8 +1240,7 @@ class ParserContext(object):
             ("Command '%s' specifies 'stability' but has no 'api_version'" % (command_name,)),
         )
 
-    def add_missing_reply_type(self, location, command_name):
-        # type: (common.SourceLocation, str) -> None
+    def add_missing_reply_type(self, location: common.SourceLocation, command_name: str) -> None:
         """Add an error about a command with 'api_version' but no 'reply_type'."""
         self._add_error(
             location,
@@ -1189,8 +1248,9 @@ class ParserContext(object):
             ("Command '%s' has an 'api_version' but no 'reply_type'" % (command_name,)),
         )
 
-    def add_bad_field_always_serialize_not_optional(self, location, field_name):
-        # type: (common.SourceLocation, str) -> None
+    def add_bad_field_always_serialize_not_optional(
+        self, location: common.SourceLocation, field_name: str
+    ) -> None:
         """Add an error about a field with 'always_serialize' but 'optional' isn't set to true."""
         self._add_error(
             location,
@@ -1198,8 +1258,7 @@ class ParserContext(object):
             ("Field '%s' specifies 'always_serialize' but 'optional' isn't true.") % (field_name),
         )
 
-    def add_duplicate_command_name_and_alias(self, node):
-        # type: (yaml.nodes.Node) -> None
+    def add_duplicate_command_name_and_alias(self, node: yaml.nodes.Node) -> None:
         """Add an error about a command name and command alias having the same name."""
         self._add_node_error(
             node,
@@ -1207,8 +1266,9 @@ class ParserContext(object):
             "Duplicate command_name and command_alias found.",
         )
 
-    def add_unknown_enum_value(self, location, enum_name, enum_value):
-        # type: (common.SourceLocation, str, str) -> None
+    def add_unknown_enum_value(
+        self, location: common.SourceLocation, enum_name: str, enum_value: str
+    ) -> None:
         """Add an error about an unknown enum value."""
         self._add_error(
             location,
@@ -1216,8 +1276,7 @@ class ParserContext(object):
             "Cannot find enum value '%s' in enum '%s'." % (enum_value, enum_name),
         )
 
-    def add_either_check_or_privilege(self, location):
-        # type: (common.SourceLocation) -> None
+    def add_either_check_or_privilege(self, location: common.SourceLocation) -> None:
         """Add an error about specifing both a check and a privilege or neither."""
         self._add_error(
             location,
@@ -1225,8 +1284,7 @@ class ParserContext(object):
             "Must specify either a 'check' and a 'privilege' in an access_check, not both.",
         )
 
-    def add_duplicate_action_types(self, location, name):
-        # type: (common.SourceLocation, str) -> None
+    def add_duplicate_action_types(self, location: common.SourceLocation, name: str) -> None:
         """Add an error about specifying an action type twice in the same list."""
         self._add_error(
             location,
@@ -1234,8 +1292,7 @@ class ParserContext(object):
             "Cannot specify an action_type '%s' more then once" % (name),
         )
 
-    def add_duplicate_access_check(self, location, name):
-        # type: (common.SourceLocation, str) -> None
+    def add_duplicate_access_check(self, location: common.SourceLocation, name: str) -> None:
         """Add an error about specifying an access check twice in the same list."""
         self._add_error(
             location,
@@ -1243,8 +1300,9 @@ class ParserContext(object):
             "Cannot specify an access_check '%s' more then once" % (name),
         )
 
-    def add_duplicate_privilege(self, location, resource_pattern, action_type):
-        # type: (common.SourceLocation, str, str) -> None
+    def add_duplicate_privilege(
+        self, location: common.SourceLocation, resource_pattern: str, action_type: str
+    ) -> None:
         """Add an error about specifying a privilege twice in the same list."""
         self._add_error(
             location,
@@ -1253,8 +1311,7 @@ class ParserContext(object):
             % (resource_pattern, action_type),
         )
 
-    def add_empty_access_check(self, location):
-        # type: (common.SourceLocation) -> None
+    def add_empty_access_check(self, location: common.SourceLocation) -> None:
         """Add an error about specifying one of ignore, none, simple or complex in an access check."""
         self._add_error(
             location,
@@ -1262,8 +1319,7 @@ class ParserContext(object):
             "Must one and only one of either a 'ignore', 'none', 'simple', or 'complex' in an access_check.",
         )
 
-    def add_missing_access_check(self, location, name):
-        # type: (common.SourceLocation, str) -> None
+    def add_missing_access_check(self, location: common.SourceLocation, name: str) -> None:
         """Add an error about a missing access_check when api_version != ""."""
         self._add_error(
             location,
@@ -1271,8 +1327,7 @@ class ParserContext(object):
             'Command "%s" has api_version != "" but is missing access_check.' % (name),
         )
 
-    def add_stability_unknown_value(self, location):
-        # type: (common.SourceLocation) -> None
+    def add_stability_unknown_value(self, location: common.SourceLocation) -> None:
         """Add an error about a field with unknown value set to 'stability' option."""
         self._add_error(
             location,
@@ -1280,8 +1335,7 @@ class ParserContext(object):
             "Field option 'stability' has unknown value, should be one of 'stable', 'unstable' or 'internal.'",
         )
 
-    def add_duplicate_unstable_stability(self, location):
-        # type: (common.SourceLocation) -> None
+    def add_duplicate_unstable_stability(self, location: common.SourceLocation) -> None:
         """Add an error about a field specifying both 'unstable' and 'stability'."""
         self._add_error(
             location,
@@ -1291,8 +1345,9 @@ class ParserContext(object):
             ),
         )
 
-    def add_must_declare_shape_type(self, location, struct_name, field_name):
-        # type: (common.SourceLocation, str, str) -> None
+    def add_must_declare_shape_type(
+        self, location: common.SourceLocation, struct_name: str, field_name: str
+    ) -> None:
         """Add an error about a field not specifying either query_shape_literal or query_shape_anonymize if the struct is query_shape_component."""
         self._add_error(
             location,
@@ -1300,8 +1355,9 @@ class ParserContext(object):
             f"Field '{field_name}' must specify either 'query_shape_literal' or 'query_shape_anonymize' since struct '{struct_name}' is a query shape component.",
         )
 
-    def add_must_be_query_shape_component(self, location, struct_name, field_name):
-        # type: (common.SourceLocation, str, str) -> None
+    def add_must_be_query_shape_component(
+        self, location: common.SourceLocation, struct_name: str, field_name: str
+    ) -> None:
         self._add_error(
             location,
             ERROR_ID_CANNOT_DECLARE_SHAPE_LITERAL,
@@ -1336,8 +1392,7 @@ class ParserContext(object):
             "Fields cannot have unsafe_dangerous_disable_extra_field_duplicate_checks = true. unsafe_dangerous_disable_extra_field_duplicate_checks on non field structs",
         )
 
-    def add_bad_cpp_namespace(self, location, namespace):
-        # type: (common.SourceLocation, str) -> None
+    def add_bad_cpp_namespace(self, location: common.SourceLocation, namespace: str) -> None:
         self._add_error(
             location,
             ERROR_ID_BAD_CPP_NAMESPACE,
@@ -1353,8 +1408,9 @@ class ParserContext(object):
             f"Bad visibility value '{mod_visibility}', only public, public_for_technical_reasons, private, file_private, unfortunately_open, needs_replacement, and use_replacement(...) are accepted",
         )
 
-    def add_strict_reply_not_allowed(self, location, struct_name, reply_root_name):
-        # type: (common.SourceLocation, str, str) -> None
+    def add_strict_reply_not_allowed(
+        self, location: common.SourceLocation, struct_name: str, reply_root_name: str
+    ) -> None:
         """Add an error about a reply struct that is strict."""
         self._add_error(
             location,
@@ -1366,8 +1422,7 @@ class ParserContext(object):
         )
 
 
-def _assert_unique_error_messages():
-    # type: () -> None
+def _assert_unique_error_messages() -> None:
     """Assert that error codes are unique."""
     error_ids = []
     for module_member in inspect.getmembers(sys.modules[__name__]):
