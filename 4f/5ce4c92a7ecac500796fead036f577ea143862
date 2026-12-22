@@ -1,0 +1,200 @@
+{
+  "merge_info": {
+    "target_branch": "master",
+    "target_branch_sha": "bc86dd21918bbd896ec6777b7fb4a37d33af3566",
+    "merge_commit": "0c12e3f3a5a89a04456503799b2c82ffdb19af06"
+  },
+  "mergai_version": "0.1.dev1+g9f8ddcccc",
+  "solutions": [
+    {
+      "status": "success",
+      "is_error": false,
+      "duration_ms": 75446,
+      "num_turns": 10,
+      "stop_reason": "end_turn",
+      "total_cost_usd": 0.40081100000000003,
+      "modelUsage": {
+        "claude-opus-4-8": {
+          "inputTokens": 16,
+          "outputTokens": 6867,
+          "cacheReadInputTokens": 180962,
+          "cacheCreationInputTokens": 22172,
+          "webSearchRequests": 0,
+          "costUSD": 0.40081100000000003,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 64000,
+          "thinkingTokens": 1222,
+          "cacheCreationEphemeral5mInputTokens": 22172,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-opus-4-8",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "stats": {
+        "models": {
+          "claude-opus-4-8": {
+            "tokens": {
+              "input": 16,
+              "output": 6867,
+              "cache_read": 180962,
+              "cache_creation": 22172
+            },
+            "cost_usd": 0.40081100000000003
+          }
+        }
+      },
+      "text_result": "Both conflicts resolved. Summary:\n\n**Nature of the conflict:** An upstream commit (`5f21b07`) migrated IDL type-comment annotations (`# type: (...)`) to inline PEP 604 annotations (`node: X | Y`). This collided with Percona's PSMDB-1810 additions that sat in the same hunks using the old style.\n\n**Resolution:**\n- **errors.py** \u2014 Kept Percona's `is_sequence_mapping_or_scalar` and `is_scalar_or_sequence_or_mapping_node` methods, and took upstream's new inline signatures for the shared `is_scalar_sequence_or_scalar_node` / `is_scalar_or_mapping_node`. Rewrote the Percona methods in the new annotation style for consistency.\n- **parser.py** \u2014 Kept Percona's `_parse_expression_or_sequence` and `_parse_sequence_of_scalar_or_mapping`, took upstream's one-line inline signature for the shared `_parse_validator`, and converted the Percona functions to inline annotations.\n\nI confirmed via `git log -S` that these are genuine Percona (PSMDB-1810) additions \u2014 not resurrected upstream symbols \u2014 and that they're still referenced elsewhere in `parser.py`. Both files pass `ast.parse` and contain no leftover conflict markers.",
+      "response": {
+        "summary": "Resolved both conflicts, which stem from an upstream migration of type-comment annotations (# type: ...) to inline PEP 604 annotations clashing with Percona's PSMDB-1810 additions. Kept the Percona-added helper methods/functions and adapted them to upstream's new inline-annotation style, while taking upstream's new signatures for the shared symbols.",
+        "resolved": {
+          "buildscripts/idl/idl/errors.py": "Kept Percona's PSMDB-1810 methods is_sequence_mapping_or_scalar and is_scalar_or_sequence_or_mapping_node (confirmed Percona-authored via git log -S and still referenced in parser.py). Converted their signatures from legacy '# type:' comments to upstream's inline 'node: yaml.nodes.MappingNode | yaml.nodes.ScalarNode | yaml.nodes.SequenceNode, node_name: str) -> bool' style, and adopted upstream's new inline signatures for the shared is_scalar_sequence_or_scalar_node and is_scalar_or_mapping_node methods.",
+          "buildscripts/idl/idl/parser.py": "Kept Percona's PSMDB-1810 functions _parse_expression_or_sequence and _parse_sequence_of_scalar_or_mapping (used by the validator rules at lines ~1100-1101), converting their legacy '# type:' comments to inline annotations (list[...] and X | Y) to match upstream. Adopted upstream's new one-line inline signature for the shared _parse_validator."
+        },
+        "unresolved": {},
+        "modified": {},
+        "review_notes": "The two Percona additions were verified as PSMDB-1810 work (git log -S) and are actively referenced (is_scalar_or_sequence_or_mapping_node in parser.py:118; _parse_expression_or_sequence/_parse_sequence_of_scalar_or_mapping in parser.py:1100-1101), so they were preserved. For consistency with upstream's annotation migration they were rewritten in the new inline PEP 604 style rather than leaving legacy '# type:' comments. Both files pass ast.parse and contain no remaining conflict markers or legacy List[/Union[ annotations."
+      },
+      "session": {
+        "messages": [
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [
+              "I'll start by reading the conflicted files to understand the full context."
+            ],
+            "tools_used": []
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Read"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Read"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [
+              "Let me verify these added methods are Percona-specific and check their usage."
+            ],
+            "tools_used": []
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Bash"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Grep"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [
+              "Both confirmed as Percona additions (PSMDB-1810) and actively used. I'll keep them, converting to upstream's new inline-annotation style. Now resolving errors.py:"
+            ],
+            "tools_used": []
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Edit"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Edit"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [
+              "Now resolving parser.py:"
+            ],
+            "tools_used": []
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Edit"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [
+              "Let me verify no conflict markers remain and check the annotation style matches upstream conventions:"
+            ],
+            "tools_used": []
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Bash"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [
+              "All conflict markers removed, both files parse cleanly, and no legacy `List[`/`Union[` annotations remain. Writing the response:"
+            ],
+            "tools_used": []
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Write"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [
+              "Both conflicts resolved. Summary:\n\n**Nature of the conflict:** An upstream commit (`5f21b07`) migrated IDL type-comment annotations (`# type: (...)`) to inline PEP 604 annotations (`node: X | Y`). This collided with Percona's PSMDB-1810 additions that sat in the same hunks using the old style.\n\n**Resolution:**\n- **errors.py** \u2014 Kept Percona's `is_sequence_mapping_or_scalar` and `is_scalar_or_sequence_or_mapping_node` methods, and took upstream's new inline signatures for the shared `is_scalar_sequence_or_scalar_node` / `is_scalar_or_mapping_node`. Rewrote the Percona methods in the new annotation style for consistency.\n- **parser.py** \u2014 Kept Percona's `_parse_expression_or_sequence` and `_parse_sequence_of_scalar_or_mapping`, took upstream's one-line inline signature for the shared `_parse_validator`, and converted the Percona functions to inline annotations.\n\nI confirmed via `git log -S` that these are genuine Percona (PSMDB-1810) additions \u2014 not resurrected upstream symbols \u2014 and that they're still referenced elsewhere in `parser.py`. Both files pass `ast.parse` and contain no leftover conflict markers."
+            ],
+            "tools_used": []
+          }
+        ],
+        "metadata": {
+          "lastPrompt": "Read @/home/runner/work/percona-server-mongodb/percona-server-mongodb/.cache/mergai/prompt_20261222_051058_879586.md and write your JSON response to @/home/runner/work/percona-server-mongodb/percona-s\u2026"
+        }
+      },
+      "agent_info": {
+        "agent_type": "claude_cli",
+        "version": "2.1.354 (Claude Code)"
+      },
+      "type": "conflict_resolution"
+    }
+  ]
+}
