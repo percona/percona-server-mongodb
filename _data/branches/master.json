@@ -5,15 +5,15 @@
   "upstream_ref": "mongodb/master",
   "is_up_to_date": false,
   "divergence": {
-    "commits_behind": 48,
-    "days_behind": 9,
-    "unmerged_oldest_age_days": 9.717859325185184,
-    "files_affected": 311,
-    "total_additions": 11986,
-    "total_deletions": 3592,
+    "commits_behind": 64,
+    "days_behind": 10,
+    "unmerged_oldest_age_days": 10.115772357280093,
+    "files_affected": 400,
+    "total_additions": 19287,
+    "total_deletions": 5502,
     "date_range": {
       "first": "2026-12-12T03:21:33+00:00",
-      "last": "2026-12-14T20:01:26+00:00"
+      "last": "2026-12-15T02:09:58+00:00"
     }
   },
   "last_merged_commit": {
@@ -41,6 +41,166 @@
     "reason": "force:important_files"
   },
   "unmerged_commits": [
+    {
+      "sha": "f7dd60b54d18d5bc9aa566dd749b6d656b32884a",
+      "short_sha": "f7dd60b54d1",
+      "date": "2026-12-15T02:09:58+00:00",
+      "author": {
+        "name": "adelinexchen",
+        "email": "100674217+adelinexchen@users.noreply.github.com"
+      },
+      "summary": "SERVER-139722 Create feature flag for cell cutover (#69187)"
+    },
+    {
+      "sha": "e34955609d2c6f0e64a84bdc0af435535cd94916",
+      "short_sha": "e34955609d2",
+      "date": "2026-12-15T01:58:20+00:00",
+      "author": {
+        "name": "DennisSHCheung",
+        "email": "40588409+DennisSHCheung@users.noreply.github.com"
+      },
+      "summary": "SERVER-131942 Add project feature flag for SPM-4834 (#68962)"
+    },
+    {
+      "sha": "418cfadb0115175a4f2262603ad5cd5f2cdf0365",
+      "short_sha": "418cfadb011",
+      "date": "2026-12-15T00:09:12+00:00",
+      "author": {
+        "name": "Andrew Bradshaw",
+        "email": "andrew.bradshaw@mongodb.com"
+      },
+      "summary": "SERVER-140294: Only allow promote_custom_build to run on package task (#67891)"
+    },
+    {
+      "sha": "0db70393b646a2a486820cef9b22f27ab81290cb",
+      "short_sha": "0db70393b64",
+      "date": "2026-12-14T23:30:24+00:00",
+      "author": {
+        "name": "Mariano Shaar",
+        "email": "47160550+shaargtz@users.noreply.github.com"
+      },
+      "summary": "SERVER-137429: Collect findAndModify query stats metrics and explain shape hash (#67600)"
+    },
+    {
+      "sha": "df5457d7dfabf09ed3477f1134949011cac0f2cc",
+      "short_sha": "df5457d7dfa",
+      "date": "2026-12-14T22:51:00+00:00",
+      "author": {
+        "name": "Kyle Burgess",
+        "email": "90669224+kyleburgess2025@users.noreply.github.com"
+      },
+      "summary": "SERVER-141622 Drop wall-clock overdue interrupt assertion from distinct test (#69213)"
+    },
+    {
+      "sha": "6cdcea656c2963de097a781af686ab521bd6a853",
+      "short_sha": "6cdcea656c2",
+      "date": "2026-12-14T22:41:24+00:00",
+      "author": {
+        "name": "Mariano Shaar",
+        "email": "47160550+shaargtz@users.noreply.github.com"
+      },
+      "summary": "SERVER-138488: Register findAndModify query stats from the write execution path (#65845)"
+    },
+    {
+      "sha": "a1c8a9bff3c9a22541068969ed98ff4b74c4e3c1",
+      "short_sha": "a1c8a9bff3c",
+      "date": "2026-12-14T22:08:46+00:00",
+      "author": {
+        "name": "Benjamin Pearce",
+        "email": "benjamin.pearce@mongodb.com"
+      },
+      "summary": "SERVER-141560: remove index mutex contention in record traversal (#69090)"
+    },
+    {
+      "sha": "921a6658ed2c8b6f3dd8e3b970990cf47aacf8ec",
+      "short_sha": "921a6658ed2",
+      "date": "2026-12-14T22:02:17+00:00",
+      "author": {
+        "name": "Indy Prentice",
+        "email": "iprentic@users.noreply.github.com"
+      },
+      "summary": "SERVER-135295: Log and emit a metric when a node detects that another node of the replset has gone back in time (#66428)"
+    },
+    {
+      "sha": "0512795687913967ffe68e42ef9147782552babf",
+      "short_sha": "05127956879",
+      "date": "2026-12-14T21:59:27+00:00",
+      "author": {
+        "name": "Logan Karbiner",
+        "email": "lkarbiner@users.noreply.github.com"
+      },
+      "summary": "SERVER-136887 Fix out-of-order issue in UpdateObjectNode::apply() (#69015)"
+    },
+    {
+      "sha": "071eebdc489ff402df5a6eefcd9b3ed0272165e0",
+      "short_sha": "071eebdc489",
+      "date": "2026-12-14T21:39:54+00:00",
+      "author": {
+        "name": "Moustafa Maher",
+        "email": "m.maher@mongodb.com"
+      },
+      "summary": "SERVER-137571 Bound the number of sessions waiting to be ended by maxSessions (#65703)"
+    },
+    {
+      "sha": "881d4e6490316d766d07b682cb056363e3b43043",
+      "short_sha": "881d4e64903",
+      "date": "2026-12-14T21:27:56+00:00",
+      "author": {
+        "name": "aaron-baruch",
+        "email": "aaron.baruch@mongodb.com"
+      },
+      "summary": "SERVER-116396 Measure query stats entry size in query_stats_server_status_metrics.js (#68944)"
+    },
+    {
+      "sha": "69ce54be108c9a97350ea34a0f77361035582316",
+      "short_sha": "69ce54be108",
+      "date": "2026-12-14T21:16:13+00:00",
+      "author": {
+        "name": "Zack Winter",
+        "email": "3457246+zackwintermdb@users.noreply.github.com"
+      },
+      "summary": "SERVER-140726: Build monguard's s2n backend and release profile with Bazel (#67536)"
+    },
+    {
+      "sha": "0c12e3f3a5a89a04456503799b2c82ffdb19af06",
+      "short_sha": "0c12e3f3a5a",
+      "date": "2026-12-14T21:11:54+00:00",
+      "author": {
+        "name": "wt-vendoring-bot[bot]",
+        "email": "169275211+wt-vendoring-bot[bot]@users.noreply.github.com"
+      },
+      "summary": "Import wiredtiger: d3da21e64ea1daafd96279184dccf4bdcc4c993e from branch mongodb-master (#69205)"
+    },
+    {
+      "sha": "3e73416cf802a1dbe61fe2e8c538c512087a2dea",
+      "short_sha": "3e73416cf80",
+      "date": "2026-12-14T20:53:19+00:00",
+      "author": {
+        "name": "Steve McClure",
+        "email": "steve.mcclure@mongodb.com"
+      },
+      "summary": "SERVER-141572: Bump evergreen-py to 3.23.0 (#69132)"
+    },
+    {
+      "sha": "52699883d67ee57925d06229e0ffa25aa0290b0b",
+      "short_sha": "52699883d67",
+      "date": "2026-12-14T20:45:44+00:00",
+      "author": {
+        "name": "Binh Vo",
+        "email": "146007384+binhvomongodb@users.noreply.github.com"
+      },
+      "summary": "SERVER-140924 Finish meta-sorted bucket catalog staging path (#69119)"
+    },
+    {
+      "sha": "8b1a893b8d9da46afacb54718af733142b55bb19",
+      "short_sha": "8b1a893b8d9",
+      "date": "2026-12-14T20:31:38+00:00",
+      "author": {
+        "name": "Ryan Berryhill",
+        "email": "ryan.berryhill@mongodb.com"
+      },
+      "summary": "SERVER-140595 Run absl-cpp import.sh so vendored code is up-to-date (#69235)"
+    },
     {
       "sha": "94ae5ec2fb0764b4eb78e248133bd626c8764e36",
       "short_sha": "94ae5ec2fb0",
@@ -582,10 +742,33 @@
           "num_of_dirs": 20
         }
       }
+    },
+    {
+      "commit": {
+        "sha": "0c12e3f3a5a89a04456503799b2c82ffdb19af06",
+        "short_sha": "0c12e3f3a5a",
+        "date": "2026-12-14T21:11:54+00:00",
+        "author": {
+          "name": "wt-vendoring-bot[bot]",
+          "email": "169275211+wt-vendoring-bot[bot]@users.noreply.github.com"
+        },
+        "summary": "Import wiredtiger: d3da21e64ea1daafd96279184dccf4bdcc4c993e from branch mongodb-master (#69205)"
+      },
+      "strategy_name": "huge_commit",
+      "result": {
+        "expression": "(num_of_files >= 100 or num_of_lines >= 5000 or num_of_dirs > 10)",
+        "evaluated_vars": {
+          "num_of_files": 42,
+          "num_of_lines": 4846,
+          "lines_added": 3230,
+          "lines_deleted": 1616,
+          "num_of_dirs": 20
+        }
+      }
     }
   ],
   "repo_url": "https://github.com/percona/percona-server-mongodb",
-  "generated_at": "2026-12-21 20:35:05",
+  "generated_at": "2026-12-22 06:07:56",
   "branch_name": "master",
   "display_name": "master"
 }
