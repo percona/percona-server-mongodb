@@ -262,6 +262,10 @@ void shutdownGlobalStorageEngineCleanly(ServiceContext* service, bool memLeakAll
     storageEngine->cleanShutdown(service, memLeakAllowed);
 }
 
+void testingBuildAndTest(int first) {
+    LOGV2(29317, "Lorem ipsum abrakadabra", "fakeValue"_attr = first);
+}
+
 void reinitializeStorageEngine(OperationContext* opCtx,
                                StorageEngineInitFlags initFlags,
                                bool isReplSet,
