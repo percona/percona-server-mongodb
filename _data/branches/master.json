@@ -5,42 +5,52 @@
   "upstream_ref": "mongodb/master",
   "is_up_to_date": false,
   "divergence": {
-    "commits_behind": 81,
-    "days_behind": 8,
-    "unmerged_oldest_age_days": 8.369677895833334,
-    "files_affected": 493,
-    "total_additions": 39989,
-    "total_deletions": 4170,
+    "commits_behind": 33,
+    "days_behind": 7,
+    "unmerged_oldest_age_days": 7.76078940082176,
+    "files_affected": 300,
+    "total_additions": 12530,
+    "total_deletions": 3226,
     "date_range": {
-      "first": "2026-12-14T21:16:13+00:00",
-      "last": "2026-12-16T00:44:08+00:00"
+      "first": "2026-12-15T16:58:22+00:00",
+      "last": "2026-12-16T09:12:10+00:00"
     }
   },
   "last_merged_commit": {
-    "sha": "0c12e3f3a5a89a04456503799b2c82ffdb19af06",
-    "short_sha": "0c12e3f3a5a",
-    "date": "2026-12-14T21:11:54+00:00",
+    "sha": "a0c065a4d1a87e7559cba3b569886d3d82ed58b3",
+    "short_sha": "a0c065a4d1a",
+    "date": "2026-12-15T16:57:12+00:00",
     "author": {
-      "name": "wt-vendoring-bot[bot]",
-      "email": "169275211+wt-vendoring-bot[bot]@users.noreply.github.com"
+      "name": "auto-revert-app[bot]",
+      "email": "166078896+auto-revert-app[bot]@users.noreply.github.com"
     },
-    "summary": "Import wiredtiger: d3da21e64ea1daafd96279184dccf4bdcc4c993e from branch mongodb-master (#69205)"
+    "summary": "Revert \"SERVER-129627: Add adjacent CBR plan cost ratio serverStatus metrics (#68407)\" (#69356)"
   },
   "first_unmerged_commit": {
-    "sha": "69ce54be108c9a97350ea34a0f77361035582316",
-    "short_sha": "69ce54be108",
-    "date": "2026-12-14T21:16:13+00:00",
+    "sha": "d607beb8918018c17f019c3c771fbbb61cdd533e",
+    "short_sha": "d607beb8918",
+    "date": "2026-12-15T16:58:22+00:00",
     "author": {
-      "name": "Zack Winter",
-      "email": "3457246+zackwintermdb@users.noreply.github.com"
+      "name": "Yujin Kang Park",
+      "email": "36410031+ykangpark@users.noreply.github.com"
     },
-    "summary": "SERVER-140726: Build monguard's s2n backend and release profile with Bazel (#67536)"
+    "summary": "SERVER-140335 Fix DSC noPassthrough tests relying on local database (#69208)"
   },
   "gate": {
     "open": true,
-    "reason": "force:important_files"
+    "reason": "force:conflict"
   },
   "unmerged_commits": [
+    {
+      "sha": "2e317cf13d7bd5b5e508ff070366e232a25a8e0c",
+      "short_sha": "2e317cf13d7",
+      "date": "2026-12-16T09:12:10+00:00",
+      "author": {
+        "name": "Vadim Piven",
+        "email": "vadim@piven.tech"
+      },
+      "summary": "SERVER-141205 Respect query collation in MCV/NDV estimation (#68732)"
+    },
     {
       "sha": "a3095ab850432dc96f535c80d33561b3e7880291",
       "short_sha": "a3095ab8504",
@@ -360,560 +370,9 @@
         "email": "36410031+ykangpark@users.noreply.github.com"
       },
       "summary": "SERVER-140335 Fix DSC noPassthrough tests relying on local database (#69208)"
-    },
-    {
-      "sha": "a0c065a4d1a87e7559cba3b569886d3d82ed58b3",
-      "short_sha": "a0c065a4d1a",
-      "date": "2026-12-15T16:57:12+00:00",
-      "author": {
-        "name": "auto-revert-app[bot]",
-        "email": "166078896+auto-revert-app[bot]@users.noreply.github.com"
-      },
-      "summary": "Revert \"SERVER-129627: Add adjacent CBR plan cost ratio serverStatus metrics (#68407)\" (#69356)"
-    },
-    {
-      "sha": "d7b44309127b042163fb5760565efd7abeadf957",
-      "short_sha": "d7b44309127",
-      "date": "2026-12-15T16:34:10+00:00",
-      "author": {
-        "name": "Yujin Kang Park",
-        "email": "36410031+ykangpark@users.noreply.github.com"
-      },
-      "summary": "SERVER-140350 Fix shard_catalog_expired_history_filtering*.js tests on DSC (#69296)"
-    },
-    {
-      "sha": "7b317a048ebc6eb506b7f799d4dc4b3acae8c91c",
-      "short_sha": "7b317a048eb",
-      "date": "2026-12-15T16:30:44+00:00",
-      "author": {
-        "name": "Daniel Moody",
-        "email": "dmoody256@gmail.com"
-      },
-      "summary": "SERVER-141551: Fix Evergreen Bazel retries after a Windows timeout (#69024)"
-    },
-    {
-      "sha": "4086ed00695a35f17afb15721302bd683a7efded",
-      "short_sha": "4086ed00695",
-      "date": "2026-12-15T16:25:53+00:00",
-      "author": {
-        "name": "Daniel Moody",
-        "email": "dmoody256@gmail.com"
-      },
-      "summary": "SERVER-141573: Use static Weaver on PPC64LE and s390x (#69152)"
-    },
-    {
-      "sha": "0d2a8d2c5862e1a1a7ea4ed983891c5335282b42",
-      "short_sha": "0d2a8d2c586",
-      "date": "2026-12-15T16:20:05+00:00",
-      "author": {
-        "name": "Moustafa Maher",
-        "email": "m.maher@mongodb.com"
-      },
-      "summary": "SERVER-137591 Fix session ID resource utilization (#66076)"
-    },
-    {
-      "sha": "442656afc037c656a14eaab246643ab676897744",
-      "short_sha": "442656afc03",
-      "date": "2026-12-15T16:18:52+00:00",
-      "author": {
-        "name": "Evan Bergeron",
-        "email": "evanbergeron@users.noreply.github.com"
-      },
-      "summary": "SERVER-138873 Reject BSONColumn values in $deserializeEJSON (#69259)"
-    },
-    {
-      "sha": "9c2e51c707df17782af235222cf040e5f20ad3e3",
-      "short_sha": "9c2e51c707d",
-      "date": "2026-12-15T16:18:13+00:00",
-      "author": {
-        "name": "Abhik Ray",
-        "email": "abhikaboy@gmail.com"
-      },
-      "summary": "SERVER-139705 record immediate irrl admissions in admission context (#68648)"
-    },
-    {
-      "sha": "698e4ff448849a2bd60a86b62ff0c75b1fa8dcc3",
-      "short_sha": "698e4ff4488",
-      "date": "2026-12-15T15:21:58+00:00",
-      "author": {
-        "name": "Catalin Sumanaru",
-        "email": "catalin.sumanaru@mongodb.com"
-      },
-      "summary": "SERVER-137292 Shred collection validator constants in the ExpressionConstant constructor (#64757)"
-    },
-    {
-      "sha": "23d6cfdb6b17165f28838160b07bd8145a00c735",
-      "short_sha": "23d6cfdb6b1",
-      "date": "2026-12-15T15:16:27+00:00",
-      "author": {
-        "name": "Finley Lau",
-        "email": "finley.lau@mongodb.com"
-      },
-      "summary": "SERVER-141645: Exclude change_streams kill_secondary suite from the in-memory variant (#69229)"
-    },
-    {
-      "sha": "18e55f0fb6eeefecbce266bcaee799c454bdf7ff",
-      "short_sha": "18e55f0fb6e",
-      "date": "2026-12-15T15:15:40+00:00",
-      "author": {
-        "name": "Henri Nikku",
-        "email": "henri.nikku@mongodb.com"
-      },
-      "summary": "SERVER-141316 Cache constant types (#69110)"
-    },
-    {
-      "sha": "26dc3584b2f16f9baccfd3277bc798ab1b597238",
-      "short_sha": "26dc3584b2f",
-      "date": "2026-12-15T15:08:43+00:00",
-      "author": {
-        "name": "Anja Kalaba",
-        "email": "anja.kalaba@mongodb.com"
-      },
-      "summary": "SERVER-125802 Standby should set rollback timestamp when applying aborts for prepared transactions (#68963)"
-    },
-    {
-      "sha": "0f54b21e427092e05cd4b1e5d1b37a74eb98f454",
-      "short_sha": "0f54b21e427",
-      "date": "2026-12-15T15:04:01+00:00",
-      "author": {
-        "name": "Igor Praznik",
-        "email": "95708172+igpraznik@users.noreply.github.com"
-      },
-      "summary": "SERVER-141458 Skip create_collection.js storage-tier checks in mixed-binary stepdown suites (#69228)"
-    },
-    {
-      "sha": "90a77878e0ccbf1afda4fbea5d46f62e6a53f5fd",
-      "short_sha": "90a77878e0c",
-      "date": "2026-12-15T15:00:37+00:00",
-      "author": {
-        "name": "Jan",
-        "email": "jsteemann@users.noreply.github.com"
-      },
-      "summary": "SERVER-141737: Fix EOT backfilling on config server (#69231)"
-    },
-    {
-      "sha": "9ac33b6e9b87ff33f9fd026b96b78c94f8411f36",
-      "short_sha": "9ac33b6e9b8",
-      "date": "2026-12-15T14:38:02+00:00",
-      "author": {
-        "name": "aaron-baruch",
-        "email": "aaron.baruch@mongodb.com"
-      },
-      "summary": "SERVER-133691 Rename query stats sampling parameters via deprecated_name aliases (#69120)"
-    },
-    {
-      "sha": "613b17c983bceeeff3bed7d4bd6981eec5a607b3",
-      "short_sha": "613b17c983b",
-      "date": "2026-12-15T14:35:08+00:00",
-      "author": {
-        "name": "Jan",
-        "email": "jsteemann@users.noreply.github.com"
-      },
-      "summary": "SERVER-141610: Add test for placement history lost (#69191)"
-    },
-    {
-      "sha": "5ff8302a8faa67246504a26b7459a9a9715455ac",
-      "short_sha": "5ff8302a8fa",
-      "date": "2026-12-15T14:33:52+00:00",
-      "author": {
-        "name": "Serhii Lysenko",
-        "email": "serhii.lysenko@mongodb.com"
-      },
-      "summary": "SERVER-129627: Add adjacent CBR plan cost ratio serverStatus metrics (#68407)"
-    },
-    {
-      "sha": "f5d063558ee6ae89ce53ea958cabeca9d8eb8dae",
-      "short_sha": "f5d063558ee",
-      "date": "2026-12-15T14:33:12+00:00",
-      "author": {
-        "name": "Aitor Esteve Alvarado",
-        "email": "aitor.esteve@mongodb.com"
-      },
-      "summary": "SERVER-140386 Implement `ChunkReaperCoordinator` (#68846)"
-    },
-    {
-      "sha": "df64dc417d0a7d38d341993dffaea787c1bccd81",
-      "short_sha": "df64dc417d0",
-      "date": "2026-12-15T14:16:18+00:00",
-      "author": {
-        "name": "Stephanie",
-        "email": "53684987+seristof@users.noreply.github.com"
-      },
-      "summary": "SERVER-140895 Remove isReplicatedFastCountEnabled from validation hash tracking check in validate (#68465)"
-    },
-    {
-      "sha": "6e236dfbd8a177d042eef04264ff30acfcaa4aae",
-      "short_sha": "6e236dfbd8a",
-      "date": "2026-12-15T14:16:17+00:00",
-      "author": {
-        "name": "Stephanie",
-        "email": "53684987+seristof@users.noreply.github.com"
-      },
-      "summary": "SERVER-140943 Bind fast count container stores during initializeMetadata (#68503)"
-    },
-    {
-      "sha": "3d4862b5897ad79cc7fd8452a6430b5bef6e2f37",
-      "short_sha": "3d4862b5897",
-      "date": "2026-12-15T14:07:14+00:00",
-      "author": {
-        "name": "Meryama",
-        "email": "meryama.nadim@mongodb.com"
-      },
-      "summary": "SERVER-141604: Allow tagged tests to tolerate LockBusy in background metadata consistency checks (#69193)"
-    },
-    {
-      "sha": "9a6bf37ffe1cd910fa6cd2b0a0c3899ba1c1256d",
-      "short_sha": "9a6bf37ffe1",
-      "date": "2026-12-15T13:28:14+00:00",
-      "author": {
-        "name": "Carlos Alonso",
-        "email": "c.alonso@mongodb.com"
-      },
-      "summary": "SERVER-140377. Hook PSAMEStalenessTracker in every docs changing path (#68865)"
-    },
-    {
-      "sha": "410939d883fd8eeee438a807f90c011ed741df07",
-      "short_sha": "410939d883f",
-      "date": "2026-12-15T13:27:26+00:00",
-      "author": {
-        "name": "Philip Stoev",
-        "email": "philip.stoev@mongodb.com"
-      },
-      "summary": "SERVER-121849 Plan stability tests for join optimization with projections, $match (#68975)"
-    },
-    {
-      "sha": "f1916a168b8f1e7489ff3458ec23c31c29dd0bb1",
-      "short_sha": "f1916a168b8",
-      "date": "2026-12-15T13:10:02+00:00",
-      "author": {
-        "name": "mongo-pr-bot[bot]",
-        "email": "230616009+mongo-pr-bot[bot]@users.noreply.github.com"
-      },
-      "summary": "SERVER-110427 Update profiling data (#69290)"
-    },
-    {
-      "sha": "868c9760ad204b5892a9a5b6f7861ed909e7c086",
-      "short_sha": "868c9760ad2",
-      "date": "2026-12-15T12:25:41+00:00",
-      "author": {
-        "name": "Henri Nikku",
-        "email": "henri.nikku@mongodb.com"
-      },
-      "summary": "SERVER-141316 Limit type inference budget (#68996)"
-    },
-    {
-      "sha": "f0c597adbd3fae234d4562a16e7a73ae458e04b2",
-      "short_sha": "f0c597adbd3",
-      "date": "2026-12-15T12:17:07+00:00",
-      "author": {
-        "name": "Lyublena Antova",
-        "email": "lyublena.antova@mongodb.com"
-      },
-      "summary": "SERVER-139636 Evict and complete EOT entries in ignoreRemovedShards mode (#68034)"
-    },
-    {
-      "sha": "903eff3f09a1d76e7f669c764c0e652fd9f310ff",
-      "short_sha": "903eff3f09a",
-      "date": "2026-12-15T11:43:47+00:00",
-      "author": {
-        "name": "lmestres",
-        "email": "90823901+lmestres@users.noreply.github.com"
-      },
-      "summary": "SERVER-138343 Complete TODO listed in SERVER-114203 (#69192)"
-    },
-    {
-      "sha": "6d0409b3db2810537683e1515864e4fb5a543efa",
-      "short_sha": "6d0409b3db2",
-      "date": "2026-12-15T10:46:39+00:00",
-      "author": {
-        "name": "Kyra Ramesh Krishna",
-        "email": "60921433+kyra-rk@users.noreply.github.com"
-      },
-      "summary": "SERVER-137674: Add upper bound to heartbeatTimeoutSecs (#67812)"
-    },
-    {
-      "sha": "a4bbc10eee28d488189bb6ab6c92ebcf634967e8",
-      "short_sha": "a4bbc10eee2",
-      "date": "2026-12-15T10:13:55+00:00",
-      "author": {
-        "name": "Aitor Esteve Alvarado",
-        "email": "aitor.esteve@mongodb.com"
-      },
-      "summary": "SERVER-140385 Create chunk reaper service (#67983)"
-    },
-    {
-      "sha": "d48af5413b9d1c88d34031d3f1cf07d3c9983b6c",
-      "short_sha": "d48af5413b9",
-      "date": "2026-12-15T10:04:44+00:00",
-      "author": {
-        "name": "Jan",
-        "email": "jsteemann@users.noreply.github.com"
-      },
-      "summary": "SERVER-141734: Additional tests for endOfTransaction (#69272)"
-    },
-    {
-      "sha": "22250203ea82812f7ed4d132d14bed6dcf246346",
-      "short_sha": "22250203ea8",
-      "date": "2026-12-15T09:31:30+00:00",
-      "author": {
-        "name": "Jack Keenan",
-        "email": "jack.keenan@mongodb.com"
-      },
-      "summary": "SERVER-141626 Size sortb.js and sortj.js data by cluster shard count (#69218)"
-    },
-    {
-      "sha": "1d0128bccf9ad3aaa387de511e70a47b2bbf0edb",
-      "short_sha": "1d0128bccf9",
-      "date": "2026-12-15T09:06:14+00:00",
-      "author": {
-        "name": "Wei Hu",
-        "email": "wei.hu@mongodb.com"
-      },
-      "summary": "SERVER-141027 Add _generateSortedIndexKeyRanges command stub (#68941)"
-    },
-    {
-      "sha": "7f537d0b1d70942af5aa83d2c3c9365597e85f2b",
-      "short_sha": "7f537d0b1d7",
-      "date": "2026-12-15T08:36:13+00:00",
-      "author": {
-        "name": "auto-revert-app[bot]",
-        "email": "166078896+auto-revert-app[bot]@users.noreply.github.com"
-      },
-      "summary": "Revert \"SERVER-140054: Test macOS release packages in Evergreen (#68953)\" (#69295)"
-    },
-    {
-      "sha": "66e016f6542348eb35f815f1e2df5079553b59e2",
-      "short_sha": "66e016f6542",
-      "date": "2026-12-15T08:28:41+00:00",
-      "author": {
-        "name": "Alberto Massari",
-        "email": "alberto.massari@mongodb.com"
-      },
-      "summary": "SERVER-141608 Restore fast path when evaluating boolean operand on block values (#69203)"
-    },
-    {
-      "sha": "2ac1acb1695225de8738cf471d04dbd701db7acd",
-      "short_sha": "2ac1acb1695",
-      "date": "2026-12-15T08:03:19+00:00",
-      "author": {
-        "name": "Alya Carina Berciu",
-        "email": "alya.berciu@mongodb.com"
-      },
-      "summary": "SERVER-123532 Bail out of join when CBR picks a multikey index (#69201)"
-    },
-    {
-      "sha": "69c3e516c7b60dc173bc7c95ddf3f4344140988c",
-      "short_sha": "69c3e516c7b",
-      "date": "2026-12-15T07:13:08+00:00",
-      "author": {
-        "name": "Daniel Tabacaru",
-        "email": "96778637+danieltabacaru@users.noreply.github.com"
-      },
-      "summary": "SERVER-137006 Compare $merge \"on\" field values literally (#65199)"
-    },
-    {
-      "sha": "87e04d44697e624c3d8a804c1e1feadc636aea7f",
-      "short_sha": "87e04d44697",
-      "date": "2026-12-15T04:34:50+00:00",
-      "author": {
-        "name": "Daniel Moody",
-        "email": "dmoody256@gmail.com"
-      },
-      "summary": "SERVER-140054: Test macOS release packages in Evergreen (#68953)"
-    },
-    {
-      "sha": "e485212931c518f681f434f85c96d641acf19c8b",
-      "short_sha": "e485212931c",
-      "date": "2026-12-15T04:00:52+00:00",
-      "author": {
-        "name": "Jack",
-        "email": "94096596+JS-Duggan@users.noreply.github.com"
-      },
-      "summary": "SERVER-141072 Coverity Quality Issue 208133: Data race condition (#69180)"
-    },
-    {
-      "sha": "f7dd60b54d18d5bc9aa566dd749b6d656b32884a",
-      "short_sha": "f7dd60b54d1",
-      "date": "2026-12-15T02:09:58+00:00",
-      "author": {
-        "name": "adelinexchen",
-        "email": "100674217+adelinexchen@users.noreply.github.com"
-      },
-      "summary": "SERVER-139722 Create feature flag for cell cutover (#69187)"
-    },
-    {
-      "sha": "e34955609d2c6f0e64a84bdc0af435535cd94916",
-      "short_sha": "e34955609d2",
-      "date": "2026-12-15T01:58:20+00:00",
-      "author": {
-        "name": "DennisSHCheung",
-        "email": "40588409+DennisSHCheung@users.noreply.github.com"
-      },
-      "summary": "SERVER-131942 Add project feature flag for SPM-4834 (#68962)"
-    },
-    {
-      "sha": "418cfadb0115175a4f2262603ad5cd5f2cdf0365",
-      "short_sha": "418cfadb011",
-      "date": "2026-12-15T00:09:12+00:00",
-      "author": {
-        "name": "Andrew Bradshaw",
-        "email": "andrew.bradshaw@mongodb.com"
-      },
-      "summary": "SERVER-140294: Only allow promote_custom_build to run on package task (#67891)"
-    },
-    {
-      "sha": "0db70393b646a2a486820cef9b22f27ab81290cb",
-      "short_sha": "0db70393b64",
-      "date": "2026-12-14T23:30:24+00:00",
-      "author": {
-        "name": "Mariano Shaar",
-        "email": "47160550+shaargtz@users.noreply.github.com"
-      },
-      "summary": "SERVER-137429: Collect findAndModify query stats metrics and explain shape hash (#67600)"
-    },
-    {
-      "sha": "df5457d7dfabf09ed3477f1134949011cac0f2cc",
-      "short_sha": "df5457d7dfa",
-      "date": "2026-12-14T22:51:00+00:00",
-      "author": {
-        "name": "Kyle Burgess",
-        "email": "90669224+kyleburgess2025@users.noreply.github.com"
-      },
-      "summary": "SERVER-141622 Drop wall-clock overdue interrupt assertion from distinct test (#69213)"
-    },
-    {
-      "sha": "6cdcea656c2963de097a781af686ab521bd6a853",
-      "short_sha": "6cdcea656c2",
-      "date": "2026-12-14T22:41:24+00:00",
-      "author": {
-        "name": "Mariano Shaar",
-        "email": "47160550+shaargtz@users.noreply.github.com"
-      },
-      "summary": "SERVER-138488: Register findAndModify query stats from the write execution path (#65845)"
-    },
-    {
-      "sha": "a1c8a9bff3c9a22541068969ed98ff4b74c4e3c1",
-      "short_sha": "a1c8a9bff3c",
-      "date": "2026-12-14T22:08:46+00:00",
-      "author": {
-        "name": "Benjamin Pearce",
-        "email": "benjamin.pearce@mongodb.com"
-      },
-      "summary": "SERVER-141560: remove index mutex contention in record traversal (#69090)"
-    },
-    {
-      "sha": "921a6658ed2c8b6f3dd8e3b970990cf47aacf8ec",
-      "short_sha": "921a6658ed2",
-      "date": "2026-12-14T22:02:17+00:00",
-      "author": {
-        "name": "Indy Prentice",
-        "email": "iprentic@users.noreply.github.com"
-      },
-      "summary": "SERVER-135295: Log and emit a metric when a node detects that another node of the replset has gone back in time (#66428)"
-    },
-    {
-      "sha": "0512795687913967ffe68e42ef9147782552babf",
-      "short_sha": "05127956879",
-      "date": "2026-12-14T21:59:27+00:00",
-      "author": {
-        "name": "Logan Karbiner",
-        "email": "lkarbiner@users.noreply.github.com"
-      },
-      "summary": "SERVER-136887 Fix out-of-order issue in UpdateObjectNode::apply() (#69015)"
-    },
-    {
-      "sha": "071eebdc489ff402df5a6eefcd9b3ed0272165e0",
-      "short_sha": "071eebdc489",
-      "date": "2026-12-14T21:39:54+00:00",
-      "author": {
-        "name": "Moustafa Maher",
-        "email": "m.maher@mongodb.com"
-      },
-      "summary": "SERVER-137571 Bound the number of sessions waiting to be ended by maxSessions (#65703)"
-    },
-    {
-      "sha": "881d4e6490316d766d07b682cb056363e3b43043",
-      "short_sha": "881d4e64903",
-      "date": "2026-12-14T21:27:56+00:00",
-      "author": {
-        "name": "aaron-baruch",
-        "email": "aaron.baruch@mongodb.com"
-      },
-      "summary": "SERVER-116396 Measure query stats entry size in query_stats_server_status_metrics.js (#68944)"
-    },
-    {
-      "sha": "69ce54be108c9a97350ea34a0f77361035582316",
-      "short_sha": "69ce54be108",
-      "date": "2026-12-14T21:16:13+00:00",
-      "author": {
-        "name": "Zack Winter",
-        "email": "3457246+zackwintermdb@users.noreply.github.com"
-      },
-      "summary": "SERVER-140726: Build monguard's s2n backend and release profile with Bazel (#67536)"
     }
   ],
   "merge_picks": [
-    {
-      "commit": {
-        "sha": "410939d883fd8eeee438a807f90c011ed741df07",
-        "short_sha": "410939d883f",
-        "date": "2026-12-15T13:27:26+00:00",
-        "author": {
-          "name": "Philip Stoev",
-          "email": "philip.stoev@mongodb.com"
-        },
-        "summary": "SERVER-121849 Plan stability tests for join optimization with projections, $match (#68975)"
-      },
-      "strategy_name": "huge_commit",
-      "result": {
-        "expression": "(num_of_files >= 100 or num_of_lines >= 5000 or num_of_dirs > 10)",
-        "evaluated_vars": {
-          "num_of_files": 4,
-          "num_of_lines": 15407,
-          "lines_added": 15407,
-          "lines_deleted": 0,
-          "num_of_dirs": 4
-        }
-      }
-    },
-    {
-      "commit": {
-        "sha": "6e236dfbd8a177d042eef04264ff30acfcaa4aae",
-        "short_sha": "6e236dfbd8a",
-        "date": "2026-12-15T14:16:17+00:00",
-        "author": {
-          "name": "Stephanie",
-          "email": "53684987+seristof@users.noreply.github.com"
-        },
-        "summary": "SERVER-140943 Bind fast count container stores during initializeMetadata (#68503)"
-      },
-      "strategy_name": "important_files",
-      "result": {
-        "matched_files": [
-          "src/mongo/db/repl/initial_sync/initial_syncer.cpp"
-        ]
-      }
-    },
-    {
-      "commit": {
-        "sha": "a0c065a4d1a87e7559cba3b569886d3d82ed58b3",
-        "short_sha": "a0c065a4d1a",
-        "date": "2026-12-15T16:57:12+00:00",
-        "author": {
-          "name": "auto-revert-app[bot]",
-          "email": "166078896+auto-revert-app[bot]@users.noreply.github.com"
-        },
-        "summary": "Revert \"SERVER-129627: Add adjacent CBR plan cost ratio serverStatus metrics (#68407)\" (#69356)"
-      },
-      "strategy_name": "branching_point",
-      "result": {
-        "branches": [
-          "master",
-          "mergai/master-a0c065a4d1a/main",
-          "mongodb"
-        ]
-      }
-    },
     {
       "commit": {
         "sha": "1ece6e9d3b7f8b1364ae74de2245934e3625a07b",
@@ -957,7 +416,7 @@
     }
   ],
   "repo_url": "https://github.com/percona/percona-server-mongodb",
-  "generated_at": "2026-12-23 06:07:45",
+  "generated_at": "2026-12-23 11:13:43",
   "branch_name": "master",
   "display_name": "master"
 }
