@@ -75,6 +75,12 @@ feature_flags:
         cpp_varname: gFeatureFlagPaliGetPageV2
         default: false
         fcv_gated: false
+    featureFlagPaliSupportCellCutover:
+        description: >-
+            Enable PALI's support for cutting over to a different support cell.
+        cpp_varname: gFeatureFlagPaliSupportCellCutover
+        default: false
+        fcv_gated: false
     featureFlagLogServerFrontierStream:
         description: >-
             On a standby, consume materialized offsets from the log service's dedicated
@@ -436,6 +442,13 @@ feature_flags:
             tracker uses CMS segment state and fully_materialized fields only.
         cpp_varname: gFeatureFlagLogServiceSegmentCompletion
         default: true
+        fcv_gated: false
+    featureFlagStepUpDownEvictionInterrupt:
+        description: >-
+            Allow replica step-up/down to interrupt application operations performing mandatory
+            WiredTiger cache eviction.
+        cpp_varname: gFeatureFlagStepUpDownEvictionInterrupt
+        default: false
         fcv_gated: false
 
 server_parameters:
