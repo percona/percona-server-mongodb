@@ -1,0 +1,229 @@
+{
+  "merge_info": {
+    "target_branch": "master",
+    "target_branch_sha": "ecd327347f3ab1591e55e93c56eb5863b68aa38b",
+    "merge_commit": "a0c065a4d1a87e7559cba3b569886d3d82ed58b3"
+  },
+  "mergai_version": "0.1.dev1+g9f8ddcccc",
+  "merge_context": {
+    "merge_commit": "a0c065a4d1a87e7559cba3b569886d3d82ed58b3",
+    "merged_commits": [
+      "a0c065a4d1a87e7559cba3b569886d3d82ed58b3",
+      "d7b44309127b042163fb5760565efd7abeadf957",
+      "7b317a048ebc6eb506b7f799d4dc4b3acae8c91c",
+      "4086ed00695a35f17afb15721302bd683a7efded",
+      "0d2a8d2c5862e1a1a7ea4ed983891c5335282b42",
+      "442656afc037c656a14eaab246643ab676897744",
+      "9c2e51c707df17782af235222cf040e5f20ad3e3",
+      "698e4ff448849a2bd60a86b62ff0c75b1fa8dcc3",
+      "23d6cfdb6b17165f28838160b07bd8145a00c735",
+      "18e55f0fb6eeefecbce266bcaee799c454bdf7ff",
+      "26dc3584b2f16f9baccfd3277bc798ab1b597238",
+      "0f54b21e427092e05cd4b1e5d1b37a74eb98f454",
+      "90a77878e0ccbf1afda4fbea5d46f62e6a53f5fd",
+      "9ac33b6e9b87ff33f9fd026b96b78c94f8411f36",
+      "613b17c983bceeeff3bed7d4bd6981eec5a607b3",
+      "5ff8302a8faa67246504a26b7459a9a9715455ac",
+      "f5d063558ee6ae89ce53ea958cabeca9d8eb8dae",
+      "df64dc417d0a7d38d341993dffaea787c1bccd81",
+      "6e236dfbd8a177d042eef04264ff30acfcaa4aae",
+      "3d4862b5897ad79cc7fd8452a6430b5bef6e2f37",
+      "9a6bf37ffe1cd910fa6cd2b0a0c3899ba1c1256d",
+      "410939d883fd8eeee438a807f90c011ed741df07",
+      "f1916a168b8f1e7489ff3458ec23c31c29dd0bb1",
+      "868c9760ad204b5892a9a5b6f7861ed909e7c086",
+      "f0c597adbd3fae234d4562a16e7a73ae458e04b2",
+      "903eff3f09a1d76e7f669c764c0e652fd9f310ff",
+      "6d0409b3db2810537683e1515864e4fb5a543efa",
+      "a4bbc10eee28d488189bb6ab6c92ebcf634967e8",
+      "d48af5413b9d1c88d34031d3f1cf07d3c9983b6c",
+      "22250203ea82812f7ed4d132d14bed6dcf246346",
+      "1d0128bccf9ad3aaa387de511e70a47b2bbf0edb",
+      "7f537d0b1d70942af5aa83d2c3c9365597e85f2b",
+      "66e016f6542348eb35f815f1e2df5079553b59e2",
+      "2ac1acb1695225de8738cf471d04dbd701db7acd",
+      "69c3e516c7b60dc173bc7c95ddf3f4344140988c",
+      "87e04d44697e624c3d8a804c1e1feadc636aea7f",
+      "e485212931c518f681f434f85c96d641acf19c8b",
+      "f7dd60b54d18d5bc9aa566dd749b6d656b32884a",
+      "e34955609d2c6f0e64a84bdc0af435535cd94916",
+      "418cfadb0115175a4f2262603ad5cd5f2cdf0365",
+      "0db70393b646a2a486820cef9b22f27ab81290cb",
+      "df5457d7dfabf09ed3477f1134949011cac0f2cc",
+      "6cdcea656c2963de097a781af686ab521bd6a853",
+      "a1c8a9bff3c9a22541068969ed98ff4b74c4e3c1",
+      "921a6658ed2c8b6f3dd8e3b970990cf47aacf8ec",
+      "0512795687913967ffe68e42ef9147782552babf",
+      "071eebdc489ff402df5a6eefcd9b3ed0272165e0",
+      "881d4e6490316d766d07b682cb056363e3b43043",
+      "69ce54be108c9a97350ea34a0f77361035582316"
+    ],
+    "important_files_modified": [
+      "src/mongo/db/repl/initial_sync/initial_syncer.cpp"
+    ],
+    "auto_merged": {
+      "strategy": "ort",
+      "files": [
+        "MODULE.bazel.lock",
+        "jstests/core/catalog/views/views_all_commands.js",
+        "jstests/libs/write_concern_all_commands.js",
+        "jstests/replsets/all_commands_downgrading_to_upgraded.js",
+        "jstests/replsets/db_reads_while_recovering_all_commands.js",
+        "jstests/sharding/all_commands_direct_shard_connection_auth.js",
+        "jstests/sharding/database_versioning_all_commands.js",
+        "jstests/sharding/read_write_concern_defaults_application.js",
+        "jstests/sharding/safe_secondary_reads_drop_recreate.js",
+        "jstests/sharding/safe_secondary_reads_single_migration_suspend_range_deletion.js",
+        "jstests/sharding/safe_secondary_reads_single_migration_waitForDelete.js",
+        "src/mongo/db/BUILD.bazel",
+        "src/mongo/db/pipeline/BUILD.bazel",
+        "src/mongo/db/repl/BUILD.bazel",
+        "src/mongo/transport/BUILD.bazel"
+      ]
+    }
+  },
+  "merge_description": {
+    "status": "success",
+    "is_error": false,
+    "duration_ms": 49645,
+    "num_turns": 6,
+    "stop_reason": "end_turn",
+    "total_cost_usd": 0.26971025000000004,
+    "modelUsage": {
+      "claude-opus-4-8": {
+        "inputTokens": 12,
+        "outputTokens": 3648,
+        "cacheReadInputTokens": 115438,
+        "cacheCreationInputTokens": 19317,
+        "webSearchRequests": 0,
+        "costUSD": 0.26971025000000004,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 64000,
+        "thinkingTokens": 99,
+        "cacheCreationEphemeral5mInputTokens": 19317,
+        "cacheCreationEphemeral1hInputTokens": 0,
+        "canonicalModel": "claude-opus-4-8",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "stats": {
+      "models": {
+        "claude-opus-4-8": {
+          "tokens": {
+            "input": 12,
+            "output": 3648,
+            "cache_read": 115438,
+            "cache_creation": 19317
+          },
+          "cost_usd": 0.26971025000000004
+        }
+      }
+    },
+    "text_result": "I analyzed the `diff base \u2192 merge commit` for all 15 auto-merged files and wrote the JSON response.\n\nSummary of what this merge pulls in:\n\n- **jstests files (11):** Each adds a single-line registration of the new internal command `_generateSortedIndexKeyRanges` (marked skipped) into the respective \"all commands\" coverage/skip tables. `write_concern_all_commands.js` adds it in two tables.\n- **BUILD.bazel files (3):** Dependency-edge additions supporting the new command and OTel metrics \u2014 a `generate_sorted_index_key_ranges` lib dep and a `siphash` third-party dep in `db/BUILD.bazel`, a new `member_data_test` unit test target plus OTel metrics/server_feature_flags deps in `repl/BUILD.bazel`, a test-util dep in `pipeline/BUILD.bazel`, and an admission-context dep in `transport/BUILD.bazel`.\n- **MODULE.bazel.lock:** Only two regenerated transitive digest hashes.\n\nEvery claim is backed by the actual diff. No Percona-specific code or conflict-hint files were affected.",
+    "response": {
+      "summary": "This merge pulls in a batch of upstream MongoDB changes. The user-visible common thread across the jstests files is the introduction of a new internal command, `_generateSortedIndexKeyRanges`, which is registered in the various 'all commands' coverage/skip tables. The BUILD.bazel changes add new build dependencies supporting that command (a `generate_sorted_index_key_ranges` library and a `siphash` third-party dep), add a new `member_data_test` unit test and OpenTelemetry metrics dependencies in repl, and adjust a handful of other test/library dependency edges. MODULE.bazel.lock gets updated transitive digests.",
+      "auto_merged": {
+        "MODULE.bazel.lock": "Only two `bzlTransitiveDigest` hash values change (for the `weaver_binary_extension` and the rules_rust `cu_nr` crate_universe extension). No semantic content; a mechanical lock-file regeneration.",
+        "jstests/core/catalog/views/views_all_commands.js": "Adds a single entry `_generateSortedIndexKeyRanges: {skip: isAnInternalCommand}` to the `viewsCommandTests` table, registering the new internal command as skipped.",
+        "jstests/libs/write_concern_all_commands.js": "Adds `_generateSortedIndexKeyRanges: {skip: \"internal command\"}` in two places \u2014 the `wcCommandsTests` table and the `wcTimeseriesCommandsTests` table.",
+        "jstests/replsets/all_commands_downgrading_to_upgraded.js": "Adds `_generateSortedIndexKeyRanges: {skip: isAnInternalCommand}` to the `allCommands` table.",
+        "jstests/replsets/db_reads_while_recovering_all_commands.js": "Adds `_generateSortedIndexKeyRanges: {skip: isAnInternalCommand}` to the `allCommands` table.",
+        "jstests/sharding/all_commands_direct_shard_connection_auth.js": "Adds `_generateSortedIndexKeyRanges: {skip: isAnInternalCommand}` to the `allCommands` table.",
+        "jstests/sharding/database_versioning_all_commands.js": "Adds `_generateSortedIndexKeyRanges: {skip: \"internal command\"}` to the `allTestCases` table.",
+        "jstests/sharding/read_write_concern_defaults_application.js": "Adds `_generateSortedIndexKeyRanges: {skip: \"internal command\"}` to the `testCases` table.",
+        "jstests/sharding/safe_secondary_reads_drop_recreate.js": "Adds `_generateSortedIndexKeyRanges: {skip: \"internal command\"}` to the `testCases` table.",
+        "jstests/sharding/safe_secondary_reads_single_migration_suspend_range_deletion.js": "Adds `_generateSortedIndexKeyRanges: {skip: \"internal command\"}` to the `testCases` table.",
+        "jstests/sharding/safe_secondary_reads_single_migration_waitForDelete.js": "Adds `_generateSortedIndexKeyRanges: {skip: \"internal command\"}` to the `testCases` table.",
+        "src/mongo/db/BUILD.bazel": "Three dependency additions: adds `//src/third_party/siphash` to one `mongo_cc_library` deps list; adds `//src/mongo/db/index_builds/primary_driven:generate_sorted_index_key_ranges` to another `mongo_cc_library` deps list; and adds `@com_google_absl//absl/container:hashtable_debug` to a `mongo_cc_unit_test` deps list.",
+        "src/mongo/db/pipeline/BUILD.bazel": "Adds `//src/mongo/db/query/query_knobs:query_knob_configuration_test_util` to the deps of a `mongo_cc_benchmark` target.",
+        "src/mongo/db/repl/BUILD.bazel": "Adds `//src/mongo/otel/metrics:otel_metrics_service` to the `member_data` library deps; defines a new `member_data_test` `mongo_cc_unit_test` target (member_data_test.cpp) with member_data/optime/replica_set_messages and OTel metrics deps; adds `//src/mongo/db:server_feature_flags` to another library's deps; and adds `metrics_test_util` + `otel_metrics_service` deps to an existing unit test target.",
+        "src/mongo/transport/BUILD.bazel": "Adds `//src/mongo/db/admission:ingress_request_admission_context` to the deps of a `mongo_cc_unit_test` target."
+      },
+      "review_notes": "All changes are upstream-only and auto-merged cleanly; no Percona-specific code is touched and no conflict markers were involved. The jstests edits are uniform single-line additions registering the new internal `_generateSortedIndexKeyRanges` command as skipped in the respective command-coverage tables. The BUILD.bazel edits are purely dependency-edge additions (including a new `member_data_test` target) that support the new command and OpenTelemetry metrics usage. MODULE.bazel.lock only has regenerated transitive digests. None of the PSMDB conflict-hint files (mongo_src_rules.bzl, psmdb_integration_test.bzl, the fixture-attribute BUILD files, sbom.json) are affected by this changeset."
+    },
+    "session": {
+      "messages": [
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "I'll analyze the incoming changes for each file in this merge. Let me start by reading the diffs."
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "Now I have all the diffs. Let me write the JSON response."
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Write"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "I analyzed the `diff base \u2192 merge commit` for all 15 auto-merged files and wrote the JSON response.\n\nSummary of what this merge pulls in:\n\n- **jstests files (11):** Each adds a single-line registration of the new internal command `_generateSortedIndexKeyRanges` (marked skipped) into the respective \"all commands\" coverage/skip tables. `write_concern_all_commands.js` adds it in two tables.\n- **BUILD.bazel files (3):** Dependency-edge additions supporting the new command and OTel metrics \u2014 a `generate_sorted_index_key_ranges` lib dep and a `siphash` third-party dep in `db/BUILD.bazel`, a new `member_data_test` unit test target plus OTel metrics/server_feature_flags deps in `repl/BUILD.bazel`, a test-util dep in `pipeline/BUILD.bazel`, and an admission-context dep in `transport/BUILD.bazel`.\n- **MODULE.bazel.lock:** Only two regenerated transitive digest hashes.\n\nEvery claim is backed by the actual diff. No Percona-specific code or conflict-hint files were affected."
+          ],
+          "tools_used": []
+        }
+      ],
+      "metadata": {
+        "lastPrompt": "Read @/home/runner/work/percona-server-mongodb/percona-server-mongodb/.cache/mergai/prompt_20261223_051251_371355.md and write your JSON response to @/home/runner/work/percona-server-mongodb/percona-s\u2026"
+      }
+    },
+    "agent_info": {
+      "agent_type": "claude_cli",
+      "version": "2.1.357 (Claude Code)"
+    }
+  },
+  "merge_pick": {
+    "type": "ai",
+    "sha": "a0c065a4d1a87e7559cba3b569886d3d82ed58b3",
+    "short_sha": "a0c065a4d1a",
+    "strategy": null,
+    "summary": "Cutting here yields a clean, coherent 49-commit batch squarely in the target band. Crucially, this commit is the auto-revert of SERVER-129627 (5ff8302a, the 'Add adjacent CBR plan cost ratio serverStatus metrics' commit also in range), so ending on it keeps the original and its revert in the same batch where they cancel out instead of importing a feature now and removing it next merge. The other revert pair in range (macOS release packages 87e04d44 and its revert 7f537d0b) is fully contained earlier in the batch. Coherent series are not split: the chunk reaper work (a4bbc10e service + f5d06355 coordinator), the fast-count series (6e236dfb/df64dc41/f5d06355), and the findAndModify query-stats commits all land together. The boundary also stops well short of the freshest, still-unsettled commits (positions 50-81), leaving the macOS reland cluster (fe6a0a75/1ece6e9d) and the large wiredtiger vendored import (c1a304e5) for the next batch to pick up as their own clean boundaries once settled.",
+    "run_url": "https://github.com/percona/percona-server-mongodb/actions/runs/51253288360"
+  }
+}
