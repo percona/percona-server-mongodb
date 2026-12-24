@@ -7,6 +7,8 @@
 #include "mongo/bson/bsonobjbuilder.h"
 #include "mongo/bson/timestamp.h"
 #include "mongo/db/s/resharding/resharding_transition_validation_common.h"
+#include "mongo/idl/idl_parser.h"
+#include "mongo/util/assert_util.h"
 #include "mongo/util/static_immortal.h"
 #include "mongo/util/str.h"
 
@@ -412,6 +414,14 @@ const CoordinatorPreConstraint kHasCriticalSectionExpiresAt{
         return transitionViolation("criticalSectionExpiresAt is unset");
     }};
 
+const CoordinatorPreConstraint kCriticalSectionTimeoutScheduled{
+    "criticalSectionTimeoutScheduled", [](const CoordinatorPreTransitionInput& in) -> Status {
+        if (in.facts.criticalSectionTimeoutScheduled) {
+            return Status::OK();
+        }
+        return transitionViolation("critical section timeout callback is not scheduled");
+    }};
+
 const CoordinatorPreConstraint kAllRecipientsStrictlyConsistent{
     "allRecipientsStrictlyConsistent", [](const CoordinatorPreTransitionInput& in) -> Status {
         return checkParticipantsAtLeast(
@@ -536,6 +546,7 @@ ConstraintResult validateEnteringCommitting(const CoordinatorPreTransitionInput&
         .require(kHasCloneTimestamp)
         .require(kCopyProgressUnchanged)
         .require(kCriticalSectionExpiresAtUnchanged)
+        .require(kCriticalSectionTimeoutScheduled)
         .require(kNoAbortReason)
         .result();
 }
@@ -577,7 +588,7 @@ ConstraintResult validateLeavingQuiesced(const CoordinatorPreTransitionInput& in
 
 const CoordinatorPostConstraint kDurableDocState{
     "durableDocState", [](const CoordinatorPostTransitionInput& in) -> Status {
-        const bool exists = in.catalog.durableDoc.has_value();
+        const bool exists = in.durable.has_value();
         if (in.proposed.getState() == kDone) {
             if (exists) {
                 return transitionViolation(
@@ -593,12 +604,11 @@ const CoordinatorPostConstraint kDurableDocState{
 
 const CoordinatorPostConstraint kDurableMatchesProposed{
     "durableMatchesProposed", [](const CoordinatorPostTransitionInput& in) -> Status {
-        if (!in.catalog.durableDoc) {
+        if (!in.durable) {
             return Status::OK();
         }
-        return checkBsonMatches("durable",
-                                transitionProjection(*in.catalog.durableDoc),
-                                transitionProjection(in.proposed));
+        return checkBsonMatches(
+            "durable", transitionProjection(*in.durable), transitionProjection(in.proposed));
     }};
 
 Status checkCollectionMatches(const char* name,
@@ -622,12 +632,12 @@ Status checkCollectionMatches(const char* name,
 
 const CoordinatorPostConstraint kTempCollectionCreated{
     "tempCollectionCreated", [](const CoordinatorPostTransitionInput& in) -> Status {
-        return checkCollectionMatches("temporary collection", in.catalog.tempColl, in.proposed);
+        return checkCollectionMatches("temporary collection", in.facts.tempColl, in.proposed);
     }};
 
 const CoordinatorPostConstraint kTempChunksCreated{
     "tempChunksCreated", [](const CoordinatorPostTransitionInput& in) -> Status {
-        if (!in.catalog.tempChunksExist) {
+        if (!in.facts.tempChunksExist) {
             return transitionViolation("temporary chunks are missing");
         }
         return Status::OK();
@@ -638,8 +648,8 @@ const CoordinatorPostConstraint kTempZonesCreated{
         if (!in.facts.expectedTempZoneCount) {
             return transitionViolation("expected temporary zone count is unset");
         }
-        if (in.catalog.tempTagsCount != *in.facts.expectedTempZoneCount) {
-            return transitionViolation(str::stream() << "found " << in.catalog.tempTagsCount
+        if (in.facts.tempTagsCount != *in.facts.expectedTempZoneCount) {
+            return transitionViolation(str::stream() << "found " << in.facts.tempTagsCount
                                                      << " temporary zone tags, expected "
                                                      << *in.facts.expectedTempZoneCount);
         }
@@ -648,12 +658,12 @@ const CoordinatorPostConstraint kTempZonesCreated{
 
 const CoordinatorPostConstraint kOriginalCollectionReplaced{
     "originalCollectionReplaced", [](const CoordinatorPostTransitionInput& in) -> Status {
-        return checkCollectionMatches("original collection", in.catalog.originalColl, in.proposed);
+        return checkCollectionMatches("original collection", in.facts.originalColl, in.proposed);
     }};
 
 const CoordinatorPostConstraint kOriginalCollectionUnchanged{
     "originalCollectionUnchanged", [](const CoordinatorPostTransitionInput& in) -> Status {
-        const auto& coll = in.catalog.originalColl;
+        const auto& coll = in.facts.originalColl;
         if (!coll) {
             return transitionViolation("original collection is missing");
         }
@@ -675,16 +685,16 @@ const CoordinatorPostConstraint kOriginalCollectionUnchanged{
 
 const CoordinatorPostConstraint kTempCollectionRemoved{
     "tempCollectionRemoved", [](const CoordinatorPostTransitionInput& in) -> Status {
-        if (in.catalog.tempColl) {
+        if (in.facts.tempColl) {
             return transitionViolation(str::stream() << "temporary collection still exists: "
-                                                     << in.catalog.tempColl->toBSON());
+                                                     << in.facts.tempColl->toBSON());
         }
         return Status::OK();
     }};
 
 const CoordinatorPostConstraint kTempChunksRemoved{
     "tempChunksRemoved", [](const CoordinatorPostTransitionInput& in) -> Status {
-        if (in.catalog.tempChunksExist) {
+        if (in.facts.tempChunksExist) {
             return transitionViolation("temporary chunks still exist");
         }
         return Status::OK();
@@ -692,8 +702,8 @@ const CoordinatorPostConstraint kTempChunksRemoved{
 
 const CoordinatorPostConstraint kTempZonesRemoved{
     "tempZonesRemoved", [](const CoordinatorPostTransitionInput& in) -> Status {
-        if (in.catalog.tempTagsCount != 0) {
-            return transitionViolation(str::stream() << "found " << in.catalog.tempTagsCount
+        if (in.facts.tempTagsCount != 0) {
+            return transitionViolation(str::stream() << "found " << in.facts.tempTagsCount
                                                      << " temporary zone tags, expected none");
         }
         return Status::OK();
@@ -701,7 +711,7 @@ const CoordinatorPostConstraint kTempZonesRemoved{
 
 const CoordinatorPostConstraint kSourceChunksRemoved{
     "sourceChunksRemoved", [](const CoordinatorPostTransitionInput& in) -> Status {
-        if (in.catalog.sourceChunksExist) {
+        if (in.facts.sourceChunksExist) {
             return transitionViolation("chunks for the source collection still exist");
         }
         return Status::OK();
@@ -709,10 +719,57 @@ const CoordinatorPostConstraint kSourceChunksRemoved{
 
 const CoordinatorPostConstraint kSessionReleased{
     "sessionReleased", [](const CoordinatorPostTransitionInput& in) -> Status {
-        if (in.catalog.durableDoc && in.catalog.durableDoc->getSession()) {
+        if (in.durable && in.durable->getSession()) {
             return transitionViolation("coordinator session is still set");
         }
         return Status::OK();
+    }};
+
+const CoordinatorPostConstraint kCoordinatorDocWrittenFulfilled{
+    "coordinatorDocWrittenFulfilled", [](const CoordinatorPostTransitionInput& in) -> Status {
+        if (in.facts.coordinatorDocWrittenFulfilled) {
+            return Status::OK();
+        }
+        return transitionViolation("coordinator document written promise is not fulfilled");
+    }};
+
+bool isMoveCollectionProvenance(const ReshardingCoordinatorDocument& doc) {
+    const auto& provenance = doc.getCommonReshardingMetadata().getProvenance();
+    return provenance &&
+        (*provenance == ReshardingProvenanceEnum::kMoveCollection ||
+         *provenance == ReshardingProvenanceEnum::kBalancerMoveCollection);
+}
+
+/**
+ * Migrations are stopped when either allowMigrations or allowChunkOperations is false.
+ * moveCollection is not subject to migrations.
+ */
+Status checkMigrationsAllowed(const CoordinatorPostTransitionInput& in, bool expectAllowed) {
+    if (isMoveCollectionProvenance(in.proposed)) {
+        return Status::OK();
+    }
+    const auto& coll = in.facts.originalColl;
+    if (!coll) {
+        return transitionViolation("original collection is missing");
+    }
+    const bool allowed = coll->getAllowMigrations() && coll->getAllowChunkOperations();
+    if (allowed == expectAllowed) {
+        return Status::OK();
+    }
+    return transitionViolation(str::stream()
+                               << "migrations are still " << (expectAllowed ? "stopped" : "allowed")
+                               << ": allowMigrations=" << coll->getAllowMigrations()
+                               << ", allowChunkOperations=" << coll->getAllowChunkOperations());
+}
+
+const CoordinatorPostConstraint kMigrationsStopped{
+    "migrationsStopped", [](const CoordinatorPostTransitionInput& in) -> Status {
+        return checkMigrationsAllowed(in, false);
+    }};
+
+const CoordinatorPostConstraint kMigrationsResumed{
+    "migrationsResumed", [](const CoordinatorPostTransitionInput& in) -> Status {
+        return checkMigrationsAllowed(in, true);
     }};
 
 /**
@@ -730,11 +787,16 @@ ConstraintResult validatePostInstalled(const CoordinatorPostTransitionInput& in)
     return postCheck(in).result();
 }
 
+ConstraintResult validatePostInitializing(const CoordinatorPostTransitionInput& in) {
+    return postCheck(in).require(kCoordinatorDocWrittenFulfilled).result();
+}
+
 ConstraintResult validatePostPreparingToDonate(const CoordinatorPostTransitionInput& in) {
     return postCheck(in)
         .require(kTempCollectionCreated)
         .require(kTempChunksCreated)
         .require(kTempZonesCreated)
+        .require(kMigrationsStopped)
         .result();
 }
 
@@ -743,11 +805,16 @@ ConstraintResult validatePostCommitting(const CoordinatorPostTransitionInput& in
         .require(kOriginalCollectionReplaced)
         .require(kTempCollectionRemoved)
         .require(kTempZonesRemoved)
+        .require(kMigrationsStopped)
         .result();
 }
 
 ConstraintResult validatePostSuccessExit(const CoordinatorPostTransitionInput& in) {
-    return postCheck(in).require(kSourceChunksRemoved).require(kSessionReleased).result();
+    return postCheck(in)
+        .require(kSourceChunksRemoved)
+        .require(kSessionReleased)
+        .require(kMigrationsResumed)
+        .result();
 }
 
 ConstraintResult validatePostAbortExit(const CoordinatorPostTransitionInput& in) {
@@ -757,7 +824,115 @@ ConstraintResult validatePostAbortExit(const CoordinatorPostTransitionInput& in)
         .require(kTempChunksRemoved)
         .require(kTempZonesRemoved)
         .require(kSessionReleased)
+        .require(kMigrationsResumed)
         .result();
+}
+
+/**
+ * Checks that each entry's documentsFinal is its unchanged base count plus its delta. Entries are
+ * matched to `before` by shard id, so every shard is checked even if the participant list changed.
+ */
+template <typename Entry, typename GetBase>
+Status checkDocumentsFinal(const char* role,
+                           const char* baseField,
+                           const std::vector<Entry>& before,
+                           const std::vector<Entry>& after,
+                           const std::map<ShardId, int64_t>& deltas,
+                           GetBase getBase) {
+    ViolationList violations;
+    const auto findEntry = [](const std::vector<Entry>& entries, const ShardId& id) {
+        return std::find_if(entries.begin(), entries.end(), [&](const Entry& entry) {
+            return entry.getId() == id;
+        });
+    };
+
+    for (const auto& [shardId, delta] : deltas) {
+        if (findEntry(after, shardId) == after.end()) {
+            violations.add(str::stream()
+                           << "delta map has an entry for unknown " << role << " " << shardId);
+        }
+    }
+
+    for (const auto& entry : after) {
+        const std::string shard = str::stream() << role << " " << entry.getId();
+        const boost::optional<int64_t> base = getBase(entry);
+        // An entry missing from `before` is reported by the participant ids check.
+        if (const auto beforeEntry = findEntry(before, entry.getId());
+            beforeEntry != before.end()) {
+            violations.add(
+                checkUnchanged((shard + " " + baseField).c_str(), getBase(*beforeEntry), base));
+        }
+        if (!base) {
+            violations.add(str::stream() << shard << " " << baseField << " is unset");
+        }
+        const auto delta = deltas.find(entry.getId());
+        if (delta == deltas.end()) {
+            violations.add(shard + " is missing from the delta map");
+        }
+        const auto& documentsFinal = entry.getDocumentsFinal();
+        violations.add(checkNonNegative((shard + " documentsFinal").c_str(), documentsFinal));
+        if (!base || delta == deltas.end() || !documentsFinal) {
+            continue;
+        }
+        const int64_t expected = *base + delta->second;
+        if (*documentsFinal != expected) {
+            violations.add(str::stream()
+                           << shard << " documentsFinal " << *documentsFinal << " != " << baseField
+                           << " " << *base << " + delta " << delta->second);
+        }
+    }
+    return violations.toStatus();
+}
+
+/**
+ * Count writes happen only with verification on, in coordinator state `state`, after every
+ * recipient reached `minRecipientState`. Donors are not checked: their kBlockingWrites report can
+ * land after these writes, and the donor delta is fetched only once the donor has blocked writes.
+ */
+Status checkCountWriteContext(const ReshardingCoordinatorDocument& before,
+                              const ReshardingCoordinatorDocument& after,
+                              CoordinatorStateEnum state,
+                              RecipientStateEnum minRecipientState) {
+    ViolationList violations;
+    violations.add(checkParticipantIdsUnchanged(before, after));
+    const bool verifiedBefore = before.getPerformVerification();
+    const bool verifiedAfter = after.getPerformVerification();
+    if (!verifiedAfter) {
+        violations.add("performVerification is not set");
+    }
+    if (verifiedBefore != verifiedAfter) {
+        violations.add(str::stream() << "performVerification changed from " << verifiedBefore
+                                     << " to " << verifiedAfter);
+    }
+    if (before.getState() != state || after.getState() != state) {
+        violations.add(str::stream() << "coordinator state is " << idl::serialize(before.getState())
+                                     << " -> " << idl::serialize(after.getState()) << ", expected "
+                                     << idl::serialize(state));
+    }
+    if (!anyParticipantAborted(after)) {
+        violations.add(
+            checkParticipantsAtLeast("recipient", after.getRecipientShards(), minRecipientState));
+    }
+    return violations.toStatus();
+}
+
+Status checkDocumentsToCopy(const ReshardingCoordinatorDocument& after,
+                            const std::map<ShardId, int64_t>& expected) {
+    ViolationList violations;
+    for (const auto& donor : after.getDonorShards()) {
+        const std::string field = str::stream() << "donor " << donor.getId() << " documentsToCopy";
+        const auto& documentsToCopy = donor.getDocumentsToCopy();
+        violations.add(checkNonNegative(field.c_str(), documentsToCopy));
+        const auto it = expected.find(donor.getId());
+        if (it == expected.end()) {
+            violations.add(str::stream() << "donor " << donor.getId()
+                                         << " is missing from the fetched documentsToCopy map");
+        } else if (documentsToCopy && *documentsToCopy != it->second) {
+            violations.add(str::stream()
+                           << field << " " << *documentsToCopy << " != fetched " << it->second);
+        }
+    }
+    return violations.toStatus();
 }
 
 using CoordinatorTransitionEdge = std::pair<CoordinatorStateEnum, CoordinatorStateEnum>;
@@ -780,7 +955,7 @@ coordinatorTransitionValidators() {
     static StaticImmortal validators =
         std::map<CoordinatorTransitionEdge, CoordinatorTransitionValidators>{
             // Forward edges.
-            {{kUnused, kInitializing}, {&validateEnteringInitializing, &validatePostInstalled}},
+            {{kUnused, kInitializing}, {&validateEnteringInitializing, &validatePostInitializing}},
             {{kInitializing, kPreparingToDonate},
              {&validateEnteringPreparingToDonate, &validatePostPreparingToDonate}},
             {{kPreparingToDonate, kCloning}, {&validateEnteringCloning}},
@@ -827,6 +1002,49 @@ ConstraintResult validateCoordinatorPostTransition(const CoordinatorPostTransiti
                                     ErrorCodes::ReshardingPostconditionFailure);
     }
     return it->second.post(input);
+}
+
+Status validateCoordinatorDocumentsToCopyWrite(const ReshardingCoordinatorDocument& before,
+                                               const ReshardingCoordinatorDocument& after,
+                                               const std::map<ShardId, int64_t>& documentsToCopy) {
+    ViolationList violations;
+    violations.add(checkCountWriteContext(before, after, kCloning, RecipientStateEnum::kApplying));
+    violations.add(checkDocumentsToCopy(after, documentsToCopy));
+    return violations.toStatus().withContext("documentsToCopy write violated");
+}
+
+Status validateCoordinatorDonorDocumentsFinalWrite(const ReshardingCoordinatorDocument& before,
+                                                   const ReshardingCoordinatorDocument& after,
+                                                   const std::map<ShardId, int64_t>& deltas) {
+    ViolationList violations;
+    violations.add(checkCountWriteContext(
+        before, after, kBlockingWrites, RecipientStateEnum::kStrictConsistency));
+    violations.add(checkDocumentsFinal(
+        "donor",
+        "documentsToCopy",
+        before.getDonorShards(),
+        after.getDonorShards(),
+        deltas,
+        [](const DonorShardEntry& donor) { return donor.getDocumentsToCopy(); }));
+    return violations.toStatus().withContext("donor documentsFinal write violated");
+}
+
+Status validateCoordinatorRecipientDocumentsFinalWrite(const ReshardingCoordinatorDocument& before,
+                                                       const ReshardingCoordinatorDocument& after,
+                                                       const std::map<ShardId, int64_t>& deltas) {
+    ViolationList violations;
+    violations.add(checkCountWriteContext(
+        before, after, kBlockingWrites, RecipientStateEnum::kStrictConsistency));
+    violations.add(
+        checkDocumentsFinal("recipient",
+                            "numDocumentsCloned",
+                            before.getRecipientShards(),
+                            after.getRecipientShards(),
+                            deltas,
+                            [](const RecipientShardEntry& recipient) {
+                                return recipient.getMutableState().getNumDocumentsCloned();
+                            }));
+    return violations.toStatus().withContext("recipient documentsFinal write violated");
 }
 
 }  // namespace mongo

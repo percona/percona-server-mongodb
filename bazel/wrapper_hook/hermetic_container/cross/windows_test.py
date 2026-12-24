@@ -2085,6 +2085,7 @@ class WindowsPersistentContainerPlanningTest(CrossPlanningTestCase):
                 ],
                 {},
             ),
+            (["--config=public-release-local"], {"EVERGREEN_REMOTE_EXEC": "on"}),
             ([], {"MONGO_WINDOWS_CROSS_LOCAL_CONTAINER_ONLY": "1"}),
         ]:
             with self.subTest(flags=flags, env=env):
@@ -2233,6 +2234,37 @@ class WindowsPersistentContainerPlanningTest(CrossPlanningTestCase):
                     cross_windows._windows_cross_host_wrapper_action_args(
                         args, env, self.containers
                     )
+
+    def test_evergreen_windows_build_links_remotely_on_x86_64(self):
+        env = {"EVERGREEN_REMOTE_EXEC": "on"}
+        args = cross_windows._windows_cross_host_wrapper_action_args(
+            ["build", "--config=evg", "//src/..."], env, self.containers
+        )
+
+        self.assertIn("--repo_env=MONGO_WINDOWS_CROSS_EXEC_ARCH=x86_64", args)
+        self.assertIn("--remote_default_exec_properties=Pool=x86_64", args)
+        self.assertIn("--//bazel/config:remote_link=True", args)
+        strategies = cross_windows._windows_action_strategies(args, env)
+        self.assertEqual(strategies["CppCompile"], "remote")
+        self.assertEqual(strategies["CppLink"], "remote")
+        self.assertEqual(strategies["CppArchive"], "remote")
+        self.assertEqual(strategies["PackageZip"], "local")
+        self.assertEqual(strategies["WixLight"], "local")
+        self.assertEqual(strategies["TestRunner"], "standalone")
+        self.assertFalse(cross_windows._windows_container_actions_requested(args))
+
+    def test_evergreen_windows_compiledb_keeps_replay_container(self):
+        env = {"EVERGREEN_REMOTE_EXEC": "on"}
+        repo_rc = f"--bazelrc={constants.REPO_ROOT / '.bazelrc'}"
+        for config in ("compiledb", "compiledb-aspect"):
+            with self.subTest(config=config):
+                args = cross_windows._windows_cross_host_wrapper_action_args(
+                    [repo_rc, "build", f"--config={config}", "//src/..."], env, self.containers
+                )
+                strategies = cross_windows._windows_action_strategies(args, env)
+                self.assertEqual(strategies["CppCompile"], "remote")
+                self.assertEqual(strategies["CppLink"], "persistent-container")
+                self.assertTrue(cross_windows._windows_container_actions_requested(args))
 
     def test_remote_link_bypasses_container_preflight(self):
         args = cross_windows._windows_cross_host_wrapper_action_args(
@@ -2399,6 +2431,7 @@ class WindowsPersistentContainerPlanningTest(CrossPlanningTestCase):
                     "SYSTEMROOT": "C:/Windows",
                     "PATH": "host-tools",
                     "MONGO_WINDOWS_CROSS_SYSROOT_PATH": "C:/sysroot",
+                    "MONGO_WINDOWS_WSL_DOCKER_SUPERVISION": "1",
                 },
                 self.containers,
                 pathlib.Path(temp_dir),
@@ -2406,6 +2439,7 @@ class WindowsPersistentContainerPlanningTest(CrossPlanningTestCase):
         self.assertEqual(config["image"], "example.com/override@sha256:def")
         self.assertEqual(config["runner_environment"]["SYSTEMROOT"], "C:/Windows")
         self.assertEqual(config["host_path"], "host-tools")
+        self.assertTrue(config["wsl_docker_supervision"])
         self.assertIn("C:/sysroot", config["mount_paths"])
         self.assertEqual(
             config["sandbox_base"],
