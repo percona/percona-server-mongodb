@@ -35,12 +35,8 @@ import uuid
 from collections.abc import Mapping, Sequence
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[4]))
-<<<<<<< HEAD
-from bazel.toolchains.cc.container_action import exclusive_file_lock
-||||||| a0c065a4d1a
-=======
 from bazel.hermetic_container.container_paths import validate_toolchain_mount
->>>>>>> 1e3f7314acb869a35ac61a01cc8a35071c9c4b82
+from bazel.toolchains.cc.container_action import exclusive_file_lock
 from bazel.toolchains.cc.container_action import safe_name as _safe_name
 
 
