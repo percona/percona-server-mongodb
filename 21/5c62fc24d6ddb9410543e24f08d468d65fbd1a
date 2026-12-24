@@ -1,0 +1,265 @@
+{
+  "merge_info": {
+    "target_branch": "master",
+    "target_branch_sha": "55d86fc53ddc2fcccc1586d3e3849e8fa80ea8e1",
+    "merge_commit": "1e3f7314acb869a35ac61a01cc8a35071c9c4b82"
+  },
+  "mergai_version": "0.1.dev1+g9f8ddcccc",
+  "conflict_context": {
+    "ours_commit": "55d86fc53ddc2fcccc1586d3e3849e8fa80ea8e1",
+    "theirs_commit": "1e3f7314acb869a35ac61a01cc8a35071c9c4b82",
+    "base_commit": "a0c065a4d1a87e7559cba3b569886d3d82ed58b3",
+    "files": [
+      "bazel/toolchains/cc/mongo_linux/linux_container_action_wrapper.py"
+    ],
+    "conflict_types": {
+      "bazel/toolchains/cc/mongo_linux/linux_container_action_wrapper.py": "both modified"
+    },
+    "diffs": {
+      "bazel/toolchains/cc/mongo_linux/linux_container_action_wrapper.py": "diff --cc bazel/toolchains/cc/mongo_linux/linux_container_action_wrapper.py\nindex 0da93e49bd3,b4d4f5a1bb5..00000000000\n--- a/bazel/toolchains/cc/mongo_linux/linux_container_action_wrapper.py\n+++ b/bazel/toolchains/cc/mongo_linux/linux_container_action_wrapper.py\n@@@ -38,1 -38,1 +38,6 @@@ sys.path.insert(0, str(pathlib.Path(__f\n++<<<<<<< HEAD\n +from bazel.toolchains.cc.container_action import exclusive_file_lock\n++||||||| a0c065a4d1a\n++=======\n+ from bazel.hermetic_container.container_paths import validate_toolchain_mount\n++>>>>>>> 1e3f7314acb869a35ac61a01cc8a35071c9c4b82"
+    },
+    "their_commits": {
+      "bazel/toolchains/cc/mongo_linux/linux_container_action_wrapper.py": [
+        "1ece6e9d3b7f8b1364ae74de2245934e3625a07b"
+      ]
+    }
+  },
+  "merge_context": {
+    "merge_commit": "1e3f7314acb869a35ac61a01cc8a35071c9c4b82",
+    "merged_commits": [
+      "1e3f7314acb869a35ac61a01cc8a35071c9c4b82",
+      "1d7f4921252e47b5bbc5d93797b888761229480a",
+      "89754b9bae4181f904eb3e882ec961f840cdbd8c",
+      "916c805393b36940c05c49a5c4dd25e0f6216d9f",
+      "f51e541cd17a8c4cc0252be29a51fc505df8ce64",
+      "a1ced704ec4194739faa290a46edcfa904c029f6",
+      "56696139af5054ad0aa0efbc371e429e78ba54a0",
+      "5da54f1f7b0dba6ad88596dcb845d237afa6f990",
+      "55f052127e1158cd63bddb67d202cb2743b222f3",
+      "5276e5444ebfb8e4ceaddd5cd68c0fdbf23b993b",
+      "8bd2dcfc7398115b9400c93f5ba7306754ba0956",
+      "da201a5cf804c27322cdda691202e08ce079e18d",
+      "6f69b99de5a1cbe0c2fcec0525f769ba0e9a88f8",
+      "5dfa3406be5c4a3e20579e9e9c7b7f668e3ca112",
+      "4bc60a52715e93442e562f72ede7160df3e992e3",
+      "961f85ddb35d065ceb95c85eda75b533bf884716",
+      "b57d4cecf1c0a60ff70a569763b2beb43b6d6b12",
+      "2e317cf13d7bd5b5e508ff070366e232a25a8e0c",
+      "a3095ab850432dc96f535c80d33561b3e7880291",
+      "d6bbfe635105c1b1974c53004275cc9665bf633e",
+      "26907b2b2702424a1033d6bde59ca04d6d475d6c",
+      "fcdf5bfd7b209437f0a924fd3ab1c0afbc3eec88",
+      "e2f7747b55ffa272d64ef522c55822e8b647ba99",
+      "bb8a5ad0f4e0517b56a66ec12403b2138e2a3df4",
+      "2d1c0b23c3cbfe809a82dc9e8a1ee6baa9fe11a2",
+      "a9d8a3831a42f078d4272895dec3ea43cf811088",
+      "d38a1880babed6d051dc6e38fe60e1d4f1b83680",
+      "3df65105986e4fe7c7250d6b1d759cc1f3cd0c61",
+      "2a85954b73cb2d546b7dba06e1fb14e7ebf94196",
+      "d52748f311e7f803967b7753fa69616dfa4e6b93",
+      "c1a304e55cce53008a574f031e63a953795df8af",
+      "fd6b606417ad181e30ba1603631af872f19e3aa1",
+      "eca5c1db862e19358b21123bb4ca79f3c8ea3ee0",
+      "1ece6e9d3b7f8b1364ae74de2245934e3625a07b",
+      "fe6a0a7529f5fc0d4ca62c8dfe384fc72a0ef22d",
+      "0336479846f452e7ebc7e45980c741018ae58312",
+      "d13737c8e7d2c356dc794d5e5e51125133d9a454",
+      "767a5dea779902132e3ca165f19c015a29200a50",
+      "8eb8eae697c7cdebe202916b4b8bd270d9bf52c5",
+      "f1e1744cde2020dfd22e0032c82bb7b9a0c595fa",
+      "6598caef1e892dca512f00a6a4cc620e4728d549",
+      "436c407bf922263db29c298d667abd1793a1ccb5",
+      "0fbb21c9e0262a2ad4f01e1787229654cb288461",
+      "60e79f98e1a1ec1c36a773edc9b27b0029a6246b",
+      "04373c306c63581de0d441fc07654095ee8a895b",
+      "6a5108a2c61bab215483a59b300aee0807bb1267",
+      "756c71fd93db0899d0a24eb95ccfaa3deee13e66",
+      "f909ca0987d4cb524535bb63fea7cf5d82251c37",
+      "379ed25fcfd359deda9cae8af5ce321b215cc037",
+      "d607beb8918018c17f019c3c771fbbb61cdd533e"
+    ],
+    "important_files_modified": [],
+    "auto_merged": {
+      "strategy": "ort",
+      "files": [
+        ".bazelrc",
+        "MODULE.bazel.lock",
+        "bazel/BUILD.bazel",
+        "bazel/config/BUILD.bazel",
+        "bazel/toolchains/cc/mongo_linux/linux_container_action_wrapper.py",
+        "bazel/toolchains/cc/mongo_linux/linux_container_action_wrapper_test.py",
+        "buildscripts/idl/idl/binder.py",
+        "buildscripts/idl/idl/errors.py",
+        "buildscripts/idl/idl/generator.py",
+        "buildscripts/idl/idl/parser.py",
+        "src/third_party/wiredtiger/src/conn/conn_api.c",
+        "src/third_party/wiredtiger/src/include/wiredtiger.h.in"
+      ]
+    }
+  },
+  "merge_description": {
+    "status": "success",
+    "is_error": false,
+    "duration_ms": 73550,
+    "num_turns": 7,
+    "stop_reason": "end_turn",
+    "total_cost_usd": 0.472226,
+    "modelUsage": {
+      "claude-opus-4-8": {
+        "inputTokens": 14,
+        "outputTokens": 5449,
+        "cacheReadInputTokens": 199312,
+        "cacheCreationInputTokens": 37804,
+        "webSearchRequests": 0,
+        "costUSD": 0.472226,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 64000,
+        "thinkingTokens": 618,
+        "cacheCreationEphemeral5mInputTokens": 37804,
+        "cacheCreationEphemeral1hInputTokens": 0,
+        "canonicalModel": "claude-opus-4-8",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "stats": {
+      "models": {
+        "claude-opus-4-8": {
+          "tokens": {
+            "input": 14,
+            "output": 5449,
+            "cache_read": 199312,
+            "cache_creation": 37804
+          },
+          "cost_usd": 0.472226
+        }
+      }
+    },
+    "text_result": "I've inspected the real `diff base \u2192 merge commit` diffs for every file in the changeset and written the JSON merge description to the response file.\n\nKey findings, all verified against the actual diffs:\n\n- **`.bazelrc`** \u2014 upstream removed the macOS-cross `experimental_use_allocator_libraries_with_mangled_symbols=false` settings and their comment.\n- **IDL compiler** (`binder.py`, `errors.py`, `generator.py`, `parser.py`) \u2014 a large typing/assertion hardening pass: Optional annotations, `assert ... is not None` guards, modern `super()`, dropping `object` base classes, and passing names through constructors. No generated-output behavior change.\n- **Bazel** \u2014 new `separate_debug_test_suite`, a `macos_cross_host_dsymutil` dsymutil alias, and hermetic-container LLVM/macOS-SDK mount handling plus a `:`-rejection guard in `_volume` (with matching new tests).\n- **WiredTiger** \u2014 new `verify_disagg_bm_time` stat timing around disagg verify, a new `allow_internal_access` debug config, and a new checkpoint HS-skipped stat that renumbers subsequent stat IDs.\n\nThe sole conflict (`linux_container_action_wrapper.py`, both modified) is noted: the resolution is to **keep both** import lines \u2014 the fork's `exclusive_file_lock` and upstream's `validate_toolchain_mount` (the latter is required by the new mount logic). The conflict markers are still present in the working tree; my task here was only to describe the merge, which is done.",
+    "response": {
+      "summary": "Upstream MongoDB changes merged into the PSMDB master branch. The bulk of the changeset is a large IDL compiler (buildscripts/idl) type-safety/typing cleanup \u2014 adding assertions and Optional type annotations and small refactors across binder.py, errors.py, generator.py and parser.py \u2014 plus Bazel toolchain work: macOS cross-compile allocator settings removed from .bazelrc, a new dsymutil alias in bazel/config/BUILD.bazel, a new separate_debug analysis test suite wired into bazel/BUILD.bazel, and hermetic-container Linux action-wrapper mount handling for cross-compile LLVM/macOS SDK paths. It also vendors WiredTiger updates adding a new 'allow_internal_access' debug config and new statistics (checkpoint HS pages skipped, verify_disagg_bm_time). One conflict occurred in bazel/toolchains/cc/mongo_linux/linux_container_action_wrapper.py (both modified) over an added import line.",
+      "auto_merged": {
+        ".bazelrc": "Removes the macos-cross-arm64 and macos-cross-x86_64 settings of '--@rules_rust//rust/settings:experimental_use_allocator_libraries_with_mangled_symbols=false' (and the accompanying comment explaining the duplicate-symbol fallback to the C-based allocator shim for macOS cross links). The remaining platform/remote-download settings for those configs are unchanged.",
+        "MODULE.bazel.lock": "Lock file regenerated as a side effect of the dependency/module changes; not manually mergeable. Per the project hints, conflict markers (if any) are resolved by accepting one side entirely and then regenerating with 'bazel query'. No semantic review needed.",
+        "bazel/BUILD.bazel": "Adds a load of 'separate_debug_test_suite' from ':separate_debug_test.bzl' and instantiates it at the end of the file as 'separate_debug_test_suite(name = \"separate_debug_analysis_tests\")'.",
+        "bazel/config/BUILD.bazel": "Adds an empty 'empty_dsymutil' filegroup and a new 'macos_cross_host_dsymutil' alias that selects the Apple cross-toolchain's 'linux_host_dsymutil' when '//bazel/platforms:use_mongo_apple_cross_toolchain' is active and falls back to ':empty_dsymutil' otherwise.",
+        "bazel/toolchains/cc/mongo_linux/linux_container_action_wrapper.py": "Upstream adds 'from bazel.hermetic_container.container_paths import validate_toolchain_mount'. In _volume(), it resolves 'target = target or path' and raises ValueError if either path or target contains ':' (bind mounts cannot represent such paths). In _mount_specs(), it adds a loop over the 'llvm_path' and 'macos_sdk_path' config keys that, when set, validates each via validate_toolchain_mount() and appends a read-only (path, path, True) mount spec if not already covered. This file conflicted (both modified): the fork's HEAD independently added 'from bazel.toolchains.cc.container_action import exclusive_file_lock' on the same line region; both import lines should be kept.",
+        "bazel/toolchains/cc/mongo_linux/linux_container_action_wrapper_test.py": "Adds two tests: 'test_mount_specs_include_read_only_cross_llvm_override' asserts that a configured 'llvm_path' produces a read-only (llvm_path, llvm_path, True) mount spec, and 'test_volume_rejects_unrepresentable_path' asserts _volume() raises ValueError for a path containing ':'.",
+        "buildscripts/idl/idl/binder.py": "Type-safety/typing cleanup: adds 'from collections.abc import Iterator'; inserts numerous 'assert ... is not None' guards (e.g. idl_type.bson_serialization_type, idl_type.cpp_type, field_type.type_name, field.type, ast_field.type) before use. Refactors _is_duplicate_field to use next() instead of a loop. Casts field.forward_to_shards/forward_from_shards to bool(). Guards the query_shape ANONYMIZE string check with an explicit type assertion. Passes field names via the syntax.Field/Command constructor instead of assigning .name afterward (serialization_context, $db). In _bind_variant_field, uses a local ast_type variable and a list comprehension for variant_struct_types, annotates gen_cpp_types() -> Iterator[str] with cpp_type assertions. Changes _bind_command_type return type to 'ast.Field | None'.",
+        "buildscripts/idl/idl/errors.py": "Typing/style cleanup: simplifies super() calls (super().__init__); drops explicit 'object' base class from ParserErrorCollection and ParserContext; widens several parameter type annotations to Optional (type_name: str | None in add_unknown_type_error and add_bad_array_type_name_error, dependant: str | None in add_server_parameter_required_attr, name: str | None in add_duplicate_access_check).",
+        "buildscripts/idl/idl/generator.py": "Typing/style cleanup: widens many return types and parameters to Optional (e.g. _get_bson_type_check -> str | None, _encaps/_encaps_list accept None, mod_visibility/return_type/condition/expr/vartype/varname become Optional, make_mod_tag -> str); simplifies super() calls; drops 'object' base from _CppFileWriterBase; adds 'assert ... is not None' guards for ast_type.bindata_subtype, field.type, and enum_type_info before use.",
+        "buildscripts/idl/idl/parser.py": "Typing/style cleanup: drops 'object' base from _RuleDesc; widens Optional annotations for mapping/sequence parser funcs and mod_visibility; adds asserts that mapping_parser_func is not None for mapping/scalar_or_mapping rules; makes cpp_namespace and chained-struct cpp_name REQUIRED; passes names through the syntax.Field/Struct/Enum/Command constructors instead of post-assigning .name; uses line/column 0 instead of None for Import; makes several parse helpers return Optional and filters None out in _parse_complex_sequence; asserts idltype.cpp_type is not None in _propagate_globals; widens ImportResolverBase.resolve to return 'str | None'.",
+        "src/third_party/wiredtiger/src/conn/conn_api.c": "In __conn_startup_cleanup_and_verify, wraps the __wt_verify_disagg_database_size() call with __wt_clock() timestamps and records the elapsed microseconds into the new 'verify_disagg_bm_time' connection statistic via WT_STAT_CONN_INCRV.",
+        "src/third_party/wiredtiger/src/include/wiredtiger.h.in": "Generated WiredTiger API header update: documents a new session/connection 'debug' config option 'allow_internal_access' (bypass direct internal file access checks; default false) and adds new statistics including 'checkpoint: number of history store pages skipped because they were first dirtied after the history store pass started' (WT_STAT_CONN_CHECKPOINT_HS_PAGES_SKIPPED_NEW_DIRTY). Inserting the new stat IDs renumbers the subsequent WT_STAT_CONN_* constants by +1."
+      },
+      "review_notes": "The only merge conflict is bazel/toolchains/cc/mongo_linux/linux_container_action_wrapper.py (both modified). The fork (HEAD) added 'from bazel.toolchains.cc.container_action import exclusive_file_lock' while upstream added 'from bazel.hermetic_container.container_paths import validate_toolchain_mount' on the same import block. Resolve by keeping BOTH import lines; upstream's validate_toolchain_mount is required by the new _mount_specs()/_volume() logic in that file, and the fork's exclusive_file_lock import must be preserved. Ensure all conflict markers are removed. The IDL buildscripts changes are purely typing/assertion/refactor hardening with no behavioral change to generated output. The wiredtiger.h.in stat-ID renumbering is mechanical (generated file)."
+    },
+    "session": {
+      "messages": [
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "I'll inspect the actual diffs for each auto-merged file before writing the description."
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "Let me read the full diff output."
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Read"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "Now let me get the WiredTiger diffs and the rest."
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Read"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "I have enough to describe the merge. Let me write the JSON response."
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Write"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "I've inspected the real `diff base \u2192 merge commit` diffs for every file in the changeset and written the JSON merge description to the response file.\n\nKey findings, all verified against the actual diffs:\n\n- **`.bazelrc`** \u2014 upstream removed the macOS-cross `experimental_use_allocator_libraries_with_mangled_symbols=false` settings and their comment.\n- **IDL compiler** (`binder.py`, `errors.py`, `generator.py`, `parser.py`) \u2014 a large typing/assertion hardening pass: Optional annotations, `assert ... is not None` guards, modern `super()`, dropping `object` base classes, and passing names through constructors. No generated-output behavior change.\n- **Bazel** \u2014 new `separate_debug_test_suite`, a `macos_cross_host_dsymutil` dsymutil alias, and hermetic-container LLVM/macOS-SDK mount handling plus a `:`-rejection guard in `_volume` (with matching new tests).\n- **WiredTiger** \u2014 new `verify_disagg_bm_time` stat timing around disagg verify, a new `allow_internal_access` debug config, and a new checkpoint HS-skipped stat that renumbers subsequent stat IDs.\n\nThe sole conflict (`linux_container_action_wrapper.py`, both modified) is noted: the resolution is to **keep both** import lines \u2014 the fork's `exclusive_file_lock` and upstream's `validate_toolchain_mount` (the latter is required by the new mount logic). The conflict markers are still present in the working tree; my task here was only to describe the merge, which is done."
+          ],
+          "tools_used": []
+        }
+      ],
+      "metadata": {
+        "lastPrompt": "Read @/home/runner/work/percona-server-mongodb/percona-server-mongodb/.cache/mergai/prompt_20261224_051053_894713.md and write your JSON response to @/home/runner/work/percona-server-mongodb/percona-s\u2026"
+      }
+    },
+    "agent_info": {
+      "agent_type": "claude_cli",
+      "version": "2.1.358 (Claude Code)"
+    }
+  },
+  "merge_pick": {
+    "type": "ai",
+    "sha": "1e3f7314acb869a35ac61a01cc8a35071c9c4b82",
+    "short_sha": "1e3f7314acb",
+    "strategy": null,
+    "summary": "This yields a coherent ~50-commit batch, right at the target size. The chosen commit (SERVER-141860) is a self-contained single-file flaky-unit-test fix, and its immediate neighbors (SERVER-141937 Apply Batcher knob, SERVER-129034 errInfo constant consolidation) are unrelated, so cutting here splits no coherent unit of work. Crucially, it stops well before SERVER-139294 (8a2f99e9, 'non-timer proxy protocol parsing') whose revert (bd42fdf6) also sits in this window: reaching the revert would require ~91 commits, far past target, so the batch deliberately ends before the original lands, leaving the import+revert pair to cancel out together in the next merge instead of importing a feature now and removing it later. The conflict-flagged macOS-build commit (1ece6e9d) and the WiredTiger vendored import (c1a304e5) fall within range and merge in cleanly as part of the batch; stopping on them would make an under-sized batch (~17-20 commits).",
+    "run_url": "https://github.com/percona/percona-server-mongodb/actions/runs/51514816345"
+  }
+}
