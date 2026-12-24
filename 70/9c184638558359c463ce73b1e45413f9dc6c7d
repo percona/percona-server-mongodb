@@ -1,0 +1,127 @@
+{
+  "merge_info": {
+    "target_branch": "master",
+    "target_branch_sha": "55d86fc53ddc2fcccc1586d3e3849e8fa80ea8e1",
+    "merge_commit": "1e3f7314acb869a35ac61a01cc8a35071c9c4b82"
+  },
+  "mergai_version": "0.1.dev1+g9f8ddcccc",
+  "solutions": [
+    {
+      "status": "success",
+      "is_error": false,
+      "duration_ms": 28399,
+      "num_turns": 5,
+      "stop_reason": "end_turn",
+      "total_cost_usd": 0.34622625,
+      "modelUsage": {
+        "claude-opus-4-8": {
+          "inputTokens": 10,
+          "outputTokens": 2132,
+          "cacheReadInputTokens": 147315,
+          "cacheCreationInputTokens": 35075,
+          "webSearchRequests": 0,
+          "costUSD": 0.34622625,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 64000,
+          "thinkingTokens": 387,
+          "cacheCreationEphemeral5mInputTokens": 35075,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-opus-4-8",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "stats": {
+        "models": {
+          "claude-opus-4-8": {
+            "tokens": {
+              "input": 10,
+              "output": 2132,
+              "cache_read": 147315,
+              "cache_creation": 35075
+            },
+            "cost_usd": 0.34622625
+          }
+        }
+      },
+      "text_result": "I resolved the merge conflict in `linux_container_action_wrapper.py`.\n\n**The conflict:** Each side added a different import right after the `sys.path.insert(...)` line:\n- **HEAD (Percona):** `from bazel.toolchains.cc.container_action import exclusive_file_lock`\n- **Upstream:** `from bazel.hermetic_container.container_paths import validate_toolchain_mount`\n\n**The resolution:** This is a non-overlapping, additive conflict \u2014 not a rename or removal. Both symbols are actually used in the merged file:\n- `validate_toolchain_mount(path)` at line 633 (in `_mount_specs`)\n- `exclusive_file_lock(...)` at line 664 (in `_start_lock`)\n\nI verified both target modules and both symbols exist, so I kept **both** imports and removed all conflict markers. The JSON response was written to the specified path.",
+      "response": {
+        "summary": "Resolved an import conflict where each side added a different, independently-needed import to linux_container_action_wrapper.py. Both symbols are referenced in the merged code, so both import lines were kept.",
+        "resolved": {
+          "bazel/toolchains/cc/mongo_linux/linux_container_action_wrapper.py": "Both sides added a distinct import after the sys.path.insert() line. HEAD (Percona) added `from bazel.toolchains.cc.container_action import exclusive_file_lock` (used by _start_lock at line ~664), while theirs (upstream) added `from bazel.hermetic_container.container_paths import validate_toolchain_mount` (used by _mount_specs at line ~633). Both target modules and symbols were verified to exist and both are referenced in the merged file, so both imports were kept, placed alongside the existing `from bazel.toolchains.cc.container_action import safe_name as _safe_name` import. All conflict markers were removed."
+        },
+        "unresolved": {},
+        "modified": {},
+        "review_notes": "This was a non-overlapping, additive conflict: the two sides contributed independent imports and neither removed a symbol. Kept both because validate_toolchain_mount() is called in _mount_specs and exclusive_file_lock() is called in _start_lock. Verified bazel/hermetic_container/container_paths.py defines validate_toolchain_mount and bazel/toolchains/cc/container_action.py defines exclusive_file_lock."
+      },
+      "session": {
+        "messages": [
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Read"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [
+              "Both imported symbols are used in the merged file: `validate_toolchain_mount` at line 633 and `exclusive_file_lock` at line 664. This is a case where both sides each added a needed import. Let me verify both modules exist."
+            ],
+            "tools_used": []
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Bash"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [
+              "Both modules and symbols exist and both are used in the merged code. I'll keep both imports."
+            ],
+            "tools_used": []
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Edit"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Write"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [
+              "I resolved the merge conflict in `linux_container_action_wrapper.py`.\n\n**The conflict:** Each side added a different import right after the `sys.path.insert(...)` line:\n- **HEAD (Percona):** `from bazel.toolchains.cc.container_action import exclusive_file_lock`\n- **Upstream:** `from bazel.hermetic_container.container_paths import validate_toolchain_mount`\n\n**The resolution:** This is a non-overlapping, additive conflict \u2014 not a rename or removal. Both symbols are actually used in the merged file:\n- `validate_toolchain_mount(path)` at line 633 (in `_mount_specs`)\n- `exclusive_file_lock(...)` at line 664 (in `_start_lock`)\n\nI verified both target modules and both symbols exist, so I kept **both** imports and removed all conflict markers. The JSON response was written to the specified path."
+            ],
+            "tools_used": []
+          }
+        ],
+        "metadata": {
+          "lastPrompt": "Read @/home/runner/work/percona-server-mongodb/percona-server-mongodb/.cache/mergai/prompt_20261224_051209_997077.md and write your JSON response to @/home/runner/work/percona-server-mongodb/percona-s\u2026"
+        }
+      },
+      "agent_info": {
+        "agent_type": "claude_cli",
+        "version": "2.1.358 (Claude Code)"
+      },
+      "type": "conflict_resolution"
+    }
+  ]
+}
