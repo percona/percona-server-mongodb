@@ -5,15 +5,15 @@
   "upstream_ref": "mongodb/master",
   "is_up_to_date": false,
   "divergence": {
-    "commits_behind": 33,
-    "days_behind": 7,
-    "unmerged_oldest_age_days": 7.76078940082176,
-    "files_affected": 300,
-    "total_additions": 12530,
-    "total_deletions": 3226,
+    "commits_behind": 95,
+    "days_behind": 8,
+    "unmerged_oldest_age_days": 8.548073605266204,
+    "files_affected": 664,
+    "total_additions": 25189,
+    "total_deletions": 4858,
     "date_range": {
       "first": "2026-12-15T16:58:22+00:00",
-      "last": "2026-12-16T09:12:10+00:00"
+      "last": "2026-12-17T03:46:26+00:00"
     }
   },
   "last_merged_commit": {
@@ -41,6 +41,626 @@
     "reason": "force:conflict"
   },
   "unmerged_commits": [
+    {
+      "sha": "6574aa91ccf8582dfdd4cb0edc7cafe5436050b4",
+      "short_sha": "6574aa91ccf",
+      "date": "2026-12-17T03:46:26+00:00",
+      "author": {
+        "name": "Benjamin Pearce",
+        "email": "benjamin.pearce@mongodb.com"
+      },
+      "summary": "SERVER-137592 block incompatible collHash, fastCount, and WT override config options in the validate command (#65247)"
+    },
+    {
+      "sha": "dd67bab2dfdccaad7d3c560bbe1ee15bc867ed54",
+      "short_sha": "dd67bab2dfd",
+      "date": "2026-12-17T03:18:10+00:00",
+      "author": {
+        "name": "DennisSHCheung",
+        "email": "40588409+DennisSHCheung@users.noreply.github.com"
+      },
+      "summary": "SERVER-135242 Handle all errors in the PeriodicThreadToRollbackUnderCachePressure job runner to avoid crash (#69566)"
+    },
+    {
+      "sha": "cc7b822c073f6f45452b5357834e4ce5697afc31",
+      "short_sha": "cc7b822c073",
+      "date": "2026-12-17T01:41:49+00:00",
+      "author": {
+        "name": "Cheahuychou Mao",
+        "email": "cheahuychou.mao@mongodb.com"
+      },
+      "summary": "SERVER-141647 Introduce proxyUnixSocketSocketAddrsTlvMode server parameter (#69292)"
+    },
+    {
+      "sha": "b0d9c9eaaf7cadc4cfd31309c5995fdfaf8812d3",
+      "short_sha": "b0d9c9eaaf7",
+      "date": "2026-12-17T01:11:26+00:00",
+      "author": {
+        "name": "Felipe Farinon",
+        "email": "felipe.farinon@mongodb.com"
+      },
+      "summary": "SERVER-140212 Extend the query memory monitor with WiredTiger cache inputs and callbacks (#67996)"
+    },
+    {
+      "sha": "bd42fdf6d4a49ad834be311fef0666127dfb299f",
+      "short_sha": "bd42fdf6d4a",
+      "date": "2026-12-17T00:47:15+00:00",
+      "author": {
+        "name": "auto-revert-app[bot]",
+        "email": "166078896+auto-revert-app[bot]@users.noreply.github.com"
+      },
+      "summary": "Revert \"SERVER-139294: non-timer proxy protocol parsing: read some (#67533)\" (#69555)"
+    },
+    {
+      "sha": "59f059287b66637d094eb2d6fb5737833e5e3d53",
+      "short_sha": "59f059287b6",
+      "date": "2026-12-17T00:41:08+00:00",
+      "author": {
+        "name": "Brad Cater",
+        "email": "152920274+brad-cater-mongodb@users.noreply.github.com"
+      },
+      "summary": "SERVER-141959 Retry FSM transactions on FailedToSatisfyReadPreference in stepdown/kill suites (#69495)"
+    },
+    {
+      "sha": "960adb1e47c04b6e2277a6d7d957dcc8806273f8",
+      "short_sha": "960adb1e47c",
+      "date": "2026-12-16T23:49:37+00:00",
+      "author": {
+        "name": "DennisSHCheung",
+        "email": "40588409+DennisSHCheung@users.noreply.github.com"
+      },
+      "summary": "SERVER-141599 Add supportsStepUpStepDownEvictionInterruption to persistence provider (#69186)"
+    },
+    {
+      "sha": "6c67abf4c97919ab9e4fd2dbd31f60bc42cd0b56",
+      "short_sha": "6c67abf4c97",
+      "date": "2026-12-16T23:18:27+00:00",
+      "author": {
+        "name": "Thomas Ward",
+        "email": "22226719+tward333@users.noreply.github.com"
+      },
+      "summary": "SERVER-141993 Run build_macos_release_archives on release-ubuntu2404-arm64-m8g-8xlarge (#69546)"
+    },
+    {
+      "sha": "8441175675a4a800669f5dc05b544a75c7345a31",
+      "short_sha": "8441175675a",
+      "date": "2026-12-16T22:50:48+00:00",
+      "author": {
+        "name": "Daniel Moody",
+        "email": "dmoody256@gmail.com"
+      },
+      "summary": "SERVER-142013: Suppress WiredTiger static_assert warning on Windows (#69533)"
+    },
+    {
+      "sha": "224dfac6ce1f547f74333846fc3cb70f9341675b",
+      "short_sha": "224dfac6ce1",
+      "date": "2026-12-16T22:48:37+00:00",
+      "author": {
+        "name": "Evan Bergeron",
+        "email": "evanbergeron@users.noreply.github.com"
+      },
+      "summary": "SERVER-141810 Enable SBE streaming groups on non-shard key fields (#69402)"
+    },
+    {
+      "sha": "777cd791a647c66063399c8e6b64527222a7477e",
+      "short_sha": "777cd791a64",
+      "date": "2026-12-16T22:28:11+00:00",
+      "author": {
+        "name": "Randolph Tan",
+        "email": "randolph@10gen.com"
+      },
+      "summary": "SERVER-138575 Test resharding oplog fetcher with DSC standby recovery behavior (#67866)"
+    },
+    {
+      "sha": "0fda59c62c00ce92cf513b70dd51a2553c83bce6",
+      "short_sha": "0fda59c62c0",
+      "date": "2026-12-16T22:24:41+00:00",
+      "author": {
+        "name": "Evan Bergeron",
+        "email": "evanbergeron@users.noreply.github.com"
+      },
+      "summary": "SERVER-141141 Add query knob to disable SBE streaming group (#69397)"
+    },
+    {
+      "sha": "967b80c4bf0c718b46001995fc77dba5e4b49b2f",
+      "short_sha": "967b80c4bf0",
+      "date": "2026-12-16T21:49:50+00:00",
+      "author": {
+        "name": "Projjal Chanda",
+        "email": "projjal.chanda@mongodb.com"
+      },
+      "summary": "SERVER-141764 Add does_not_support_parallel_query tag and exclude it on parallel query variants (#69314)"
+    },
+    {
+      "sha": "3100ca1e2000e23193fb1d5f18e7bfec6e6c81ca",
+      "short_sha": "3100ca1e200",
+      "date": "2026-12-16T21:49:21+00:00",
+      "author": {
+        "name": "Alberto Massari",
+        "email": "alberto.massari@mongodb.com"
+      },
+      "summary": "SERVER-140644 Remove UninterruptibleLockGuard from ExchangeGather::close (#68255)"
+    },
+    {
+      "sha": "8a1d97be74caee7e1cf7192e9453ef3f73b6baee",
+      "short_sha": "8a1d97be74c",
+      "date": "2026-12-16T21:28:34+00:00",
+      "author": {
+        "name": "Matthew Boros",
+        "email": "mattBoros@users.noreply.github.com"
+      },
+      "summary": "SERVER-141257 Push down collection scans to SBE behind feature flag (#68779)"
+    },
+    {
+      "sha": "4c1b34ed9bdccd046394765790ea8bcd7d58c129",
+      "short_sha": "4c1b34ed9bd",
+      "date": "2026-12-16T21:27:24+00:00",
+      "author": {
+        "name": "Randolph Tan",
+        "email": "randolph@10gen.com"
+      },
+      "summary": "SERVER-138574 Add test to verify resharding cloner behavior with DSC standby recovery behavior (#69252)"
+    },
+    {
+      "sha": "09efe73041fe4d262f448aef9c4b31dbe9c2adf6",
+      "short_sha": "09efe73041f",
+      "date": "2026-12-16T21:23:10+00:00",
+      "author": {
+        "name": "joe-mongodb",
+        "email": "joseph.shalabi@mongodb.com"
+      },
+      "summary": "SERVER-136852 Gracefully handle updates on (possibly large) BSON docs with duplicated field names (#65933)"
+    },
+    {
+      "sha": "8a2f99e969435f3aee0d76c2fdce96da18f57151",
+      "short_sha": "8a2f99e9694",
+      "date": "2026-12-16T21:22:54+00:00",
+      "author": {
+        "name": "David Goffredo",
+        "email": "david.goffredo@mongodb.com"
+      },
+      "summary": "SERVER-139294: non-timer proxy protocol parsing: read some (#67533)"
+    },
+    {
+      "sha": "fe003ee82ee246c2b20aa0c7471172f2565c947a",
+      "short_sha": "fe003ee82ee",
+      "date": "2026-12-16T21:18:07+00:00",
+      "author": {
+        "name": "Daniel Moody",
+        "email": "dmoody256@gmail.com"
+      },
+      "summary": "SERVER-141996: Run macOS development and crypt_shared package tests (#69517)"
+    },
+    {
+      "sha": "7c443dd0be4578053d5639f09c9203f340f90c20",
+      "short_sha": "7c443dd0be4",
+      "date": "2026-12-16T21:17:55+00:00",
+      "author": {
+        "name": "Matthew Boros",
+        "email": "mattBoros@users.noreply.github.com"
+      },
+      "summary": "SERVER-141698: Reduce computation_hoisting_match_pushdown_pbt.js runtime (#69255)"
+    },
+    {
+      "sha": "3ee1d4fbd420e62d4345d4bd889fe5dd89a33bf7",
+      "short_sha": "3ee1d4fbd42",
+      "date": "2026-12-16T21:15:24+00:00",
+      "author": {
+        "name": "mongodb-sage-bot[bot]",
+        "email": "247496174+mongodb-sage-bot[bot]@users.noreply.github.com"
+      },
+      "summary": "SERVER-141662 Tag reshard_collection jstests with assumes_balancer_off (#69237)"
+    },
+    {
+      "sha": "4153741b139aca9a3a847f2cbaea42accc7f0030",
+      "short_sha": "4153741b139",
+      "date": "2026-12-16T21:08:25+00:00",
+      "author": {
+        "name": "Parker Felix",
+        "email": "68665637+parker-felix@users.noreply.github.com"
+      },
+      "summary": "SERVER-137803 Add StringRecordIdBlock (#69413)"
+    },
+    {
+      "sha": "0cd5bc8a283dc585ad8f37852c438ef2f92c2241",
+      "short_sha": "0cd5bc8a283",
+      "date": "2026-12-16T21:07:48+00:00",
+      "author": {
+        "name": "Santiago Roche",
+        "email": "69868136+sroches@users.noreply.github.com"
+      },
+      "summary": "SERVER-141781 Introduce CapabilityBounds to C API Adapters (#69369)"
+    },
+    {
+      "sha": "c6abbfe568dc8ec38c3a5c8a45b1186df40da111",
+      "short_sha": "c6abbfe568d",
+      "date": "2026-12-16T21:01:20+00:00",
+      "author": {
+        "name": "aaron-baruch",
+        "email": "aaron.baruch@mongodb.com"
+      },
+      "summary": "SERVER-139927 Record bulkWrite insert groups in query stats with nInsertOps (#68320)"
+    },
+    {
+      "sha": "2aad24e4feb1276b89beccd9d2679d7f76b8181d",
+      "short_sha": "2aad24e4feb",
+      "date": "2026-12-16T21:01:13+00:00",
+      "author": {
+        "name": "Matthew Boros",
+        "email": "mattBoros@users.noreply.github.com"
+      },
+      "summary": "SERVER-141700: Reduce timeseries_group_aggregations.js runtime (#69249)"
+    },
+    {
+      "sha": "f1abf59bf580df3e8d0ecae7215145fcd01035e1",
+      "short_sha": "f1abf59bf58",
+      "date": "2026-12-16T20:56:27+00:00",
+      "author": {
+        "name": "Evan Bergeron",
+        "email": "evanbergeron@users.noreply.github.com"
+      },
+      "summary": "SERVER-141176 Extract shared SBE $minN and $maxN heap helpers (#68694)"
+    },
+    {
+      "sha": "36e8bb4f3dc50c7732e169703652672a49215875",
+      "short_sha": "36e8bb4f3dc",
+      "date": "2026-12-16T20:56:22+00:00",
+      "author": {
+        "name": "Evan Bergeron",
+        "email": "evanbergeron@users.noreply.github.com"
+      },
+      "summary": "SERVER-141008 Add C++ golden coverage for SBE equality $lookup (#68537)"
+    },
+    {
+      "sha": "30b64be9127fc46fbad9f513c57837ea4a4c9e76",
+      "short_sha": "30b64be9127",
+      "date": "2026-12-16T20:42:09+00:00",
+      "author": {
+        "name": "Kaitlin Mahar",
+        "email": "kaitlin.mahar@mongodb.com"
+      },
+      "summary": "SERVER-141794 Increase default secondary catchup period for disagg to 30 seconds (#69416)"
+    },
+    {
+      "sha": "42cd4f0d6ab0dd303816fd40019113d2cf6e7a68",
+      "short_sha": "42cd4f0d6ab",
+      "date": "2026-12-16T20:36:59+00:00",
+      "author": {
+        "name": "Anna Veselova",
+        "email": "47113149+aveselova@users.noreply.github.com"
+      },
+      "summary": "SERVER-141815: Partial serialization and merging for compact agg accumulators (#68649)"
+    },
+    {
+      "sha": "babd87831f9aa924294c3b8f40f083d81e35b7cd",
+      "short_sha": "babd87831f9",
+      "date": "2026-12-16T20:36:30+00:00",
+      "author": {
+        "name": "Daniel Moody",
+        "email": "dmoody256@gmail.com"
+      },
+      "summary": "SERVER-141988: Suppress SpiderMonkey offsetof warnings in Windows cross-builds (#69509)"
+    },
+    {
+      "sha": "d82c58435c02fa11d5df6862a4d94ca2aa844b6d",
+      "short_sha": "d82c58435c0",
+      "date": "2026-12-16T20:17:55+00:00",
+      "author": {
+        "name": "kmznam",
+        "email": "97981975+kmznam@users.noreply.github.com"
+      },
+      "summary": "SERVER-140857 Implement the simplified path for committing meta sorted buckets (#69496)"
+    },
+    {
+      "sha": "19cbb7eee23d9f2a794b56a7a962430a5b89b51c",
+      "short_sha": "19cbb7eee23",
+      "date": "2026-12-16T20:15:53+00:00",
+      "author": {
+        "name": "Nick Zolnierz",
+        "email": "nicholas.zolnierz@mongodb.com"
+      },
+      "summary": "SERVER-138210 Support for simple projections in parallel plans (#68994)"
+    },
+    {
+      "sha": "0864523f0509ffc423d51c255624658f16edd86b",
+      "short_sha": "0864523f050",
+      "date": "2026-12-16T20:12:27+00:00",
+      "author": {
+        "name": "Matthew Boros",
+        "email": "mattBoros@users.noreply.github.com"
+      },
+      "summary": "SERVER-141538: Avoid copying setEquals constant cache on every evaluation (#69111)"
+    },
+    {
+      "sha": "87ffeebe9ef62243fa42d2fbf8492d224af2d66d",
+      "short_sha": "87ffeebe9ef",
+      "date": "2026-12-16T19:39:24+00:00",
+      "author": {
+        "name": "Thomas Goyne",
+        "email": "thomas.goyne@mongodb.com"
+      },
+      "summary": "SERVER-141502: Generalize UTF8SafeTruncation to UTF8SafeSubstr (#69035)"
+    },
+    {
+      "sha": "f8631c9639bf51a1710c2fa2f45ac340ef8e7d9b",
+      "short_sha": "f8631c9639b",
+      "date": "2026-12-16T19:37:52+00:00",
+      "author": {
+        "name": "nandinibhartiyaMDB",
+        "email": "104035932+nandinibhartiyaMDB@users.noreply.github.com"
+      },
+      "summary": "SERVER-139949 Stop dropping errors at coordinator after transitioning to kPreparingToDonate (#68897)"
+    },
+    {
+      "sha": "09e7ed96ec0f37936486f224b4b0a8f1ef09beda",
+      "short_sha": "09e7ed96ec0",
+      "date": "2026-12-16T18:59:20+00:00",
+      "author": {
+        "name": "Matt Kneiser",
+        "email": "matt.kneiser@mongodb.com"
+      },
+      "summary": "SERVER-136556 Reduce rawData API permission level to spec (#66249)"
+    },
+    {
+      "sha": "1cb81b16efac165c08d4f40106153058b58e52cc",
+      "short_sha": "1cb81b16efa",
+      "date": "2026-12-16T18:52:10+00:00",
+      "author": {
+        "name": "Matthew Boros",
+        "email": "mattBoros@users.noreply.github.com"
+      },
+      "summary": "SERVER-141185: Enable the classic lookup result cache in transactions (#68716)"
+    },
+    {
+      "sha": "ee1ac10ca0f4574a151cab5ad545162fe4209115",
+      "short_sha": "ee1ac10ca0f",
+      "date": "2026-12-16T18:31:53+00:00",
+      "author": {
+        "name": "Kyle Burgess",
+        "email": "90669224+kyleburgess2025@users.noreply.github.com"
+      },
+      "summary": "SERVER-141970: Yield during SBE group spilling (#68314)"
+    },
+    {
+      "sha": "b99851a48eec1ffe998eeb4159e5c7a7b43f1ac7",
+      "short_sha": "b99851a48ee",
+      "date": "2026-12-16T18:30:04+00:00",
+      "author": {
+        "name": "Nick Zolnierz",
+        "email": "nicholas.zolnierz@mongodb.com"
+      },
+      "summary": "SERVER-140264 Do not build parallel plan for linearizable readConcern (#68761)"
+    },
+    {
+      "sha": "f68a74faaf37168c64e99559767c12cdd2152ed8",
+      "short_sha": "f68a74faaf3",
+      "date": "2026-12-16T18:29:12+00:00",
+      "author": {
+        "name": "Kyle Burgess",
+        "email": "90669224+kyleburgess2025@users.noreply.github.com"
+      },
+      "summary": "SERVER-138002: Yield during classic sort spilling (#68312)"
+    },
+    {
+      "sha": "2d12de9224702d1ddeb8a0f54e7186c751d18388",
+      "short_sha": "2d12de92247",
+      "date": "2026-12-16T18:17:27+00:00",
+      "author": {
+        "name": "nicola cabiddu",
+        "email": "nicolacabiddu@gmail.com"
+      },
+      "summary": "SERVER-137328: Metrics for change stream error events (#68875)"
+    },
+    {
+      "sha": "f04fb5031e13ff144b6a597842ae22687aff2222",
+      "short_sha": "f04fb5031e1",
+      "date": "2026-12-16T18:07:02+00:00",
+      "author": {
+        "name": "Daniel Moody",
+        "email": "dmoody256@gmail.com"
+      },
+      "summary": "SERVER-141968: Stage Windows Clang compile inputs in WSL (#69442)"
+    },
+    {
+      "sha": "43304d0251b0b2340b7da081b7c5dbdffc5dffa8",
+      "short_sha": "43304d0251b",
+      "date": "2026-12-16T17:59:32+00:00",
+      "author": {
+        "name": "Matt Kneiser",
+        "email": "matt.kneiser@mongodb.com"
+      },
+      "summary": "SERVER-139734 Add timeseries bucketing option helpers for fixed bucketing (#69051)"
+    },
+    {
+      "sha": "0a2379cad1392675b0d089975242eb8956e8436b",
+      "short_sha": "0a2379cad13",
+      "date": "2026-12-16T17:49:12+00:00",
+      "author": {
+        "name": "Meryama",
+        "email": "meryama.nadim@mongodb.com"
+      },
+      "summary": "SERVER-141753: Exclude mongobridge tests from disagg replica-set suite (#69354)"
+    },
+    {
+      "sha": "5d09d6a8249f2fbabc29e7b7e242cbe87926d440",
+      "short_sha": "5d09d6a8249",
+      "date": "2026-12-16T17:30:04+00:00",
+      "author": {
+        "name": "mongodb-sage-bot[bot]",
+        "email": "247496174+mongodb-sage-bot[bot]@users.noreply.github.com"
+      },
+      "summary": "SERVER-129034: Consolidate errInfo field name constants (#69078)"
+    },
+    {
+      "sha": "1e3f7314acb869a35ac61a01cc8a35071c9c4b82",
+      "short_sha": "1e3f7314acb",
+      "date": "2026-12-16T17:12:14+00:00",
+      "author": {
+        "name": "Brad Cater",
+        "email": "152920274+brad-cater-mongodb@users.noreply.github.com"
+      },
+      "summary": "SERVER-141860 Fix flaky SerialProcessor.ConcurrentPushRaceAgainstShutdownDropsSomeItems unit test (#69419)"
+    },
+    {
+      "sha": "1d7f4921252e47b5bbc5d93797b888761229480a",
+      "short_sha": "1d7f4921252",
+      "date": "2026-12-16T17:05:42+00:00",
+      "author": {
+        "name": "Benjamin Pearce",
+        "email": "benjamin.pearce@mongodb.com"
+      },
+      "summary": "SERVER-141937: Allow 0 for Apply Batcher Wait Micros (#69458)"
+    },
+    {
+      "sha": "89754b9bae4181f904eb3e882ec961f840cdbd8c",
+      "short_sha": "89754b9bae4",
+      "date": "2026-12-16T17:05:00+00:00",
+      "author": {
+        "name": "Brett Nawrocki",
+        "email": "90278537+brettnawrocki@users.noreply.github.com"
+      },
+      "summary": "SERVER-141816 Return operation time in shard aggregation APIs (#69439)"
+    },
+    {
+      "sha": "916c805393b36940c05c49a5c4dd25e0f6216d9f",
+      "short_sha": "916c805393b",
+      "date": "2026-12-16T16:58:16+00:00",
+      "author": {
+        "name": "Meryama",
+        "email": "meryama.nadim@mongodb.com"
+      },
+      "summary": "SERVER-141752: Enable rename_collection_write_convern.js in DSC (#69351)"
+    },
+    {
+      "sha": "f51e541cd17a8c4cc0252be29a51fc505df8ce64",
+      "short_sha": "f51e541cd17",
+      "date": "2026-12-16T16:55:10+00:00",
+      "author": {
+        "name": "kmznam",
+        "email": "97981975+kmznam@users.noreply.github.com"
+      },
+      "summary": "SERVER-14025 Add prepareMetaSortedCommit and finishMetaSorted to the bucket catalog (#69125)"
+    },
+    {
+      "sha": "a1ced704ec4194739faa290a46edcfa904c029f6",
+      "short_sha": "a1ced704ec4",
+      "date": "2026-12-16T16:40:22+00:00",
+      "author": {
+        "name": "Stephanie",
+        "email": "53684987+seristof@users.noreply.github.com"
+      },
+      "summary": "SERVER-141031 Remove extractReplicatedMetadataDeltasForCommitTxn() (#68784)"
+    },
+    {
+      "sha": "56696139af5054ad0aa0efbc371e429e78ba54a0",
+      "short_sha": "56696139af5",
+      "date": "2026-12-16T16:33:49+00:00",
+      "author": {
+        "name": "Naafiyan Ahmed",
+        "email": "naafiyan.ahmed@mongodb.com"
+      },
+      "summary": "SERVER-140602: Fix ixscan filter pushdown logic for collated indexes (#69043)"
+    },
+    {
+      "sha": "5da54f1f7b0dba6ad88596dcb845d237afa6f990",
+      "short_sha": "5da54f1f7b0",
+      "date": "2026-12-16T16:28:25+00:00",
+      "author": {
+        "name": "Meryama",
+        "email": "meryama.nadim@mongodb.com"
+      },
+      "summary": "SERVER-141751: Enable list_databases_filter.js in DSC (#69337)"
+    },
+    {
+      "sha": "55f052127e1158cd63bddb67d202cb2743b222f3",
+      "short_sha": "55f052127e1",
+      "date": "2026-12-16T16:14:48+00:00",
+      "author": {
+        "name": "Vesko Karaganev",
+        "email": "vesko.karaganev@mongodb.com"
+      },
+      "summary": "SERVER-141316 Avoid expensive fromValue (#69315)"
+    },
+    {
+      "sha": "5276e5444ebfb8e4ceaddd5cd68c0fdbf23b993b",
+      "short_sha": "5276e5444eb",
+      "date": "2026-12-16T15:47:00+00:00",
+      "author": {
+        "name": "Ruchitha Rajaghatta",
+        "email": "77162985+ruchitharajaghatta@users.noreply.github.com"
+      },
+      "summary": "SERVER-141137 Organize code ownership of all repl files (server-hello, server-rs-aware-service, server-split-horizon) (#68656)"
+    },
+    {
+      "sha": "8bd2dcfc7398115b9400c93f5ba7306754ba0956",
+      "short_sha": "8bd2dcfc739",
+      "date": "2026-12-16T15:39:54+00:00",
+      "author": {
+        "name": "Jack Mulrow",
+        "email": "jack.mulrow@mongodb.com"
+      },
+      "summary": "SERVER-125831 Restore eviction protection for prepared transactions recovered from precise checkpoints (#69034)"
+    },
+    {
+      "sha": "da201a5cf804c27322cdda691202e08ce079e18d",
+      "short_sha": "da201a5cf80",
+      "date": "2026-12-16T15:02:46+00:00",
+      "author": {
+        "name": "Meryama",
+        "email": "meryama.nadim@mongodb.com"
+      },
+      "summary": "SERVER-141750: Enable chunk operation tests on DSC (#69327)"
+    },
+    {
+      "sha": "6f69b99de5a1cbe0c2fcec0525f769ba0e9a88f8",
+      "short_sha": "6f69b99de5a",
+      "date": "2026-12-16T13:11:19+00:00",
+      "author": {
+        "name": "Jan",
+        "email": "jsteemann@users.noreply.github.com"
+      },
+      "summary": "SERVER-139553 Avoid container modifications that can throw (#67033)"
+    },
+    {
+      "sha": "5dfa3406be5c4a3e20579e9e9c7b7f668e3ca112",
+      "short_sha": "5dfa3406be5",
+      "date": "2026-12-16T12:56:35+00:00",
+      "author": {
+        "name": "Aitor Esteve Alvarado",
+        "email": "aitor.esteve@mongodb.com"
+      },
+      "summary": "SERVER-141603 Enable `featureFlagChunkReaper` (#69340)"
+    },
+    {
+      "sha": "4bc60a52715e93442e562f72ede7160df3e992e3",
+      "short_sha": "4bc60a52715",
+      "date": "2026-12-16T12:42:23+00:00",
+      "author": {
+        "name": "Benjamin Pearce",
+        "email": "benjamin.pearce@mongodb.com"
+      },
+      "summary": "SERVER-141558: Add maxBatch to validate index cursor (#69080)"
+    },
+    {
+      "sha": "961f85ddb35d065ceb95c85eda75b533bf884716",
+      "short_sha": "961f85ddb35",
+      "date": "2026-12-16T11:57:30+00:00",
+      "author": {
+        "name": "mongo-pr-bot[bot]",
+        "email": "230616009+mongo-pr-bot[bot]@users.noreply.github.com"
+      },
+      "summary": "SERVER-110427 Update profiling data (#69441)"
+    },
+    {
+      "sha": "b57d4cecf1c0a60ff70a569763b2beb43b6d6b12",
+      "short_sha": "b57d4cecf1c",
+      "date": "2026-12-16T10:56:00+00:00",
+      "author": {
+        "name": "Igor Praznik",
+        "email": "95708172+igpraznik@users.noreply.github.com"
+      },
+      "summary": "SERVER-139877 Fix time-series shard key translation and getMore cursor routing in add/remove shard index-inconsistency recovery (#68985)"
+    },
     {
       "sha": "2e317cf13d7bd5b5e508ff070366e232a25a8e0c",
       "short_sha": "2e317cf13d7",
@@ -413,10 +1033,54 @@
           "num_of_dirs": 25
         }
       }
+    },
+    {
+      "commit": {
+        "sha": "1e3f7314acb869a35ac61a01cc8a35071c9c4b82",
+        "short_sha": "1e3f7314acb",
+        "date": "2026-12-16T17:12:14+00:00",
+        "author": {
+          "name": "Brad Cater",
+          "email": "152920274+brad-cater-mongodb@users.noreply.github.com"
+        },
+        "summary": "SERVER-141860 Fix flaky SerialProcessor.ConcurrentPushRaceAgainstShutdownDropsSomeItems unit test (#69419)"
+      },
+      "strategy_name": "branching_point",
+      "result": {
+        "branches": [
+          "master",
+          "mergai/master-1e3f7314acb/conflict",
+          "mergai/master-1e3f7314acb/solution",
+          "mongodb"
+        ]
+      }
+    },
+    {
+      "commit": {
+        "sha": "0cd5bc8a283dc585ad8f37852c438ef2f92c2241",
+        "short_sha": "0cd5bc8a283",
+        "date": "2026-12-16T21:07:48+00:00",
+        "author": {
+          "name": "Santiago Roche",
+          "email": "69868136+sroches@users.noreply.github.com"
+        },
+        "summary": "SERVER-141781 Introduce CapabilityBounds to C API Adapters (#69369)"
+      },
+      "strategy_name": "huge_commit",
+      "result": {
+        "expression": "(num_of_files >= 100 or num_of_lines >= 5000 or num_of_dirs > 10)",
+        "evaluated_vars": {
+          "num_of_files": 45,
+          "num_of_lines": 1435,
+          "lines_added": 1060,
+          "lines_deleted": 375,
+          "num_of_dirs": 11
+        }
+      }
     }
   ],
   "repo_url": "https://github.com/percona/percona-server-mongodb",
-  "generated_at": "2026-12-23 11:13:43",
+  "generated_at": "2026-12-24 06:07:21",
   "branch_name": "master",
   "display_name": "master"
 }
