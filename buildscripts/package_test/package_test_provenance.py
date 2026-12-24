@@ -14,6 +14,7 @@ import subprocess
 import tarfile
 import time
 import zipfile
+from functools import partial
 from pathlib import Path
 from typing import Any, BinaryIO, Callable, Iterable, Iterator
 
@@ -291,11 +292,16 @@ def extract_file_from_tar_by_basename(
     raise RuntimeError(f"Could not find {artifact_basename} in {artifacts_path}")
 
 
-def fetch_release_binary_provenance_from_tasks(tasks: list[Any], task_display_name: str) -> str:
+def fetch_release_binary_provenance_from_tasks(
+    tasks: list[Any], task_display_name: str, *, refetch_task: Callable[[str], Any] | None = None
+) -> str:
     """Fetch release binary provenance from an Evergreen task list."""
 
     build_task = find_build_task(tasks, task_display_name)
-    provenance_text = fetch_task_artifact_text(build_task, RELEASE_BINARY_PROVENANCE_ARTIFACT_NAME)
+    refresh = partial(refetch_task, build_task.task_id) if refetch_task is not None else None
+    provenance_text = fetch_task_artifact_text(
+        build_task, RELEASE_BINARY_PROVENANCE_ARTIFACT_NAME, refresh
+    )
     validate_release_binary_provenance_identity(json.loads(provenance_text), build_task)
     return provenance_text
 
@@ -311,6 +317,50 @@ def read_build_distro_id(build_command_file: Path) -> str:
     return distro_id
 
 
+MACOS_RELEASE_COMPILE_TASKS = {
+    "archive_dist_test": "build_macos_release_archives",
+    "package": "build_macos_release_archives",
+    "crypt_create_lib": "build_macos_release_crypt",
+}
+
+
+def macos_release_compile_distro(provenance: dict[str, Any], publisher: Any) -> str:
+    """Resolve the recorded compiler against the native publishing task's dependencies."""
+    expected_task = MACOS_RELEASE_COMPILE_TASKS.get(publisher.display_name)
+    if expected_task is None or not publisher.distro_id.startswith("release-macos-"):
+        raise ValueError("Unexpected macOS release artifact publisher")
+    identity = provenance["compile_task"]
+    if (
+        not isinstance(identity, dict)
+        or not isinstance(identity.get("task_id"), str)
+        or not isinstance(identity.get("execution"), int)
+        or isinstance(identity["execution"], bool)
+        or identity["execution"] < 0
+    ):
+        raise ValueError("Invalid macOS release compile task identity")
+    api = publisher._api
+    dependencies = package_test_task_chain(api, publisher.task_id, publisher.build_id)
+    producer = find_build_task(dependencies, expected_task)
+    if producer.task_id != identity["task_id"] or identity["execution"] > producer.execution:
+        raise ValueError("macOS release compile task does not match the publisher's dependency")
+
+    def check_host(distro: str) -> None:
+        validate_release_distro_id(distro)
+        if not re.fullmatch(r"release-ubuntu[0-9]+-arm64-.+", distro):
+            raise ValueError(
+                f"macOS release compile task requires a Linux ARM64 release host: {distro}"
+            )
+
+    check_host(producer.distro_id)
+    if producer.execution != identity["execution"]:
+        previous = api.task_by_id(producer.task_id, execution=identity["execution"])
+        if previous.task_id != producer.task_id or previous.execution != identity["execution"]:
+            raise ValueError("Could not resolve macOS release compile task execution")
+        producer = previous
+        check_host(producer.distro_id)
+    return producer.distro_id
+
+
 def validate_release_binary_provenance_distro(
     provenance: dict[str, Any], build_task: Any = None
 ) -> None:
@@ -318,8 +368,12 @@ def validate_release_binary_provenance_distro(
     distro_id = provenance.get("distro_id")
     validate_release_distro_id(distro_id)
     if build_task is not None:
-        actual_distro_id = build_task.distro_id
-        validate_release_distro_id(actual_distro_id)
+        validate_release_distro_id(build_task.distro_id)
+        actual_distro_id = (
+            macos_release_compile_distro(provenance, build_task)
+            if "compile_task" in provenance
+            else build_task.distro_id
+        )
         if distro_id != actual_distro_id:
             raise ValueError(
                 "Release binary provenance distro_id does not match Evergreen build task: "
@@ -570,11 +624,17 @@ def validate_release_toolchain_provenance(
     """Recheck recorded tool versions for the current build's production packages."""
     provenance = json.loads(provenance_text)
     if build_task is not None:
-        for key, actual in (("distro_id", build_task.distro_id), ("task_id", build_task.task_id)):
-            if provenance.get(key) != actual:
-                raise ValueError(
-                    f"Toolchain provenance {key} does not match Evergreen build task: {provenance.get(key)!r} != {actual!r}"
-                )
+        if "compile_task" in provenance:
+            validate_release_binary_provenance_distro(provenance, build_task)
+        else:
+            for key, actual in (
+                ("distro_id", build_task.distro_id),
+                ("task_id", build_task.task_id),
+            ):
+                if provenance.get(key) != actual:
+                    raise ValueError(
+                        f"Toolchain provenance {key} does not match Evergreen build task: {provenance.get(key)!r} != {actual!r}"
+                    )
         if is_windows_build_task(build_task):
             return
     build_command = provenance.get("build_command")
@@ -618,6 +678,10 @@ def make_release_binary_provenance(
         "build_command": build_command,
         "binaries": hash_release_binaries_in_archive(dist_archive, binary_names),
     }
+    producer_file = Path(f"{build_command_file}.producer")
+    if producer_file.is_file():
+        task_id, execution = producer_file.read_text().splitlines()
+        provenance["compile_task"] = {"task_id": task_id, "execution": int(execution)}
     if toolchain_provenance_file is not None and not is_windows_build(distro_id, build_variant):
         provenance["toolchain"] = json.loads(toolchain_provenance_file.read_text())
         validate_release_toolchain_provenance(json.dumps(provenance))

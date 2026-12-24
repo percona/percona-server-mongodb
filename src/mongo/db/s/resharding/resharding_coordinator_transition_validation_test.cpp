@@ -56,7 +56,9 @@ const std::vector<CoordinatorStateEnum> kAllStates{
 CoordinatorTransitionFacts factsFor(CoordinatorStateEnum to) {
     return {.canEnterCritical = to == kBlockingWrites,
             .expectedTempZoneCount =
-                to == kPreparingToDonate ? boost::optional<int64_t>(kTempZoneCount) : boost::none};
+                to == kPreparingToDonate ? boost::optional<int64_t>(kTempZoneCount) : boost::none,
+            .criticalSectionTimeoutScheduled = to == kCommitting,
+            .coordinatorDocWrittenFulfilled = to == kInitializing};
 }
 
 DonorShardContext makeDonorContext(DonorStateEnum state) {
@@ -157,6 +159,51 @@ ReshardingCoordinatorDocument withParticipantsDone(ReshardingCoordinatorDocument
     return doc;
 }
 
+ReshardingCoordinatorDocument withDocumentsToCopy(ReshardingCoordinatorDocument doc,
+                                                  const std::vector<int64_t>& values) {
+    auto donors = doc.getDonorShards();
+    for (size_t i = 0; i < donors.size(); ++i) {
+        donors[i].setDocumentsToCopy(values[i]);
+    }
+    doc.setDonorShards(std::move(donors));
+    return doc;
+}
+
+ReshardingCoordinatorDocument withDocumentsFinal(ReshardingCoordinatorDocument doc,
+                                                 const std::vector<int64_t>& values) {
+    auto donors = doc.getDonorShards();
+    for (size_t i = 0; i < donors.size(); ++i) {
+        donors[i].setDocumentsFinal(values[i]);
+    }
+    doc.setDonorShards(std::move(donors));
+    auto recipients = doc.getRecipientShards();
+    for (size_t i = 0; i < recipients.size(); ++i) {
+        recipients[i].setDocumentsFinal(values[i]);
+    }
+    doc.setRecipientShards(std::move(recipients));
+    return doc;
+}
+
+ReshardingCoordinatorDocument withNumDocumentsCloned(ReshardingCoordinatorDocument doc,
+                                                     const std::vector<int64_t>& values) {
+    auto recipients = doc.getRecipientShards();
+    for (size_t i = 0; i < recipients.size(); ++i) {
+        recipients[i].getMutableState().setNumDocumentsCloned(values[i]);
+    }
+    doc.setRecipientShards(std::move(recipients));
+    return doc;
+}
+
+/**
+ * The document a count write sees: verification is on, documentsToCopy is written once recipients
+ * finish cloning, and documentsFinal once they are strictly consistent.
+ */
+ReshardingCoordinatorDocument countWriteDocAt(CoordinatorStateEnum state) {
+    auto doc = withState(docAt(state == kCloning ? kApplying : kCommitting), state);
+    doc.setPerformVerification(true);
+    return doc;
+}
+
 ConstraintResult validate(const ReshardingCoordinatorDocument& before,
                           const ReshardingCoordinatorDocument& proposed,
                           CoordinatorTransitionFacts facts = {}) {
@@ -171,14 +218,22 @@ CollectionType makeCollection(const NamespaceString& nss,
 }
 
 /**
- * A config snapshot that satisfies every post rule for the given edge.
+ * The post-check inputs read back after the transition commits.
  */
-CoordinatorCatalogSnapshot catalogFor(const ReshardingCoordinatorDocument& before,
-                                      const ReshardingCoordinatorDocument& proposed,
-                                      const CoordinatorTransitionFacts& facts = {}) {
-    CoordinatorCatalogSnapshot catalog;
+struct PostState {
+    boost::optional<ReshardingCoordinatorDocument> durable;
+    CoordinatorTransitionFacts facts;
+};
+
+/**
+ * Reads that satisfy every post rule for the given edge.
+ */
+PostState postStateFor(const ReshardingCoordinatorDocument& before,
+                       const ReshardingCoordinatorDocument& proposed,
+                       const CoordinatorTransitionFacts& facts = {}) {
+    PostState post{.facts = facts};
     if (proposed.getState() != kDone) {
-        catalog.durableDoc = proposed;
+        post.durable = proposed;
     }
 
     const auto& metadata = proposed.getCommonReshardingMetadata();
@@ -186,35 +241,41 @@ CoordinatorCatalogSnapshot catalogFor(const ReshardingCoordinatorDocument& befor
     const auto& to = proposed.getState();
 
     if (to == kPreparingToDonate) {
-        catalog.tempColl = makeCollection(metadata.getTempReshardingNss(),
-                                          metadata.getReshardingUUID(),
-                                          metadata.getReshardingKey());
-        catalog.tempChunksExist = true;
-        catalog.tempTagsCount = facts.expectedTempZoneCount.value_or(0);
+        post.facts.tempColl = makeCollection(metadata.getTempReshardingNss(),
+                                             metadata.getReshardingUUID(),
+                                             metadata.getReshardingKey());
+        post.facts.tempChunksExist = true;
+        post.facts.tempTagsCount = facts.expectedTempZoneCount.value_or(0);
+
+        post.facts.originalColl = makeCollection(
+            metadata.getSourceNss(), metadata.getSourceUUID(), KeyPattern(BSON("_id" << 1)));
+        post.facts.originalColl->setAllowChunkOperations(false);
     }
     if (from == kCommitting || to == kCommitting) {
-        catalog.originalColl = makeCollection(
+        post.facts.originalColl = makeCollection(
             metadata.getSourceNss(), metadata.getReshardingUUID(), metadata.getReshardingKey());
+        if (to == kCommitting) {
+            post.facts.originalColl->setAllowChunkOperations(false);
+        }
     }
     if ((from == kInitializing || from == kAborting) && (to == kQuiesced || to == kDone)) {
-        catalog.originalColl =
+        post.facts.originalColl =
             makeCollection(metadata.getSourceNss(), metadata.getSourceUUID(), kOldKey);
     }
-    return catalog;
+    return post;
 }
 
 ConstraintResult validatePost(const ReshardingCoordinatorDocument& before,
                               const ReshardingCoordinatorDocument& proposed,
-                              const CoordinatorCatalogSnapshot& catalog,
-                              CoordinatorTransitionFacts facts = {}) {
+                              const PostState& post) {
     return validateCoordinatorPostTransition(
-        {.before = before, .proposed = proposed, .catalog = catalog, .facts = facts});
+        {.before = before, .proposed = proposed, .durable = post.durable, .facts = post.facts});
 }
 
 ConstraintResult validatePost(const ReshardingCoordinatorDocument& before,
                               const ReshardingCoordinatorDocument& proposed,
-                              CoordinatorTransitionFacts facts = {}) {
-    return validatePost(before, proposed, catalogFor(before, proposed, facts), facts);
+                              const CoordinatorTransitionFacts& facts = {}) {
+    return validatePost(before, proposed, postStateFor(before, proposed, facts));
 }
 
 using DocPair = std::pair<ReshardingCoordinatorDocument, ReshardingCoordinatorDocument>;
@@ -572,7 +633,8 @@ TEST(ReshardingCoordinatorTransitionValidationTest, EnteringCommitRequiresStrict
     recipients[0].getMutableState().setState(RecipientStateEnum::kApplying);
     proposed.setRecipientShards(std::move(recipients));
 
-    assertViolated({"allRecipientsStrictlyConsistent"}, validate(docAt(kBlockingWrites), proposed));
+    assertViolated({"allRecipientsStrictlyConsistent"},
+                   validate(docAt(kBlockingWrites), proposed, factsFor(kCommitting)));
 }
 
 TEST(ReshardingCoordinatorTransitionValidationTest, EnteringCommitForbidsParticipantAbortReasons) {
@@ -581,7 +643,8 @@ TEST(ReshardingCoordinatorTransitionValidationTest, EnteringCommitForbidsPartici
     recipients[0].getMutableState().setAbortReason(kAbortReason);
     proposed.setRecipientShards(std::move(recipients));
 
-    assertViolated({"noParticipantAbortReason"}, validate(docAt(kBlockingWrites), proposed));
+    assertViolated({"noParticipantAbortReason"},
+                   validate(docAt(kBlockingWrites), proposed, factsFor(kCommitting)));
 }
 
 TEST(ReshardingCoordinatorTransitionValidationTest, EnteringCommitRequiresCloneTimestamp) {
@@ -590,7 +653,7 @@ TEST(ReshardingCoordinatorTransitionValidationTest, EnteringCommitRequiresCloneT
     auto proposed = docAt(kCommitting);
     proposed.setCloneTimestamp(boost::none);
 
-    assertViolated({"hasCloneTimestamp"}, validate(before, proposed));
+    assertViolated({"hasCloneTimestamp"}, validate(before, proposed, factsFor(kCommitting)));
 }
 
 TEST(ReshardingCoordinatorTransitionValidationTest, RequiresCriticalSectionExpiryUnchanged) {
@@ -598,7 +661,15 @@ TEST(ReshardingCoordinatorTransitionValidationTest, RequiresCriticalSectionExpir
     proposed.setCriticalSectionExpiresAt(Date_t::fromMillisSinceEpoch(999));
 
     assertViolated({"criticalSectionExpiresAtUnchanged"},
-                   validate(docAt(kBlockingWrites), proposed));
+                   validate(docAt(kBlockingWrites), proposed, factsFor(kCommitting)));
+}
+
+TEST(ReshardingCoordinatorTransitionValidationTest, EnteringCommitRequiresCriticalSectionTimeout) {
+    auto facts = factsFor(kCommitting);
+    facts.criticalSectionTimeoutScheduled = false;
+
+    assertViolated({"criticalSectionTimeoutScheduled"},
+                   validate(docAt(kBlockingWrites), docAt(kCommitting), facts));
 }
 
 TEST(ReshardingCoordinatorTransitionValidationTest, RejectsEmptyParticipantLists) {
@@ -607,13 +678,13 @@ TEST(ReshardingCoordinatorTransitionValidationTest, RejectsEmptyParticipantLists
     noRecipients.setRecipientShards({});
     assertViolated(
         {"participantIdsUnchanged", "allRecipientsStrictlyConsistent", "noParticipantAbortReason"},
-        validate(noRecipients, withState(noRecipients, kCommitting)));
+        validate(noRecipients, withState(noRecipients, kCommitting), factsFor(kCommitting)));
 
     auto noDonors = docAt(kCommitting);
     noDonors.setState(kBlockingWrites);
     noDonors.setDonorShards({});
     assertViolated({"participantIdsUnchanged", "noParticipantAbortReason"},
-                   validate(noDonors, withState(noDonors, kCommitting)));
+                   validate(noDonors, withState(noDonors, kCommitting), factsFor(kCommitting)));
 }
 
 TEST(ReshardingCoordinatorTransitionValidationTest, LeavingQuiescedWithoutParticipantsAddsNone) {
@@ -724,7 +795,7 @@ TEST(ReshardingCoordinatorTransitionValidationTest,
     }
     proposed.setDonorShards(std::move(donors));
 
-    ASSERT_OK(validate(before, proposed).status);
+    ASSERT_OK(validate(before, proposed, factsFor(kCommitting)).status);
 }
 
 TEST(ReshardingCoordinatorTransitionValidationTest, ReportsAllViolationsTogether) {
@@ -784,115 +855,116 @@ TEST(ReshardingCoordinatorTransitionValidationTest, PreAndPostAllowTheSameEdges)
 
 TEST(ReshardingCoordinatorTransitionValidationTest, PostRejectsDurableDocAfterDone) {
     const auto [before, proposed] = successExitPair(kDone);
-    auto catalog = catalogFor(before, proposed);
-    catalog.durableDoc = proposed;
+    auto post = postStateFor(before, proposed);
+    post.durable = proposed;
 
-    assertPostViolated({"durableDocState"}, validatePost(before, proposed, catalog));
+    assertPostViolated({"durableDocState"}, validatePost(before, proposed, post));
 }
 
 TEST(ReshardingCoordinatorTransitionValidationTest, PostRejectsMissingDurableDoc) {
     const auto before = docAt(kCloning);
     const auto proposed = docAt(kApplying);
-    auto catalog = catalogFor(before, proposed);
-    catalog.durableDoc = boost::none;
+    auto post = postStateFor(before, proposed);
+    post.durable = boost::none;
 
-    assertPostViolated({"durableDocState"}, validatePost(before, proposed, catalog));
+    assertPostViolated({"durableDocState"}, validatePost(before, proposed, post));
 }
 
 TEST(ReshardingCoordinatorTransitionValidationTest, PostRejectsDurableDivergence) {
     const auto before = docAt(kCloning);
     const auto proposed = docAt(kApplying);
-    auto catalog = catalogFor(before, proposed);
-    catalog.durableDoc->setApproxBytesToCopy(proposed.getApproxBytesToCopy().value_or(0) + 1);
+    auto post = postStateFor(before, proposed);
+    post.durable->setApproxBytesToCopy(proposed.getApproxBytesToCopy().value_or(0) + 1);
 
-    assertPostViolated({"durableMatchesProposed"}, validatePost(before, proposed, catalog));
+    assertPostViolated({"durableMatchesProposed"}, validatePost(before, proposed, post));
 }
 
 TEST(ReshardingCoordinatorTransitionValidationTest, PostRejectsTempKeyPatternMismatch) {
     const auto before = docAt(kInitializing);
     const auto proposed = docAt(kPreparingToDonate);
     const auto facts = factsFor(proposed.getState());
-    auto catalog = catalogFor(before, proposed, facts);
+    auto post = postStateFor(before, proposed, facts);
 
     const auto& metadata = proposed.getCommonReshardingMetadata();
-    catalog.tempColl = makeCollection(metadata.getTempReshardingNss(),
-                                      metadata.getReshardingUUID(),
-                                      KeyPattern(BSON("other" << 1)));
+    post.facts.tempColl = makeCollection(metadata.getTempReshardingNss(),
+                                         metadata.getReshardingUUID(),
+                                         KeyPattern(BSON("other" << 1)));
 
-    assertPostViolated({"tempCollectionCreated"}, validatePost(before, proposed, catalog, facts));
+    assertPostViolated({"tempCollectionCreated"}, validatePost(before, proposed, post));
 }
 
 TEST(ReshardingCoordinatorTransitionValidationTest, PostRejectsMissingTempChunks) {
     const auto before = docAt(kInitializing);
     const auto proposed = docAt(kPreparingToDonate);
     const auto facts = factsFor(proposed.getState());
-    auto catalog = catalogFor(before, proposed, facts);
-    catalog.tempChunksExist = false;
+    auto post = postStateFor(before, proposed, facts);
+    post.facts.tempChunksExist = false;
 
-    assertPostViolated({"tempChunksCreated"}, validatePost(before, proposed, catalog, facts));
+    assertPostViolated({"tempChunksCreated"}, validatePost(before, proposed, post));
 }
 
 TEST(ReshardingCoordinatorTransitionValidationTest, PostRequiresExpectedTempZoneCount) {
     const auto before = docAt(kInitializing);
     const auto proposed = docAt(kPreparingToDonate);
     auto facts = factsFor(proposed.getState());
-    auto catalog = catalogFor(before, proposed, facts);
-    facts.expectedTempZoneCount = boost::none;
+    auto post = postStateFor(before, proposed, facts);
+    post.facts.expectedTempZoneCount = boost::none;
 
-    assertPostViolated({"tempZonesCreated"}, validatePost(before, proposed, catalog, facts));
+    assertPostViolated({"tempZonesCreated"}, validatePost(before, proposed, post));
 }
 
 TEST(ReshardingCoordinatorTransitionValidationTest, PostRejectsTempZoneCountMismatch) {
     const auto before = docAt(kInitializing);
     const auto proposed = docAt(kPreparingToDonate);
     const auto facts = factsFor(proposed.getState());
-    auto catalog = catalogFor(before, proposed, facts);
-    catalog.tempTagsCount = kTempZoneCount + 1;
+    auto post = postStateFor(before, proposed, facts);
+    post.facts.tempTagsCount = kTempZoneCount + 1;
 
-    assertPostViolated({"tempZonesCreated"}, validatePost(before, proposed, catalog, facts));
+    assertPostViolated({"tempZonesCreated"}, validatePost(before, proposed, post));
 }
 
 TEST(ReshardingCoordinatorTransitionValidationTest, PostRejectsTempZonesAfterCommit) {
     const auto before = docAt(kBlockingWrites);
     const auto proposed = docAt(kCommitting);
-    auto catalog = catalogFor(before, proposed);
-    catalog.tempTagsCount = 1;
+    auto post = postStateFor(before, proposed);
+    post.facts.tempTagsCount = 1;
 
-    assertPostViolated({"tempZonesRemoved"}, validatePost(before, proposed, catalog));
+    assertPostViolated({"tempZonesRemoved"}, validatePost(before, proposed, post));
 }
 
 TEST(ReshardingCoordinatorTransitionValidationTest, PostRejectsUnreshardedOriginalAfterCommit) {
     const auto before = docAt(kBlockingWrites);
     const auto proposed = docAt(kCommitting);
-    auto catalog = catalogFor(before, proposed);
+    auto post = postStateFor(before, proposed);
 
     const auto& metadata = proposed.getCommonReshardingMetadata();
-    catalog.originalColl = makeCollection(
+    post.facts.originalColl = makeCollection(
         metadata.getSourceNss(), metadata.getSourceUUID(), metadata.getReshardingKey());
+    post.facts.originalColl->setAllowChunkOperations(false);
 
-    assertPostViolated({"originalCollectionReplaced"}, validatePost(before, proposed, catalog));
+    assertPostViolated({"originalCollectionReplaced"}, validatePost(before, proposed, post));
 }
 
 TEST(ReshardingCoordinatorTransitionValidationTest, PostRejectsReplacedOriginalAfterAbortExit) {
     const auto [before, proposed] = abortExitPair(kAborting, kDone);
-    auto catalog = catalogFor(before, proposed);
+    auto post = postStateFor(before, proposed);
 
     const auto& metadata = proposed.getCommonReshardingMetadata();
-    catalog.originalColl = makeCollection(
+    post.facts.originalColl = makeCollection(
         metadata.getSourceNss(), metadata.getReshardingUUID(), metadata.getReshardingKey());
 
-    assertPostViolated({"originalCollectionUnchanged"}, validatePost(before, proposed, catalog));
+    assertPostViolated({"originalCollectionUnchanged"}, validatePost(before, proposed, post));
 }
 
 TEST(ReshardingCoordinatorTransitionValidationTest, PostRejectsChangedOriginalKeyAfterAbortExit) {
     const auto [before, proposed] = abortExitPair(kAborting, kQuiesced);
-    auto catalog = catalogFor(before, proposed);
+    auto post = postStateFor(before, proposed);
 
     const auto& metadata = proposed.getCommonReshardingMetadata();
-    catalog.originalColl = makeCollection(
+    post.facts.originalColl = makeCollection(
         metadata.getSourceNss(), metadata.getSourceUUID(), metadata.getReshardingKey());
 
-    assertPostViolated({"originalCollectionUnchanged"}, validatePost(before, proposed, catalog));
+    assertPostViolated({"originalCollectionUnchanged"}, validatePost(before, proposed, post));
 }
 
 TEST(ReshardingCoordinatorTransitionValidationTest, PostRequiresSourceKeyAfterAbortExit) {
@@ -905,104 +977,391 @@ TEST(ReshardingCoordinatorTransitionValidationTest, PostRequiresSourceKeyAfterAb
 
 TEST(ReshardingCoordinatorTransitionValidationTest, PostRejectsMissingOriginalAfterAbortExit) {
     const auto [before, proposed] = abortExitPair(kInitializing, kQuiesced);
-    auto catalog = catalogFor(before, proposed);
-    catalog.originalColl = boost::none;
+    auto post = postStateFor(before, proposed);
+    post.facts.originalColl = boost::none;
 
-    assertPostViolated({"originalCollectionUnchanged"}, validatePost(before, proposed, catalog));
+    assertPostViolated({"originalCollectionUnchanged", "migrationsResumed"},
+                       validatePost(before, proposed, post));
 }
 
 TEST(ReshardingCoordinatorTransitionValidationTest, PostRejectsTempCollectionAfterCommit) {
     const auto before = docAt(kBlockingWrites);
     const auto proposed = docAt(kCommitting);
-    auto catalog = catalogFor(before, proposed);
+    auto post = postStateFor(before, proposed);
 
     const auto& metadata = proposed.getCommonReshardingMetadata();
-    catalog.tempColl = makeCollection(
+    post.facts.tempColl = makeCollection(
         metadata.getTempReshardingNss(), metadata.getReshardingUUID(), metadata.getReshardingKey());
 
-    assertPostViolated({"tempCollectionRemoved"}, validatePost(before, proposed, catalog));
+    assertPostViolated({"tempCollectionRemoved"}, validatePost(before, proposed, post));
 }
 
 TEST(ReshardingCoordinatorTransitionValidationTest, PostRejectsTempCollectionAfterAbortExit) {
     const auto [before, proposed] = abortExitPair(kAborting, kQuiesced);
-    auto catalog = catalogFor(before, proposed);
+    auto post = postStateFor(before, proposed);
 
     const auto& metadata = proposed.getCommonReshardingMetadata();
-    catalog.tempColl = makeCollection(
+    post.facts.tempColl = makeCollection(
         metadata.getTempReshardingNss(), metadata.getReshardingUUID(), metadata.getReshardingKey());
 
-    assertPostViolated({"tempCollectionRemoved"}, validatePost(before, proposed, catalog));
+    assertPostViolated({"tempCollectionRemoved"}, validatePost(before, proposed, post));
 }
 
 TEST(ReshardingCoordinatorTransitionValidationTest, PostRejectsTempChunksAfterAbortExit) {
     const auto [before, proposed] = abortExitPair(kAborting, kDone);
-    auto catalog = catalogFor(before, proposed);
-    catalog.tempChunksExist = true;
+    auto post = postStateFor(before, proposed);
+    post.facts.tempChunksExist = true;
 
-    assertPostViolated({"tempChunksRemoved"}, validatePost(before, proposed, catalog));
+    assertPostViolated({"tempChunksRemoved"}, validatePost(before, proposed, post));
 }
 
 TEST(ReshardingCoordinatorTransitionValidationTest, PostRejectsSourceChunksAfterSuccessExit) {
     const auto [before, proposed] = successExitPair(kDone);
-    auto catalog = catalogFor(before, proposed);
-    catalog.sourceChunksExist = true;
+    auto post = postStateFor(before, proposed);
+    post.facts.sourceChunksExist = true;
 
-    assertPostViolated({"sourceChunksRemoved"}, validatePost(before, proposed, catalog));
+    assertPostViolated({"sourceChunksRemoved"}, validatePost(before, proposed, post));
 }
 
 TEST(ReshardingCoordinatorTransitionValidationTest, PostRejectsSessionAfterSuccessExit) {
     const auto [before, proposed] = successExitPair(kQuiesced);
-    auto catalog = catalogFor(before, proposed);
+    auto post = postStateFor(before, proposed);
 
     CoordinatorSession session;
     session.setLsid(LogicalSessionId(UUID::gen(), SHA256Block()));
     session.setTxnNumber(1);
-    catalog.durableDoc->setSession(session);
+    post.durable->setSession(session);
 
-    assertPostViolated({"sessionReleased"}, validatePost(before, proposed, catalog));
+    assertPostViolated({"sessionReleased"}, validatePost(before, proposed, post));
 }
 
 TEST(ReshardingCoordinatorTransitionValidationTest, PostRejectsSessionAfterAbortExit) {
     const auto [before, proposed] = abortExitPair(kAborting, kQuiesced);
-    auto catalog = catalogFor(before, proposed);
+    auto post = postStateFor(before, proposed);
 
     CoordinatorSession session;
     session.setLsid(LogicalSessionId(UUID::gen(), SHA256Block()));
     session.setTxnNumber(1);
-    catalog.durableDoc->setSession(session);
+    post.durable->setSession(session);
 
-    assertPostViolated({"sessionReleased"}, validatePost(before, proposed, catalog));
+    assertPostViolated({"sessionReleased"}, validatePost(before, proposed, post));
 }
 
 TEST(ReshardingCoordinatorTransitionValidationTest, ProjectionIgnoresNonTransitionWrites) {
     const auto before = docAt(kCloning);
     const auto proposed = docAt(kApplying);
-    auto catalog = catalogFor(before, proposed);
+    auto post = postStateFor(before, proposed);
 
-    auto durable = proposed;
-    auto donors = durable.getDonorShards();
+    auto written = proposed;
+    auto donors = written.getDonorShards();
     donors[0].getMutableState().setState(DonorStateEnum::kError);
     donors[0].setDocumentsToCopy(5);
     donors[0].setDocumentsFinal(7);
-    durable.setDonorShards(std::move(donors));
-    durable.setMetrics(ReshardingCoordinatorMetrics{});
+    written.setDonorShards(std::move(donors));
+    written.setMetrics(ReshardingCoordinatorMetrics{});
 
     CoordinatorSession session;
     session.setLsid(LogicalSessionId(UUID::gen(), SHA256Block()));
     session.setTxnNumber(1);
-    durable.setSession(session);
+    written.setSession(session);
 
-    catalog.durableDoc = durable;
-    ASSERT_OK(validatePost(before, proposed, catalog).status);
+    post.durable = written;
+    ASSERT_OK(validatePost(before, proposed, post).status);
 }
 
 TEST(ReshardingCoordinatorTransitionValidationTest, LeavingQuiescedRequiresDocumentRemoved) {
     const auto before = docAt(kQuiesced);
     const auto proposed = withState(before, kDone);
-    auto catalog = catalogFor(before, proposed);
-    catalog.durableDoc = proposed;
+    auto post = postStateFor(before, proposed);
+    post.durable = proposed;
 
-    assertPostViolated({"durableDocState"}, validatePost(before, proposed, catalog));
+    assertPostViolated({"durableDocState"}, validatePost(before, proposed, post));
+}
+
+TEST(ReshardingCoordinatorTransitionValidationTest, PostRequiresCoordinatorDocWritten) {
+    auto facts = factsFor(kInitializing);
+    facts.coordinatorDocWrittenFulfilled = false;
+
+    assertPostViolated({"coordinatorDocWrittenFulfilled"},
+                       validatePost(docAt(kUnused), docAt(kInitializing), facts));
+}
+
+TEST(ReshardingCoordinatorTransitionValidationTest, PostRequiresMigrationsStopped) {
+    const auto before = docAt(kInitializing);
+    const auto proposed = docAt(kPreparingToDonate);
+    const auto facts = factsFor(kPreparingToDonate);
+    auto post = postStateFor(before, proposed, facts);
+    post.facts.originalColl->setAllowChunkOperations(true);
+    post.facts.originalColl->setAllowMigrations(true);
+
+    assertPostViolated({"migrationsStopped"}, validatePost(before, proposed, post));
+
+    const auto commitBefore = docAt(kBlockingWrites);
+    const auto commitProposed = docAt(kCommitting);
+    auto commitPost = postStateFor(commitBefore, commitProposed);
+    commitPost.facts.originalColl->setAllowChunkOperations(true);
+    commitPost.facts.originalColl->setAllowMigrations(true);
+
+    assertPostViolated({"migrationsStopped"},
+                       validatePost(commitBefore, commitProposed, commitPost));
+}
+
+TEST(ReshardingCoordinatorTransitionValidationTest, PostRequiresMigrationsResumed) {
+    const auto [before, proposed] = successExitPair(kQuiesced);
+    auto post = postStateFor(before, proposed);
+    post.facts.originalColl->setAllowChunkOperations(false);
+
+    assertPostViolated({"migrationsResumed"}, validatePost(before, proposed, post));
+
+    const auto [abortBefore, abortProposed] = abortExitPair(kAborting, kDone);
+    auto abortPost = postStateFor(abortBefore, abortProposed);
+    abortPost.facts.originalColl->setAllowMigrations(false);
+
+    assertPostViolated({"migrationsResumed"}, validatePost(abortBefore, abortProposed, abortPost));
+}
+
+TEST(ReshardingCoordinatorTransitionValidationTest,
+     MigrationsStoppedAppliesToUnsplittableOriginal) {
+    const auto before = docAt(kBlockingWrites);
+    auto proposed = docAt(kCommitting);
+    proposed.setProvenance(ReshardingProvenanceEnum::kUnshardCollection);
+    auto post = postStateFor(before, proposed);
+    post.facts.originalColl->setAllowChunkOperations(true);
+    post.facts.originalColl->setAllowMigrations(true);
+    post.facts.originalColl->setUnsplittable(true);
+
+    assertPostViolated({"migrationsStopped"}, validatePost(before, proposed, post));
+}
+
+TEST(ReshardingCoordinatorTransitionValidationTest, MigrationsRulesSkipMoveCollectionProvenance) {
+    const auto before = docAt(kInitializing);
+    auto proposed = docAt(kPreparingToDonate);
+    proposed.setProvenance(ReshardingProvenanceEnum::kMoveCollection);
+    const auto facts = factsFor(kPreparingToDonate);
+    auto post = postStateFor(before, proposed, facts);
+    post.facts.originalColl = boost::none;
+
+    ASSERT_OK(validatePost(before, proposed, post).status);
+
+    const auto [exitBefore, exitProposed] = successExitPair(kQuiesced);
+    auto moveExitProposed = exitProposed;
+    moveExitProposed.setProvenance(ReshardingProvenanceEnum::kBalancerMoveCollection);
+    auto exitPost = postStateFor(exitBefore, moveExitProposed);
+    exitPost.facts.originalColl = boost::none;
+
+    ASSERT_OK(validatePost(exitBefore, moveExitProposed, exitPost).status);
+}
+
+const std::map<ShardId, int64_t> kFetchedDocumentsToCopy{{ShardId("donor0"), 10},
+                                                         {ShardId("donor1"), 20}};
+
+TEST(ReshardingCoordinatorTransitionValidationTest, DocumentsToCopyWriteStampsEveryDonor) {
+    const auto before = countWriteDocAt(kCloning);
+    const auto after = withDocumentsToCopy(before, {10, 20});
+
+    ASSERT_OK(validateCoordinatorDocumentsToCopyWrite(before, after, kFetchedDocumentsToCopy));
+}
+
+TEST(ReshardingCoordinatorTransitionValidationTest, DocumentsToCopyWriteRejectsUnstampedDonor) {
+    const auto before = countWriteDocAt(kCloning);
+    auto after = withDocumentsToCopy(before, {10, 20});
+    auto donors = after.getDonorShards();
+    donors[1].setDocumentsToCopy(boost::none);
+    after.setDonorShards(std::move(donors));
+
+    const auto status =
+        validateCoordinatorDocumentsToCopyWrite(before, after, kFetchedDocumentsToCopy);
+    ASSERT_EQ(status.code(), ErrorCodes::InternalError);
+    ASSERT_STRING_CONTAINS(status.reason(), "donor donor1 documentsToCopy is unset");
+}
+
+TEST(ReshardingCoordinatorTransitionValidationTest,
+     DocumentsToCopyWriteRejectsWrongPositiveCounts) {
+    const auto before = countWriteDocAt(kCloning);
+    const auto after = withDocumentsToCopy(before, {20, 10});
+
+    const auto status =
+        validateCoordinatorDocumentsToCopyWrite(before, after, kFetchedDocumentsToCopy);
+    ASSERT_EQ(status.code(), ErrorCodes::InternalError);
+    ASSERT_STRING_CONTAINS(status.reason(), "donor donor0 documentsToCopy 20 != fetched 10");
+    ASSERT_STRING_CONTAINS(status.reason(), "donor donor1 documentsToCopy 10 != fetched 20");
+}
+
+TEST(ReshardingCoordinatorTransitionValidationTest,
+     DocumentsToCopyWriteRejectsDonorMissingFromMap) {
+    const auto before = countWriteDocAt(kCloning);
+    const auto after = withDocumentsToCopy(before, {10, 20});
+
+    const auto status =
+        validateCoordinatorDocumentsToCopyWrite(before, after, {{ShardId("donor0"), 10}});
+    ASSERT_EQ(status.code(), ErrorCodes::InternalError);
+    ASSERT_STRING_CONTAINS(status.reason(),
+                           "donor donor1 is missing from the fetched documentsToCopy map");
+}
+
+TEST(ReshardingCoordinatorTransitionValidationTest, DonorDocumentsFinalWriteMatchesDelta) {
+    const auto before = withDocumentsToCopy(countWriteDocAt(kBlockingWrites), {10, 20});
+    const auto after = withDocumentsFinal(before, {12, 25});
+    const std::map<ShardId, int64_t> deltas{{ShardId("donor0"), 2}, {ShardId("donor1"), 5}};
+
+    ASSERT_OK(validateCoordinatorDonorDocumentsFinalWrite(before, after, deltas));
+}
+
+TEST(ReshardingCoordinatorTransitionValidationTest, DonorDocumentsFinalWriteRejectsWrongFinal) {
+    const auto before = withDocumentsToCopy(countWriteDocAt(kBlockingWrites), {10, 20});
+    const auto after = withDocumentsFinal(before, {12, 24});
+    const std::map<ShardId, int64_t> deltas{{ShardId("donor0"), 2}, {ShardId("donor1"), 5}};
+
+    const auto status = validateCoordinatorDonorDocumentsFinalWrite(before, after, deltas);
+    ASSERT_EQ(status.code(), ErrorCodes::InternalError);
+    ASSERT_STRING_CONTAINS(status.reason(),
+                           "donor donor1 documentsFinal 24 != documentsToCopy 20 + delta 5");
+}
+
+TEST(ReshardingCoordinatorTransitionValidationTest, DonorDocumentsFinalWriteRequiresFullDelta) {
+    const auto before = withDocumentsToCopy(countWriteDocAt(kBlockingWrites), {10, 20});
+    const auto after = withDocumentsFinal(before, {12, 20});
+    const std::map<ShardId, int64_t> deltas{{ShardId("donor0"), 2}};
+
+    const auto status = validateCoordinatorDonorDocumentsFinalWrite(before, after, deltas);
+    ASSERT_EQ(status.code(), ErrorCodes::InternalError);
+    ASSERT_STRING_CONTAINS(status.reason(), "donor donor1 is missing from the delta map");
+}
+
+TEST(ReshardingCoordinatorTransitionValidationTest, DocumentsToCopyWriteReportsEveryDonor) {
+    const auto before = countWriteDocAt(kCloning);
+    const auto after = withDocumentsToCopy(before, {-1, -2});
+
+    const auto status =
+        validateCoordinatorDocumentsToCopyWrite(before, after, kFetchedDocumentsToCopy);
+    ASSERT_STRING_CONTAINS(status.reason(), "donor donor0 documentsToCopy is negative: -1");
+    ASSERT_STRING_CONTAINS(status.reason(), "donor donor1 documentsToCopy is negative: -2");
+}
+
+TEST(ReshardingCoordinatorTransitionValidationTest, DonorDocumentsFinalWriteReportsEveryViolation) {
+    const auto before = withDocumentsToCopy(countWriteDocAt(kBlockingWrites), {10, 20});
+    auto after = withDocumentsFinal(withDocumentsToCopy(before, {11, 20}), {13, 24});
+    const std::map<ShardId, int64_t> deltas{
+        {ShardId("donor0"), 2}, {ShardId("donor1"), 5}, {ShardId("donor9"), 1}};
+
+    const auto status = validateCoordinatorDonorDocumentsFinalWrite(before, after, deltas);
+    ASSERT_STRING_CONTAINS(status.reason(), "delta map has an entry for unknown donor donor9");
+    ASSERT_STRING_CONTAINS(status.reason(), "donor donor0 documentsToCopy changed from 10 to 11");
+    ASSERT_STRING_CONTAINS(status.reason(),
+                           "donor donor1 documentsFinal 24 != documentsToCopy 20 + delta 5");
+}
+
+TEST(ReshardingCoordinatorTransitionValidationTest,
+     DocumentsFinalWriteChecksCountsWhenParticipantsChanged) {
+    const auto before = withNumDocumentsCloned(countWriteDocAt(kBlockingWrites), {10, 20});
+    auto swapped = before;
+    auto recipients = swapped.getRecipientShards();
+    std::swap(recipients[0], recipients[1]);
+    swapped.setRecipientShards(std::move(recipients));
+    const auto after = withDocumentsFinal(swapped, {12, 24});
+    const std::map<ShardId, int64_t> deltas{{ShardId("recipient0"), 2}, {ShardId("recipient1"), 5}};
+
+    const auto status = validateCoordinatorRecipientDocumentsFinalWrite(before, after, deltas);
+    ASSERT_STRING_CONTAINS(status.reason(),
+                           "recipientShards[0] changed from recipient0 to recipient1");
+    ASSERT_STRING_CONTAINS(status.reason(),
+                           "recipientShards[1] changed from recipient1 to recipient0");
+    ASSERT_STRING_CONTAINS(
+        status.reason(),
+        "recipient recipient1 documentsFinal 12 != numDocumentsCloned 20 + delta 5");
+    ASSERT_STRING_CONTAINS(
+        status.reason(),
+        "recipient recipient0 documentsFinal 24 != numDocumentsCloned 10 + delta 2");
+}
+
+TEST(ReshardingCoordinatorTransitionValidationTest, RecipientDocumentsFinalWriteMatchesDelta) {
+    const auto before = withNumDocumentsCloned(countWriteDocAt(kBlockingWrites), {10, 20});
+    const auto after = withDocumentsFinal(before, {12, 25});
+    const std::map<ShardId, int64_t> deltas{{ShardId("recipient0"), 2}, {ShardId("recipient1"), 5}};
+
+    ASSERT_OK(validateCoordinatorRecipientDocumentsFinalWrite(before, after, deltas));
+}
+
+TEST(ReshardingCoordinatorTransitionValidationTest, RecipientDocumentsFinalWriteRejectsWrongFinal) {
+    const auto before = withNumDocumentsCloned(countWriteDocAt(kBlockingWrites), {10, 20});
+    const auto after = withDocumentsFinal(before, {12, 24});
+    const std::map<ShardId, int64_t> deltas{{ShardId("recipient0"), 2}, {ShardId("recipient1"), 5}};
+
+    const auto status = validateCoordinatorRecipientDocumentsFinalWrite(before, after, deltas);
+    ASSERT_EQ(status.code(), ErrorCodes::InternalError);
+    ASSERT_STRING_CONTAINS(
+        status.reason(),
+        "recipient recipient1 documentsFinal 24 != numDocumentsCloned 20 + delta 5");
+}
+
+TEST(ReshardingCoordinatorTransitionValidationTest, CountWritesRequireVerification) {
+    const auto before = withNumDocumentsCloned(countWriteDocAt(kBlockingWrites), {10, 20});
+    auto after = withDocumentsFinal(before, {12, 25});
+    after.setPerformVerification(OptionalBool{});
+    const std::map<ShardId, int64_t> deltas{{ShardId("recipient0"), 2}, {ShardId("recipient1"), 5}};
+
+    const auto status = validateCoordinatorRecipientDocumentsFinalWrite(before, after, deltas);
+    ASSERT_STRING_CONTAINS(status.reason(), "performVerification is not set");
+    ASSERT_STRING_CONTAINS(status.reason(), "performVerification changed from");
+}
+
+TEST(ReshardingCoordinatorTransitionValidationTest, CountWritesRequireCoordinatorState) {
+    const auto before = countWriteDocAt(kCloning);
+    const auto after = withState(withDocumentsToCopy(before, {10, 20}), kApplying);
+
+    const auto status =
+        validateCoordinatorDocumentsToCopyWrite(before, after, kFetchedDocumentsToCopy);
+    ASSERT_STRING_CONTAINS(status.reason(),
+                           "coordinator state is cloning -> applying, expected cloning");
+}
+
+TEST(ReshardingCoordinatorTransitionValidationTest,
+     DocumentsToCopyWriteRequiresRecipientsFinishedCloning) {
+    const auto before = countWriteDocAt(kCloning);
+    auto after = withDocumentsToCopy(before, {10, 20});
+    auto recipients = after.getRecipientShards();
+    recipients[1].getMutableState().setState(RecipientStateEnum::kCloning);
+    after.setRecipientShards(std::move(recipients));
+
+    const auto status =
+        validateCoordinatorDocumentsToCopyWrite(before, after, kFetchedDocumentsToCopy);
+    ASSERT_STRING_CONTAINS(status.reason(),
+                           "recipient recipient1 is in state cloning, expected at least applying");
+}
+
+TEST(ReshardingCoordinatorTransitionValidationTest,
+     DocumentsFinalWritesRequireStrictlyConsistentRecipients) {
+    const auto before = withNumDocumentsCloned(
+        withDocumentsToCopy(countWriteDocAt(kBlockingWrites), {10, 20}), {10, 20});
+    auto after = withDocumentsFinal(before, {12, 25});
+    auto recipients = after.getRecipientShards();
+    recipients[0].getMutableState().setState(RecipientStateEnum::kApplying);
+    after.setRecipientShards(std::move(recipients));
+    const std::string expected =
+        "recipient recipient0 is in state applying, expected at least strict-consistency";
+
+    ASSERT_STRING_CONTAINS(validateCoordinatorDonorDocumentsFinalWrite(
+                               before, after, {{ShardId("donor0"), 2}, {ShardId("donor1"), 5}})
+                               .reason(),
+                           expected);
+    ASSERT_STRING_CONTAINS(
+        validateCoordinatorRecipientDocumentsFinalWrite(
+            before, after, {{ShardId("recipient0"), 2}, {ShardId("recipient1"), 5}})
+            .reason(),
+        expected);
+}
+
+TEST(ReshardingCoordinatorTransitionValidationTest,
+     CountWriteRecipientRulesTolerateConcurrentAbort) {
+    const auto before = withNumDocumentsCloned(countWriteDocAt(kBlockingWrites), {10, 20});
+    auto after = withDocumentsFinal(before, {12, 25});
+    auto recipients = after.getRecipientShards();
+    recipients[0].getMutableState().setState(RecipientStateEnum::kError);
+    recipients[0].getMutableState().setAbortReason(kAbortReason);
+    after.setRecipientShards(std::move(recipients));
+
+    ASSERT_OK(validateCoordinatorRecipientDocumentsFinalWrite(
+        before, after, {{ShardId("recipient0"), 2}, {ShardId("recipient1"), 5}}));
 }
 
 TEST(ReshardingCoordinatorTransitionValidationTest, MetadataRoundTripsStably) {

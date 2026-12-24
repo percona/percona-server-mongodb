@@ -143,7 +143,7 @@ class ParserError(common.SourceLocation):
         """Construct a parser error with source location information."""
         self.error_id = error_id
         self.msg = msg
-        super(ParserError, self).__init__(file_name, line, column)
+        super().__init__(file_name, line, column)
 
     def __str__(self) -> str:
         """Return a formatted error.
@@ -161,7 +161,7 @@ class ParserError(common.SourceLocation):
         return msg  # type: ignore
 
 
-class ParserErrorCollection(object):
+class ParserErrorCollection:
     """Collection of parser errors with source context information."""
 
     def __init__(self) -> None:
@@ -202,7 +202,7 @@ class ParserErrorCollection(object):
         return ", ".join(self.to_list())  # type: ignore
 
 
-class ParserContext(object):
+class ParserContext:
     """
     IDL parser current file and error context.
 
@@ -253,7 +253,7 @@ class ParserContext(object):
         )
 
     def add_unknown_type_error(
-        self, location: common.SourceLocation, field_name: str, type_name: str
+        self, location: common.SourceLocation, field_name: str, type_name: str | None
     ) -> None:
         """Add an error about an unknown type."""
         self._add_error(
@@ -627,7 +627,7 @@ class ParserContext(object):
         )
 
     def add_bad_array_type_name_error(
-        self, location: common.SourceLocation, field_name: str, type_name: str
+        self, location: common.SourceLocation, field_name: str, type_name: str | None
     ) -> None:
         """Add an error about a field type having a malformed type name."""
         self._add_error(
@@ -1017,7 +1017,11 @@ class ParserContext(object):
         )
 
     def add_server_parameter_required_attr(
-        self, location: common.SourceLocation, attrname: str, required: str, dependant: str = None
+        self,
+        location: common.SourceLocation,
+        attrname: str,
+        required: str,
+        dependant: str | None = None,
     ) -> None:
         """Add an error about missing fields in a server parameter definition."""
         qualifier = "" if dependant is None else (" when using '%s' attribute" % (dependant))
@@ -1292,7 +1296,7 @@ class ParserContext(object):
             "Cannot specify an action_type '%s' more then once" % (name),
         )
 
-    def add_duplicate_access_check(self, location: common.SourceLocation, name: str) -> None:
+    def add_duplicate_access_check(self, location: common.SourceLocation, name: str | None) -> None:
         """Add an error about specifying an access check twice in the same list."""
         self._add_error(
             location,

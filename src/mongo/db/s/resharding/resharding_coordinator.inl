@@ -835,6 +835,7 @@ ExecutorFuture<void> ReshardingCoordinator::_quiesce(
                                 updatedCoordinatorDoc,
                                 txnNumber);
                         });
+                    _validatePostTransition(opCtx.get(), _coordinatorDoc, updatedCoordinatorDoc);
                     LOGV2_DEBUG(7760406,
                                 1,
                                 "Resharding coordinator removed state doc after quiesce",
@@ -1193,6 +1194,7 @@ void ReshardingCoordinator::_abortIfCoordinatorInAbortingOrQuiescingOrRequested(
 }
 
 void ReshardingCoordinator::_insertCoordDocAndChangeOrigCollEntry() {
+    boost::optional<ReshardingCoordinatorDocument> postCheckBefore;
     if (_coordinatorDoc.getState() > CoordinatorStateEnum::kUnused) {
         if (!_coordinatorDocWrittenPromise.getFuture().isReady()) {
             _coordinatorDocWrittenPromise.emplaceValue();
@@ -1201,21 +1203,23 @@ void ReshardingCoordinator::_insertCoordDocAndChangeOrigCollEntry() {
         auto opCtx = _makeOperationContext();
         reshardingPauseCoordinatorBeforeInitializing.pauseWhileSetAndNotCanceled(
             opCtx.get(), _ctHolder->getStepdownToken());
-        ReshardingCoordinatorDocument updatedCoordinatorDoc = _coordinatorDoc;
+        const auto before = _coordinatorDoc;
+        auto updatedCoordinatorDoc = before;
         updatedCoordinatorDoc.setState(CoordinatorStateEnum::kInitializing);
         // Record the zone provenance: whether the request supplied zones, and whether the source
         // collection had pre-existing zone ranges.
-        updatedCoordinatorDoc.setHasExplicitZones(_coordinatorDoc.getZones() &&
-                                                  !_coordinatorDoc.getZones()->empty());
+        updatedCoordinatorDoc.setHasExplicitZones(before.getZones() && !before.getZones()->empty());
         updatedCoordinatorDoc.setHadPreExistingZones(
-            resharding::sourceCollectionHasZones(opCtx.get(), _coordinatorDoc.getSourceNss()));
+            resharding::sourceCollectionHasZones(opCtx.get(), before.getSourceNss()));
 
-        _validatePreTransitionIfEnabled(_coordinatorDoc, updatedCoordinatorDoc);
+        _validatePreTransitionIfEnabled(before, updatedCoordinatorDoc);
         resharding::insertCoordDocAndChangeOrigCollEntry(
             opCtx.get(), _metrics.get(), updatedCoordinatorDoc);
         installCoordinatorDocOnStateTransition(opCtx.get(), updatedCoordinatorDoc);
 
         _coordinatorDocWrittenPromise.emplaceValue();
+
+        postCheckBefore = before;
     }
 
     const bool isSameKeyResharding =
@@ -1225,6 +1229,12 @@ void ReshardingCoordinator::_insertCoordDocAndChangeOrigCollEntry() {
                             _coordinatorDoc.getHadPreExistingZones().value_or(false));
     _metrics->onStarted();
 
+    if (postCheckBefore) {
+        auto opCtx = _makeOperationContext();
+        _validatePostTransition(
+            opCtx.get(), *postCheckBefore, _coordinatorDoc, _gatherTransitionFacts());
+    }
+
     pauseAfterInsertCoordinatorDoc.pauseWhileSet();
 }
 
@@ -1232,6 +1242,9 @@ void ReshardingCoordinator::_calculateParticipantsAndChunksThenWriteToDisk() {
     if (_coordinatorDoc.getState() > CoordinatorStateEnum::kInitializing) {
         return;
     }
+    const auto before = _coordinatorDoc;
+    CoordinatorTransitionFacts postFacts;
+    boost::optional<ReshardingCoordinatorDocument> proposed;
     {
         auto opCtx = _makeOperationContext();
         auto provenance = _coordinatorDoc.getCommonReshardingMetadata().getProvenance();
@@ -1242,6 +1255,7 @@ void ReshardingCoordinator::_calculateParticipantsAndChunksThenWriteToDisk() {
             _coordinatorDoc.getZones(),
             _coordinatorDoc.getForceRedistribution() && *_coordinatorDoc.getForceRedistribution(),
             _coordinatorDoc.getSourceNss());
+        postFacts.expectedTempZoneCount = static_cast<int64_t>(zones.size());
 
         auto shardsAndChunks =
             _reshardingCoordinatorExternalState->calculateParticipantShardsAndChunks(
@@ -1290,13 +1304,18 @@ void ReshardingCoordinator::_calculateParticipantsAndChunksThenWriteToDisk() {
             opCtx.get(),
             _metrics.get(),
             _coordinatorDoc,
-            _withPreTransitionCheck(std::move(phaseTransitionFn)),
+            _withPreTransitionCheck(std::move(phaseTransitionFn), &proposed),
             std::move(shardsAndChunks.initialChunks),
             std::move(zones),
             isUnsplittable);
     }
 
     _installCoordinatorDocFromCatalog();
+
+    if (proposed) {
+        auto opCtx = _makeOperationContext();
+        _validatePostTransition(opCtx.get(), before, *proposed, postFacts);
+    }
 
     {
         auto opCtx = _makeOperationContext();
@@ -1597,6 +1616,10 @@ ExecutorFuture<void> ReshardingCoordinator::_verifyClonedCollection(
             auto opCtx = _makeOperationContext();
             auto updatedCoordinatorDoc =
                 _coordinatorDao.updateNumberOfDocsToCopy(opCtx.get(), documentsToCopy);
+            if (_shouldValidateTransitions()) {
+                tassertNoThrow(validateCoordinatorDocumentsToCopyWrite(
+                    _coordinatorDoc, updatedCoordinatorDoc, documentsToCopy));
+            }
             _installCoordinatorDoc(updatedCoordinatorDoc);
 
             LOGV2(9858106,
@@ -1813,6 +1836,10 @@ void ReshardingCoordinator::_persistRecipientDocumentsDelta(
 
     auto updatedCoordinatorDoc =
         _coordinatorDao.updateRecipientDocumentsFinal(opCtx, recipientDocumentsFinal);
+    if (_shouldValidateTransitions()) {
+        tassertNoThrow(validateCoordinatorRecipientDocumentsFinalWrite(
+            _coordinatorDoc, updatedCoordinatorDoc, recipientDelta));
+    }
     _installCoordinatorDoc(updatedCoordinatorDoc);
 
     LOGV2(12723406,
@@ -1828,7 +1855,7 @@ void ReshardingCoordinator::_persistDonorDocumentsDelta(OperationContext* opCtx,
         return;
     }
 
-    auto& donorShards = _coordinatorDoc.getDonorShards();
+    const auto& donorShards = _coordinatorDoc.getDonorShards();
     std::map<ShardId, int64_t> documentsFinal;
     tassert(10324202,
             str::stream() << "Number of shards from documentsFinal does not "
@@ -1852,6 +1879,10 @@ void ReshardingCoordinator::_persistDonorDocumentsDelta(OperationContext* opCtx,
 
     auto updatedCoordinatorDoc =
         _coordinatorDao.updateNumberOfDocsCopiedFinal(opCtx, documentsFinal);
+    if (_shouldValidateTransitions()) {
+        tassertNoThrow(validateCoordinatorDonorDocumentsFinalWrite(
+            _coordinatorDoc, updatedCoordinatorDoc, documentsDelta));
+    }
     _installCoordinatorDoc(updatedCoordinatorDoc);
 
     LOGV2(1003583,
@@ -2022,8 +2053,10 @@ void ReshardingCoordinator::_commit(const ReshardingCoordinatorDocument& coordin
         }
     }
 
+    const auto before = _coordinatorDoc;
     ReshardingCoordinatorDocument updatedCoordinatorDoc = coordinatorDoc;
     updatedCoordinatorDoc.setState(CoordinatorStateEnum::kCommitting);
+    boost::optional<ReshardingCoordinatorDocument> proposed;
 
     {
         auto opCtx = _makeOperationContext();
@@ -2063,13 +2096,13 @@ void ReshardingCoordinator::_commit(const ReshardingCoordinatorDocument& coordin
         resharding::DecisionPreWriteCheck preWriteCheck;
         if (_shouldValidateTransitions()) {
             preWriteCheck =
-                [this, facts = _gatherTransitionFacts(), &updatedCoordinatorDoc](
+                [this, facts = _gatherTransitionFacts(), &updatedCoordinatorDoc, &proposed](
                     OperationContext*, TxnNumber, const ReshardingCoordinatorDocument& before) {
                     // The decision write leaves participant entries as read here.
-                    auto proposed = updatedCoordinatorDoc;
-                    proposed.setDonorShards(before.getDonorShards());
-                    proposed.setRecipientShards(before.getRecipientShards());
-                    _validatePreTransition(before, proposed, facts);
+                    proposed = updatedCoordinatorDoc;
+                    proposed->setDonorShards(before.getDonorShards());
+                    proposed->setRecipientShards(before.getRecipientShards());
+                    _validatePreTransition(before, *proposed, facts);
                 };
         }
 
@@ -2084,6 +2117,11 @@ void ReshardingCoordinator::_commit(const ReshardingCoordinatorDocument& coordin
 
     // Update the in memory state
     _installCoordinatorDocFromCatalog();
+
+    if (proposed) {
+        auto opCtx = _makeOperationContext();
+        _validatePostTransition(opCtx.get(), before, *proposed);
+    }
 }
 
 void ReshardingCoordinator::_generateCommitNotificationForChangeStreams(
@@ -2252,10 +2290,16 @@ bool ReshardingCoordinator::_shouldValidateTransitions() const {
 
 CoordinatorTransitionFacts ReshardingCoordinator::_gatherTransitionFacts() const {
     CoordinatorTransitionFacts facts;
+    // A set handle is enough: the timer is cancelled only when the run chain completes, and a
+    // fired timer aborts the resharding.
+    facts.criticalSectionTimeoutScheduled = static_cast<bool>(_criticalSectionTimeoutCbHandle);
     {
         std::lock_guard lg(_fulfillmentMutex);
         auto canEnterCritical = _canEnterCritical.getFuture();
         facts.canEnterCritical = canEnterCritical.isReady() && canEnterCritical.getNoThrow().isOK();
+        auto coordinatorDocWritten = _coordinatorDocWrittenPromise.getFuture();
+        facts.coordinatorDocWrittenFulfilled =
+            coordinatorDocWritten.isReady() && coordinatorDocWritten.getNoThrow().isOK();
     }
     return facts;
 }
@@ -2272,7 +2316,8 @@ void ReshardingCoordinator::_validatePreTransition(const ReshardingCoordinatorDo
             proposedToValidate = &*corrupted;
         },
         [&](const BSONObj& data) {
-            return data.getStringField("state") == idl::serialize(proposed.getState());
+            return !data["post"].trueValue() &&
+                data.getStringField("state") == idl::serialize(proposed.getState());
         });
 
     const auto result = validateCoordinatorPreTransition(
@@ -2288,6 +2333,57 @@ void ReshardingCoordinator::_validatePreTransition(const ReshardingCoordinatorDo
     }
 }
 
+void ReshardingCoordinator::_reportPostTransitionViolation(CoordinatorStateEnum to,
+                                                           const Status& status) {
+    // TODO(SERVER-139949): Throw on kPreparingToDonate once its errors are no longer dropped.
+    if (to == CoordinatorStateEnum::kInitializing || to == CoordinatorStateEnum::kCloning ||
+        to == CoordinatorStateEnum::kApplying || to == CoordinatorStateEnum::kBlockingWrites) {
+        tassert(status);
+    } else {
+        tassertNoThrow(status);
+    }
+}
+
+void ReshardingCoordinator::_validatePostTransition(OperationContext* opCtx,
+                                                    const ReshardingCoordinatorDocument& before,
+                                                    const ReshardingCoordinatorDocument& proposed,
+                                                    CoordinatorTransitionFacts facts) const {
+    if (!_shouldValidateTransitions()) {
+        return;
+    }
+
+    boost::optional<ReshardingCoordinatorDocument> durable;
+    try {
+        durable = resharding::tryGetCoordinatorDoc(opCtx, _coordinatorDoc.getReshardingUUID());
+        resharding::readCoordinatorCatalog(
+            opCtx, _coordinatorDoc.getCommonReshardingMetadata(), &facts);
+    } catch (const DBException& ex) {
+        LOGV2_WARNING(13840100,
+                      "Skipping coordinator post-transition validation because the catalog "
+                      "could not be read back",
+                      "reshardingUUID"_attr = _coordinatorDoc.getReshardingUUID(),
+                      "error"_attr = redact(ex.toStatus()));
+        return;
+    }
+
+    reshardingCoordinatorCorruptDocBeforeValidation.executeIf(
+        [&](const BSONObj&) {
+            if (durable) {
+                durable->setApproxBytesToCopy(-1);
+            }
+        },
+        [&](const BSONObj& data) {
+            return data["post"].trueValue() &&
+                data.getStringField("state") == idl::serialize(proposed.getState());
+        });
+
+    _reportPostTransitionViolation(
+        proposed.getState(),
+        validateCoordinatorPostTransition(
+            {.before = before, .proposed = proposed, .durable = durable, .facts = facts})
+            .status);
+}
+
 void ReshardingCoordinator::_validatePreTransitionIfEnabled(
     const ReshardingCoordinatorDocument& before,
     const ReshardingCoordinatorDocument& proposed) const {
@@ -2297,42 +2393,57 @@ void ReshardingCoordinator::_validatePreTransitionIfEnabled(
 }
 
 resharding::PhaseTransitionFn ReshardingCoordinator::_withPreTransitionCheck(
-    resharding::PhaseTransitionFn phaseTransitionFn) {
+    resharding::PhaseTransitionFn phaseTransitionFn,
+    boost::optional<ReshardingCoordinatorDocument>* proposedOut) {
     if (!_shouldValidateTransitions()) {
         return phaseTransitionFn;
     }
     return [this,
             phaseTransitionFn = std::move(phaseTransitionFn),
+            proposedOut,
             facts = _gatherTransitionFacts()](OperationContext* opCtx, TxnNumber txnNumber) {
         auto before = _coordinatorDao.getDocument(opCtx, txnNumber);
         auto proposed = phaseTransitionFn(opCtx, txnNumber);
         _validatePreTransition(before, proposed, facts);
+        if (proposedOut) {
+            *proposedOut = proposed;
+        }
         return proposed;
     };
 }
 
 void ReshardingCoordinator::_validateCommittedExit(
+    OperationContext* opCtx,
     const boost::optional<ReshardingCoordinatorDocument>& before,
     const ReshardingCoordinatorDocument& after) const {
-    // TODO (SERVER-138401): add post-transition validation of the exit edge's catalog effects.
     if (!_shouldValidateTransitions() || !before || before->getState() == after.getState()) {
         return;
     }
+    // The cleanup transaction reads `before` itself, so the pre check cannot run inside it. Exit
+    // edges never throw, so checking after the commit loses nothing.
     _validatePreTransition(*before, after, _gatherTransitionFacts());
+    _validatePostTransition(opCtx, *before, after);
 }
 
 void ReshardingCoordinator::_updateCoordinatorDocStateAndCatalogEntries(
     resharding::PhaseTransitionFn phaseTransitionFn) {
+    const auto before = _coordinatorDoc;
+    boost::optional<ReshardingCoordinatorDocument> proposed;
     {
         auto opCtx = _makeOperationContext();
         resharding::writeStateTransitionAndCatalogUpdatesThenBumpCollectionPlacementVersions(
             opCtx.get(),
             _metrics.get(),
             _coordinatorDoc,
-            _withPreTransitionCheck(std::move(phaseTransitionFn)));
+            _withPreTransitionCheck(std::move(phaseTransitionFn), &proposed));
     }
 
     _installCoordinatorDocFromCatalog();
+
+    if (proposed) {
+        auto opCtx = _makeOperationContext();
+        _validatePostTransition(opCtx.get(), before, *proposed);
+    }
 }
 
 ExecutorFuture<void> ReshardingCoordinator::_cleanupCoordinator(
@@ -2351,7 +2462,7 @@ ExecutorFuture<void> ReshardingCoordinator::_cleanupCoordinator(
                     .value_or(_coordinatorDoc);
             auto outcome = resharding::removeOrQuiesceCoordinatorDocAndRemoveReshardingFields(
                 opCtx.get(), _metrics.get(), cleanupInput, abortReason);
-            _validateCommittedExit(outcome.before, outcome.after);
+            _validateCommittedExit(opCtx.get(), outcome.before, outcome.after);
             installCoordinatorDocOnStateTransition(opCtx.get(), outcome.after);
         },
         **executor,
