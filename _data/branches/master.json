@@ -5,15 +5,15 @@
   "upstream_ref": "mongodb/master",
   "is_up_to_date": false,
   "divergence": {
-    "commits_behind": 95,
-    "days_behind": 8,
-    "unmerged_oldest_age_days": 8.548073605266204,
-    "files_affected": 664,
-    "total_additions": 25189,
-    "total_deletions": 4858,
+    "commits_behind": 123,
+    "days_behind": 9,
+    "unmerged_oldest_age_days": 9.547694691076389,
+    "files_affected": 841,
+    "total_additions": 33835,
+    "total_deletions": 6427,
     "date_range": {
       "first": "2026-12-15T16:58:22+00:00",
-      "last": "2026-12-17T03:46:26+00:00"
+      "last": "2026-12-17T18:02:56+00:00"
     }
   },
   "last_merged_commit": {
@@ -41,6 +41,286 @@
     "reason": "force:conflict"
   },
   "unmerged_commits": [
+    {
+      "sha": "88e3a2078193f78e4a55bd47d3032497b3df78e2",
+      "short_sha": "88e3a207819",
+      "date": "2026-12-17T18:02:56+00:00",
+      "author": {
+        "name": "Binh Vo",
+        "email": "146007384+binhvomongodb@users.noreply.github.com"
+      },
+      "summary": "SERVER-140927 Wire up minimal end-to-end meta-sorted insert path from performTimeseriesWrites() (#69268)"
+    },
+    {
+      "sha": "9448f9efcdadc362b550dad42a4364dea1669464",
+      "short_sha": "9448f9efcda",
+      "date": "2026-12-17T17:50:27+00:00",
+      "author": {
+        "name": "Cheahuychou Mao",
+        "email": "cheahuychou.mao@mongodb.com"
+      },
+      "summary": "SERVER-141189 Make AsioTransportLayer build restriction environment from socket addrs TLV (#69406)"
+    },
+    {
+      "sha": "871f5d85c2015c82d1380941030011209bf14d1d",
+      "short_sha": "871f5d85c20",
+      "date": "2026-12-17T17:22:10+00:00",
+      "author": {
+        "name": "Matthew Boros",
+        "email": "mattBoros@users.noreply.github.com"
+      },
+      "summary": "SERVER-141478: Fix SBE $_internalExpr* under elemMatch filtering (#68904)"
+    },
+    {
+      "sha": "bebd8eea60a28288fe18241753766bc919ce70bb",
+      "short_sha": "bebd8eea60a",
+      "date": "2026-12-17T16:59:06+00:00",
+      "author": {
+        "name": "Cheahuychou Mao",
+        "email": "cheahuychou.mao@mongodb.com"
+      },
+      "summary": "SERVER-141053 Make HandoffTransportLayer build restriction environment from socket addrs TLV (#69390)"
+    },
+    {
+      "sha": "37f0147b3b59b702d3a92edee32b9f34774c0f49",
+      "short_sha": "37f0147b3b5",
+      "date": "2026-12-17T16:56:14+00:00",
+      "author": {
+        "name": "Asher Kornfeld",
+        "email": "asher.kornfeld@mongodb.com"
+      },
+      "summary": "SERVER-141563: move loadRawPersistentSamplePages to static method inside PersistentSampleLoader (#69338)"
+    },
+    {
+      "sha": "e4687f59c9f876ec62f348b4944536c5d890d185",
+      "short_sha": "e4687f59c9f",
+      "date": "2026-12-17T16:34:43+00:00",
+      "author": {
+        "name": "Radliff-eng",
+        "email": "radliff.jeantinor@mongodb.com"
+      },
+      "summary": "SERVER-137026: validating hello responses earlier (#68767)"
+    },
+    {
+      "sha": "61aef7a2567a41a13422ce6d685378f225baa69c",
+      "short_sha": "61aef7a2567",
+      "date": "2026-12-17T16:20:40+00:00",
+      "author": {
+        "name": "Stephanie",
+        "email": "53684987+seristof@users.noreply.github.com"
+      },
+      "summary": "SERVER-133316 Verify collection hash is restored on prepared transaction restart (#68926)"
+    },
+    {
+      "sha": "6bcc73474c87847a944514fe0f1126256c8fbeca",
+      "short_sha": "6bcc73474c8",
+      "date": "2026-12-17T16:20:38+00:00",
+      "author": {
+        "name": "Stephanie",
+        "email": "53684987+seristof@users.noreply.github.com"
+      },
+      "summary": "SERVER-133315 Track transaction hash in replicated metadata checkpoint (#68925)"
+    },
+    {
+      "sha": "6c601b0cea19d79f56faa02e52d8fc97aacfe611",
+      "short_sha": "6c601b0cea1",
+      "date": "2026-12-17T16:10:30+00:00",
+      "author": {
+        "name": "Benjamin Pearce",
+        "email": "benjamin.pearce@mongodb.com"
+      },
+      "summary": "SERVER-141981 Fix index build test by synchronizing index build start and retrying writes (#69514)"
+    },
+    {
+      "sha": "2dee4a015f23e25d49e8fb5e9dd513c1756adbde",
+      "short_sha": "2dee4a015f2",
+      "date": "2026-12-17T16:08:32+00:00",
+      "author": {
+        "name": "Vesko Karaganev",
+        "email": "vesko.karaganev@mongodb.com"
+      },
+      "summary": "SERVER-80803 Enable feature flag featureFlagQueryTypeInference (#69481)"
+    },
+    {
+      "sha": "848f5e5943f4c08f9645be0d5814e0a70eeead7d",
+      "short_sha": "848f5e5943f",
+      "date": "2026-12-17T15:55:47+00:00",
+      "author": {
+        "name": "Marco Bizzarri",
+        "email": "marco.bizzarri@mongodb.com"
+      },
+      "summary": "SERVER-141450 Restore prepared-transaction setFCV coverage in the DSC replica-set override (#69189)"
+    },
+    {
+      "sha": "03d3fa0b150c2b269a94c00ba69a3a6215d794e5",
+      "short_sha": "03d3fa0b150",
+      "date": "2026-12-17T15:48:46+00:00",
+      "author": {
+        "name": "Catalin Sumanaru",
+        "email": "catalin.sumanaru@mongodb.com"
+      },
+      "summary": "SERVER-142063 Exclude index_for_sort.js from affected multiversion runs (#69589)"
+    },
+    {
+      "sha": "413e27558ca25ced980091bfc0919bcb871a97a0",
+      "short_sha": "413e27558ca",
+      "date": "2026-12-17T15:47:30+00:00",
+      "author": {
+        "name": "Joan Bruguera Micó (at MongoDB)",
+        "email": "joan.bruguera-mico@mongodb.com"
+      },
+      "summary": "SERVER-142065 Clean up test workarounds to disable ListIndexesAlwaysIncludesSimpleCollation feature (#69590)"
+    },
+    {
+      "sha": "f69a2fe695814cf6c6148a70c769c10bb38e7b28",
+      "short_sha": "f69a2fe6958",
+      "date": "2026-12-17T15:46:34+00:00",
+      "author": {
+        "name": "Asher Kornfeld",
+        "email": "asher.kornfeld@mongodb.com"
+      },
+      "summary": "SERVER-140493: Support 'fieldStats' mode for $persistedStats (#68927)"
+    },
+    {
+      "sha": "e15bbdc6734efb89e935aa6420cd8ed945f78061",
+      "short_sha": "e15bbdc6734",
+      "date": "2026-12-17T15:41:36+00:00",
+      "author": {
+        "name": "Meryama",
+        "email": "meryama.nadim@mongodb.com"
+      },
+      "summary": "SERVER-141123: Fix chunk range iteration when bounds fall in shard-local routing table gaps (#69212)"
+    },
+    {
+      "sha": "07152ad059a08e331404ee802cd959170564ef67",
+      "short_sha": "07152ad059a",
+      "date": "2026-12-17T14:36:21+00:00",
+      "author": {
+        "name": "Denis Grebennicov",
+        "email": "denis.grebennicov@mongodb.com"
+      },
+      "summary": "SERVER-137637 Release shard-role resources when the idLookup acquire window throws (#65020)"
+    },
+    {
+      "sha": "2ff55b72efa17400a40996a44cd95db67c66e471",
+      "short_sha": "2ff55b72efa",
+      "date": "2026-12-17T14:34:53+00:00",
+      "author": {
+        "name": "Parker Felix",
+        "email": "68665637+parker-felix@users.noreply.github.com"
+      },
+      "summary": "SERVER-139816 Rename vague check method in BatchedFetchConversionTest fixture (#69558)"
+    },
+    {
+      "sha": "a42dfe4ca5e8e97a7d77dc720bbc9e1de85d2376",
+      "short_sha": "a42dfe4ca5e",
+      "date": "2026-12-17T14:26:20+00:00",
+      "author": {
+        "name": "Cian",
+        "email": "cian.nugentmcgealy@mongodb.com"
+      },
+      "summary": "SERVER-138848: Add jstests for error events and resume gaps in Ensure… (#67941)"
+    },
+    {
+      "sha": "d9b900c2c3bb4a58ee109e65edb4da167ed6e15a",
+      "short_sha": "d9b900c2c3b",
+      "date": "2026-12-17T14:26:12+00:00",
+      "author": {
+        "name": "Evan Bergeron",
+        "email": "evanbergeron@users.noreply.github.com"
+      },
+      "summary": "SERVER-141223 Add a compact SBE $max accumulator (#68755)"
+    },
+    {
+      "sha": "4552f090db3018128e0ee7455ed2062c6bfed1a0",
+      "short_sha": "4552f090db3",
+      "date": "2026-12-17T13:24:36+00:00",
+      "author": {
+        "name": "Projjal Chanda",
+        "email": "projjal.chanda@mongodb.com"
+      },
+      "summary": "SERVER-142018 Fix tests failing in PQ variant (#69588)"
+    },
+    {
+      "sha": "9c8f5c0774188c51ec2a29fc1338942e9ec07d64",
+      "short_sha": "9c8f5c07741",
+      "date": "2026-12-17T13:03:06+00:00",
+      "author": {
+        "name": "Mickey J Winters",
+        "email": "314083+mjrb@users.noreply.github.com"
+      },
+      "summary": "SERVER-137779 Give parallel plan producers their own yield policies (#68449)"
+    },
+    {
+      "sha": "ca1e365210a0cbfe2c080f79662f2660e90578a6",
+      "short_sha": "ca1e365210a",
+      "date": "2026-12-17T11:48:12+00:00",
+      "author": {
+        "name": "Yujin Kang Park",
+        "email": "36410031+ykangpark@users.noreply.github.com"
+      },
+      "summary": "SERVER-141931 Fix catalog list consistency validator false positives due to system.profile (#69487)"
+    },
+    {
+      "sha": "fb355b8ed3576a3980b2a5d015603a8503020fab",
+      "short_sha": "fb355b8ed35",
+      "date": "2026-12-17T10:30:43+00:00",
+      "author": {
+        "name": "Alya Carina Berciu",
+        "email": "alya.berciu@mongodb.com"
+      },
+      "summary": "SERVER-139003 Report specific join optimization fallback reasons from singleTableAccessPlans() (#69202)"
+    },
+    {
+      "sha": "56dafb758c729e41b7920a4aa2b7b4b9662588f1",
+      "short_sha": "56dafb758c7",
+      "date": "2026-12-17T09:36:29+00:00",
+      "author": {
+        "name": "Carlos Alonso",
+        "email": "c.alonso@mongodb.com"
+      },
+      "summary": "SERVER-135426. Wire refresh tasks (#69335)"
+    },
+    {
+      "sha": "b7aafe31a7343e7aaf1184ac09b99edb03329588",
+      "short_sha": "b7aafe31a73",
+      "date": "2026-12-17T09:16:12+00:00",
+      "author": {
+        "name": "Joan Bruguera Micó (at MongoDB)",
+        "email": "joan.bruguera-mico@mongodb.com"
+      },
+      "summary": "SERVER-140766 Enable tests dependent on fsync lock:true for disaggregated storage (#69479)"
+    },
+    {
+      "sha": "3556a32878c1f0bf7fe629cc5f3bc3322525a3db",
+      "short_sha": "3556a32878c",
+      "date": "2026-12-17T09:10:13+00:00",
+      "author": {
+        "name": "mongo-pr-bot[bot]",
+        "email": "230616009+mongo-pr-bot[bot]@users.noreply.github.com"
+      },
+      "summary": "SERVER-110427 Update profiling data (#69570)"
+    },
+    {
+      "sha": "ceba34c95ec072d1a6813b1e2ffb230329de5ab4",
+      "short_sha": "ceba34c95ec",
+      "date": "2026-12-17T08:43:18+00:00",
+      "author": {
+        "name": "lmestres",
+        "email": "90823901+lmestres@users.noreply.github.com"
+      },
+      "summary": "SERVER-141768 Pass gRPC: false when connecting directly to shards in multi_worker_range_deleter.js (#69446)"
+    },
+    {
+      "sha": "14356ea5bdb772f8ded2f09873c0bc2629bbb9b1",
+      "short_sha": "14356ea5bdb",
+      "date": "2026-12-17T05:20:23+00:00",
+      "author": {
+        "name": "Alex Pullen",
+        "email": "93811034+LX6T@users.noreply.github.com"
+      },
+      "summary": "Import wiredtiger: abb88de9d827973474cd73b3443e481b4734a8c5 from branch mongodb-master (#69565)"
+    },
     {
       "sha": "6574aa91ccf8582dfdd4cb0edc7cafe5436050b4",
       "short_sha": "6574aa91ccf",
@@ -1050,6 +1330,7 @@
         "branches": [
           "master",
           "mergai/master-1e3f7314acb/conflict",
+          "mergai/master-1e3f7314acb/main",
           "mergai/master-1e3f7314acb/solution",
           "mongodb"
         ]
@@ -1077,10 +1358,33 @@
           "num_of_dirs": 11
         }
       }
+    },
+    {
+      "commit": {
+        "sha": "14356ea5bdb772f8ded2f09873c0bc2629bbb9b1",
+        "short_sha": "14356ea5bdb",
+        "date": "2026-12-17T05:20:23+00:00",
+        "author": {
+          "name": "Alex Pullen",
+          "email": "93811034+LX6T@users.noreply.github.com"
+        },
+        "summary": "Import wiredtiger: abb88de9d827973474cd73b3443e481b4734a8c5 from branch mongodb-master (#69565)"
+      },
+      "strategy_name": "huge_commit",
+      "result": {
+        "expression": "(num_of_files >= 100 or num_of_lines >= 5000 or num_of_dirs > 10)",
+        "evaluated_vars": {
+          "num_of_files": 70,
+          "num_of_lines": 1797,
+          "lines_added": 1111,
+          "lines_deleted": 686,
+          "num_of_dirs": 22
+        }
+      }
     }
   ],
   "repo_url": "https://github.com/percona/percona-server-mongodb",
-  "generated_at": "2026-12-24 06:07:21",
+  "generated_at": "2026-12-25 06:06:50",
   "branch_name": "master",
   "display_name": "master"
 }
