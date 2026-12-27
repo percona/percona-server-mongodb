@@ -28,6 +28,7 @@
 #include "mongo/db/query/engine_selection.h"
 #include "mongo/db/query/multiple_collection_accessor.h"
 #include "mongo/db/query/planner_analysis.h"
+#include "mongo/db/query/query_knobs/query_knob_configuration_test_util.h"
 #include "mongo/db/query/query_planner.h"
 #include "mongo/db/query/query_planner_params.h"
 #include "mongo/db/query/query_planner_test_fixture.h"
@@ -943,6 +944,17 @@ TEST_F(StreamingGroupNodeTest, BuildsStreamingGroupNodeWhenEligible) {
     ASSERT_EQUALS(root->getType(), StageType::STAGE_STREAMING_GROUP) << root->toString();
 }
 
+TEST_F(StreamingGroupNodeTest, BuildsStreamingGroupNodeWhenWillBeMerged) {
+    addIndex(fromjson("{a: 1}"));
+
+    auto solution =
+        planAggregate({fromjson("{$match: {a: {$gt: 0}}}"),
+                       fromjson("{$group: {_id: '$a', total: {$sum: '$a'}, $willBeMerged: true}}")},
+                      nonArray(fromjson("{a: 1}")));
+    ASSERT_EQ(solution->root()->getType(), STAGE_STREAMING_GROUP) << solution->toString();
+    ASSERT_TRUE(checked_cast<const StreamingGroupNode&>(*solution->root()).willBeMerged);
+}
+
 TEST_F(StreamingGroupNodeTest, BuildsGroupNodeWhenIneligible) {
     addIndex(fromjson("{a: 1, b: 1}"));
 
@@ -954,6 +966,16 @@ TEST_F(StreamingGroupNodeTest, BuildsGroupNodeWhenIneligible) {
 
 TEST_F(StreamingGroupNodeTest, BuildsGroupNodeWhenFlagOff) {
     unittest::ServerParameterGuard disabled{"featureFlagSbeStreamingGroup", false};
+    addIndex(fromjson("{a: 1}"));
+
+    auto solution = planAggregate({fromjson("{$match: {a: {$gt: 0}}}"),
+                                   fromjson("{$group: {_id: '$a', total: {$sum: '$a'}}}")},
+                                  nonArray(fromjson("{a: 1}")));
+    assertGroupRoot(*solution, true);
+}
+
+TEST_F(StreamingGroupNodeTest, BuildsGroupNodeWhenKnobDisablesStreamingGroup) {
+    QueryKnobGuardForTest disabled{opCtx.get(), "internalQuerySbeDisableStreamingGroup", true};
     addIndex(fromjson("{a: 1}"));
 
     auto solution = planAggregate({fromjson("{$match: {a: {$gt: 0}}}"),
@@ -1445,16 +1467,6 @@ TEST_F(StreamingGroupEligibilityTest, IneligibleForNonSimpleCollation) {
         {fromjson("{$match: {a: {$gt: 'foo'}}}"), fromjson("{$group: {_id: '$a'}}")},
         nonArray(fromjson("{a: 1}")),
         std::make_unique<CollatorInterfaceMock>(CollatorInterfaceMock::MockType::kReverseString));
-    assertGroupRoot(*solution, false);
-}
-
-TEST_F(StreamingGroupEligibilityTest, IneligibleWhenWillBeMerged) {
-    addIndex(fromjson("{a: 1}"));
-
-    auto solution =
-        planAggregate({fromjson("{$match: {a: {$gt: 0}}}"),
-                       fromjson("{$group: {_id: '$a', total: {$sum: '$a'}, $willBeMerged: true}}")},
-                      nonArray(fromjson("{a: 1}")));
     assertGroupRoot(*solution, false);
 }
 

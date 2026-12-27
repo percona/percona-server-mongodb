@@ -1756,6 +1756,7 @@ void OpDebug::AdditiveMetrics::add(const AdditiveMetrics& otherMetrics) {
     nUpserted = addOptionals(nUpserted, otherMetrics.nUpserted);
     nUpdateOps = nUpdateOps.has_value() ? nUpdateOps : otherMetrics.nUpdateOps;
     nDeleteOps = nDeleteOps.has_value() ? nDeleteOps : otherMetrics.nDeleteOps;
+    nInsertOps = nInsertOps.has_value() ? nInsertOps : otherMetrics.nInsertOps;
     keysInserted = addOptionals(keysInserted, otherMetrics.keysInserted);
     keysDeleted = addOptionals(keysDeleted, otherMetrics.keysDeleted);
     readingTime = addOptionals(readingTime, otherMetrics.readingTime);
@@ -2028,6 +2029,7 @@ void OpDebug::AdditiveMetrics::reset() {
     executionTime = boost::none;
     nUpdateOps = boost::none;
     nDeleteOps = boost::none;
+    nInsertOps = boost::none;
     peakTrackedMemBytes = boost::none;
     clusterPeakTrackedMemBytes = boost::none;
     planShapeCounts = {};
@@ -2042,7 +2044,8 @@ bool OpDebug::AdditiveMetrics::equals(const AdditiveMetrics& otherMetrics) const
         ninserted == otherMetrics.ninserted && ndeleted == otherMetrics.ndeleted &&
         nUpserted == otherMetrics.nUpserted && keysInserted == otherMetrics.keysInserted &&
         keysDeleted == otherMetrics.keysDeleted && executionTime == otherMetrics.executionTime &&
-        nUpdateOps == otherMetrics.nUpdateOps && nDeleteOps == otherMetrics.nDeleteOps;
+        nUpdateOps == otherMetrics.nUpdateOps && nDeleteOps == otherMetrics.nDeleteOps &&
+        nInsertOps == otherMetrics.nInsertOps;
 }
 
 void OpDebug::AdditiveMetrics::incrementKeysInserted(long long n) {

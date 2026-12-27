@@ -434,14 +434,17 @@ struct QuerySolutionNodeWithSortSet : public QuerySolutionNode {
  *     return documents in insertion order without a sort.
  *   - kSingleBatch: the find command has singleBatch set, so only the first batch is returned and
  *     the cost of starting parallel workers is not worth paying for it.
+ *   - kLinearizableReadConcern: the operation uses linearizable read concern, which is not
+ *     supported with a parallel plan.
  *   - kPassedHeuristicGates: every gate passed, so the parallel plan was built.
  */
-#define PARALLEL_PLAN_REASON_TABLE(X)                 \
-    X(kQueryKnob, "queryKnob")                        \
-    X(kCollectionSize, "collectionSize")              \
-    X(kUnsupportedNode, "unsupportedNode")            \
-    X(kRequiresNaturalOrder, "requestedNaturalOrder") \
-    X(kSingleBatch, "singleBatch")                    \
+#define PARALLEL_PLAN_REASON_TABLE(X)                      \
+    X(kQueryKnob, "queryKnob")                             \
+    X(kCollectionSize, "collectionSize")                   \
+    X(kUnsupportedNode, "unsupportedNode")                 \
+    X(kRequiresNaturalOrder, "requestedNaturalOrder")      \
+    X(kSingleBatch, "singleBatch")                         \
+    X(kLinearizableReadConcern, "linearizableReadConcern") \
     X(kPassedHeuristicGates, "passedHeuristicGates")
 
 QUERY_UTIL_NAMED_ENUM_DEFINE(ParallelPlanReason, PARALLEL_PLAN_REASON_TABLE)
@@ -1273,6 +1276,10 @@ struct ProjectionNodeDefault final : ProjectionNode {
         return STAGE_PROJECTION_DEFAULT;
     }
 
+    bool isParallelEligible() const final {
+        return true;
+    }
+
     std::unique_ptr<QuerySolutionNode> clone() const final;
 
     std::string_view projectionImplementationTypeToString() const final {
@@ -1314,6 +1321,10 @@ struct ProjectionNodeSimple final : ProjectionNode {
 
     StageType getType() const override {
         return STAGE_PROJECTION_SIMPLE;
+    }
+
+    bool isParallelEligible() const final {
+        return true;
     }
 
     std::unique_ptr<QuerySolutionNode> clone() const final;
@@ -1959,13 +1970,14 @@ struct StreamingGroupNode : public GroupNode {
     StreamingGroupNode(std::unique_ptr<QuerySolutionNode> child,
                        boost::intrusive_ptr<Expression> groupByExpression,
                        std::vector<AccumulationStatement> accs,
+                       bool willBeMerged,
                        bool shouldProduceBson,
                        OrderedPathSet nonArrayIdFields)
         : GroupNode(std::move(child),
                     std::move(groupByExpression),
                     std::move(accs),
                     /*merging=*/false,
-                    /*willBeMerged=*/false,
+                    willBeMerged,
                     shouldProduceBson,
                     std::move(nonArrayIdFields)) {}
 

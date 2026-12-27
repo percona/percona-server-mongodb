@@ -55,6 +55,7 @@
 #include "mongo/s/resharding/resharding_feature_flag_gen.h"
 #include "mongo/stdx/unordered_set.h"
 #include "mongo/util/assert_util.h"
+#include "mongo/util/fail_point.h"
 #include "mongo/util/future_util.h"
 #include "mongo/util/str.h"
 
@@ -72,6 +73,8 @@
 #include <fmt/format.h>
 
 #define MONGO_LOGV2_DEFAULT_COMPONENT ::mongo::logv2::LogComponent::kResharding
+
+MONGO_FAIL_POINT_DEFINE(reshardingDonorReadPreferenceOverride);
 
 namespace mongo {
 namespace resharding {
@@ -152,8 +155,7 @@ BSONObj serializeAndTruncateReshardingErrorIfNeeded(Status originalError) {
     invariant(originalError.code() != ErrorCodes::ReshardCollectionAborted);
 
     auto originalErrorStr = originalError.toString();
-    auto truncatedErrorStr =
-        str::UTF8SafeTruncation(std::string_view(originalErrorStr), kReshardErrorMaxBytes);
+    auto truncatedErrorStr = str::UTF8SafeSubstr(originalErrorStr, 0, kReshardErrorMaxBytes);
     Status truncatedError{ErrorCodes::ReshardCollectionTruncatedError, truncatedErrorStr};
     BSONObjBuilder truncatedBob;
     truncatedError.serializeErrorToBSON(&truncatedBob);
@@ -197,8 +199,8 @@ NamespaceString constructTemporaryReshardingNss(const NamespaceString& nss,
         collName = fmt::format("{}{}", tempCollPrefix, sourceUuidString);
     } else {
         // The source name is truncated to whatever the sharded collection limit allows.
-        const auto sourceName = str::UTF8SafeTruncation(
-            nss.coll(), NamespaceString::MaxUserNsShardedCollectionLen - fixedLen);
+        const auto sourceName = str::UTF8SafeSubstr(
+            nss.coll(), 0, NamespaceString::MaxUserNsShardedCollectionLen - fixedLen);
         collName = fmt::format("{}{}.{}", tempCollPrefix, sourceName, sourceUuidString);
     }
 
@@ -482,6 +484,14 @@ NamespaceString getLocalOplogBufferNamespace(UUID existingUUID, ShardId donorSha
 NamespaceString getLocalConflictStashNamespace(UUID existingUUID, ShardId donorShardId) {
     return NamespaceString::makeReshardingLocalConflictStashNSS(existingUUID,
                                                                 donorShardId.toString());
+}
+
+ReadPreferenceSetting getDonorReadPreference(ReadPreferenceSetting defaultReadPref) {
+    if (auto fp = reshardingDonorReadPreferenceOverride.scoped(); fp.isActive()) {
+        return uassertStatusOK(ReadPreferenceSetting::fromInnerBSON(fp.getData()));
+    }
+
+    return defaultReadPref;
 }
 
 void doNoopWrite(OperationContext* opCtx, std::string_view opStr, const NamespaceString& nss) {

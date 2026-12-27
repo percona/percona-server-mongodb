@@ -1927,7 +1927,12 @@ TEST(QuerySolutionTest, StreamingGroupNodeWithIndexScan) {
     scanNode->bounds.endKey = BSON("a" << 1 << "b" << 1);
     auto groupByExpression =
         ExpressionFieldPath::parse(expCtx.get(), "$b", expCtx->variablesParseState);
-    StreamingGroupNode node(std::move(scanNode), groupByExpression, {}, false, {});
+    StreamingGroupNode node(std::move(scanNode),
+                            groupByExpression,
+                            {},
+                            /*willBeMerged=*/false,
+                            /*shouldProduceBson=*/false,
+                            {});
     node.computeProperties();
 
     ASSERT_EQ(node.getType(), StageType::STAGE_STREAMING_GROUP);
@@ -1963,8 +1968,12 @@ TEST(QuerySolutionTest, StreamingGroupNodeToString) {
         expCtx->variablesParseState);
     auto cntAcc = AccumulationStatement::parseAccumulationStatement(
         expCtx.get(), BSON("cnt" << BSON("$sum" << 1)).firstElement(), expCtx->variablesParseState);
-    StreamingGroupNode node(
-        std::move(scanNode), groupByExpression, {std::move(sumAcc), std::move(cntAcc)}, false, {});
+    StreamingGroupNode node(std::move(scanNode),
+                            groupByExpression,
+                            {std::move(sumAcc), std::move(cntAcc)},
+                            /*willBeMerged=*/false,
+                            /*shouldProduceBson=*/false,
+                            {});
     node.computeProperties();
 
     ASSERT_EQ(node.toString(),
@@ -2991,9 +3000,9 @@ TEST(QuerySolutionTest, ParallelEligibleNodes) {
     auto [filter, projection] = createMatchExprAndProjection(BSONObj(), BSON("a" << 1));
     ASSERT_TRUE(MatchNode(scan(), filter->clone()).isParallelEligible());
 
-    // Projections can overwrite or drop a partitioning key, so they are not eligible yet.
-    ASSERT_FALSE(ProjectionNodeDefault(scan(), filter.get(), projection).isParallelEligible());
-    ASSERT_FALSE(ProjectionNodeSimple(scan(), filter.get(), projection).isParallelEligible());
+    ASSERT_TRUE(ProjectionNodeDefault(scan(), filter.get(), projection).isParallelEligible());
+    ASSERT_TRUE(ProjectionNodeSimple(scan(), filter.get(), projection).isParallelEligible());
+    // A covered projection reads index keys, so it needs an index scan, which is not supported yet.
     ASSERT_FALSE(ProjectionNodeCovered(scan(), filter.get(), projection, BSON("a" << 1))
                      .isParallelEligible());
 
@@ -3031,6 +3040,7 @@ TEST(QuerySolutionTest, StreamingGroupNodeCloneKeepsPhysicalProps) {
         std::make_unique<StreamingGroupNode>(std::make_unique<CollectionScanNode>(),
                                              groupByExpression,
                                              std::vector<AccumulationStatement>{},
+                                             /*willBeMerged=*/false,
                                              /*shouldProduceBson=*/false,
                                              OrderedPathSet{}));
 }

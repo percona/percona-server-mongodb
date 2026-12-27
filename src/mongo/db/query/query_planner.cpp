@@ -2065,7 +2065,7 @@ namespace {
 bool eligibleForStreamingGroup(const CanonicalQuery& query,
                                QuerySolutionNode& input,
                                const DocumentSourceGroup& group) {
-    if (group.doingMerge() || group.willBeMerged() || query.getCollator()) {
+    if (group.doingMerge() || query.getCollator()) {
         return false;
     }
     StringSet paths;
@@ -2126,11 +2126,13 @@ std::unique_ptr<QuerySolution> QueryPlanner::extendWithAggPipeline(
                 i == 0 && eligibleForStreamingGroup(query, *solution->root(), *groupStage);
             if (eligible &&
                 query.getExpCtx()->getIfrContext()->getSavedFlagValue(
-                    feature_flags::gFeatureFlagSbeStreamingGroup)) {
+                    feature_flags::gFeatureFlagSbeStreamingGroup) &&
+                !query.getExpCtx()->getQueryKnobConfiguration().getSbeDisableStreamingGroup()) {
                 solnForAgg =
                     std::make_unique<StreamingGroupNode>(std::move(solnForAgg),
                                                          groupStage->getIdExpression(),
                                                          groupStage->getAccumulationStatements(),
+                                                         groupStage->willBeMerged(),
                                                          /*shouldProduceBson=*/isLastSource,
                                                          groupStage->getNonArrayIdFields());
                 continue;

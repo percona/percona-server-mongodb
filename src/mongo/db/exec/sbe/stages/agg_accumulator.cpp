@@ -5,10 +5,10 @@
 
 #include "mongo/db/exec/sbe/size_estimator.h"
 #include "mongo/db/exec/sbe/values/value_size.h"
+#include "mongo/util/assert_util.h"
 
 #include <cstdint>
 #include <memory>
-#include <type_traits>
 #include <utility>
 
 namespace mongo::sbe {
@@ -22,6 +22,20 @@ value::TagValueView countResult(uint64_t count) {
         return value::TagValueView::numberInt64(static_cast<int64_t>(count));
     }
     return value::TagValueView::numberDouble(static_cast<double>(count));
+}
+
+value::TagValueOwned moveArrayToValue(value::Array&& array) {
+    auto values = std::make_unique<value::Array>(std::move(array));
+    return value::TagValueOwned::fromRaw(value::TypeTags::Array,
+                                         value::bitcastFrom<value::Array*>(values.release()));
+}
+
+size_t arrayHeapMemUsage(const value::Array& array, size_t valuesSize) {
+    const auto& values = array.values();
+    const auto bufferBytes = values.capacity() * sizeof(std::pair<value::TypeTags, value::Value>);
+    const auto inlineValueBytes = values.size() * (sizeof(value::TypeTags) + sizeof(value::Value));
+    const auto payloadBytes = valuesSize - inlineValueBytes;
+    return bufferBytes + payloadBytes;
 }
 
 }  // namespace
@@ -72,13 +86,42 @@ value::TagValueMaybeOwned CompactSumHashAggAccumulatorTerminal::finalizeState(
     return state.finalize();
 }
 
+value::TagValueOwned CompactSumHashAggAccumulatorBase::serializePartialState(
+    const value::DoubleDoubleSumState& state) const {
+    auto partial =
+        value::TagValueOwned::fromRaw(vm::ByteCode::genericInitializeDoubleDoubleSumState());
+    state.write(*value::getArrayViewChecked(partial));
+    return partial;
+}
+
+void CompactSumHashAggAccumulatorBase::mergePartialState(value::DoubleDoubleSumState& state,
+                                                         value::TagValueView partial) const {
+    auto stateArray = serializePartialState(state);
+    vm::ByteCode::aggMergeDoubleDoubleSumsImpl(
+        value::getArrayViewChecked(stateArray), partial.tag, partial.value);
+    state = value::DoubleDoubleSumState::read(*value::getArrayViewChecked(stateArray));
+}
+
 value::TagValueMaybeOwned CompactSumHashAggAccumulatorPartial::finalizeState(
     value::DoubleDoubleSumState& state) const {
-    auto sumArray =
-        value::TagValueOwned::fromRaw(vm::ByteCode::genericInitializeDoubleDoubleSumState());
-    state.write(*value::getArrayViewChecked(sumArray));
+    auto sumArray = serializePartialState(state);
     return vm::ByteCode::builtinDoubleDoublePartialSumFinalizeImpl(sumArray.tag(),
                                                                    sumArray.value());
+}
+
+value::TagValueOwned CompactCountHashAggAccumulatorBase::serializePartialState(
+    const uint64_t& count) const {
+    // This internal partial preserves all uint64_t bits, rather than the finalized numeric
+    // representation, which becomes a potentially rounded double above INT64_MAX.
+    return value::TagValueOwned::numberInt64(value::bitcastTo<int64_t>(count));
+}
+
+void CompactCountHashAggAccumulatorBase::mergePartialState(uint64_t& count,
+                                                           value::TagValueView partial) const {
+    tassert(14181500,
+            "Expected partial result for compact count to be an int64 bit pattern",
+            partial.tag == value::TypeTags::NumberInt64);
+    count += value::bitcastTo<uint64_t>(partial.value);
 }
 
 value::TagValueMaybeOwned CompactCountHashAggAccumulatorTerminal::finalizeState(
@@ -111,6 +154,18 @@ value::TagValueMaybeOwned CompactFirstHashAggAccumulator::finalizeState(
     return value::TagValueMaybeOwned{std::move(state.value)};
 }
 
+value::TagValueOwned CompactFirstHashAggAccumulator::serializePartialState(
+    const CompactFirstState& state) const {
+    return state.value.copy();
+}
+
+void CompactFirstHashAggAccumulator::mergePartialState(CompactFirstState& state,
+                                                       value::TagValueView partial) const {
+    if (state.value.tag() == value::TypeTags::Nothing) {
+        state.value = partial.copy();
+    }
+}
+
 size_t CompactFirstHashAggAccumulator::stateHeapMemUsage(const CompactFirstState& state) const {
     constexpr size_t kInlineSize = sizeof(value::TypeTags) + sizeof(value::Value);
     // The inline (tag, value) pair is already part of the group's buffer. Remove to only count
@@ -134,6 +189,18 @@ value::TagValueMaybeOwned CompactLastHashAggAccumulator::finalizeState(
     return value::TagValueMaybeOwned{std::move(state.value)};
 }
 
+value::TagValueOwned CompactLastHashAggAccumulator::serializePartialState(
+    const CompactLastState& state) const {
+    return state.value.copy();
+}
+
+void CompactLastHashAggAccumulator::mergePartialState(CompactLastState& state,
+                                                      value::TagValueView partial) const {
+    if (partial.tag != value::TypeTags::Nothing) {
+        state.value = partial.copy();
+    }
+}
+
 size_t CompactLastHashAggAccumulator::stateHeapMemUsage(const CompactLastState& state) const {
     constexpr size_t kInlineSize = sizeof(value::TypeTags) + sizeof(value::Value);
     // The inline (tag, value) pair is already part of the group's buffer. Remove to only count
@@ -149,7 +216,11 @@ void CompactMinHashAggAccumulator::prepare(CompileCtx& ctx) {
 void CompactMinHashAggAccumulator::accumulateState(vm::ByteCode& bytecode,
                                                    CompactMinState& state,
                                                    Interruptible* interruptible) const {
-    auto input = runInput(bytecode, interruptible);
+    updateMin(state, runInput(bytecode, interruptible));
+}
+
+void CompactMinHashAggAccumulator::updateMin(CompactMinState& state,
+                                             value::TagValueMaybeOwned input) const {
     if (value::isNullish(input.tag())) {
         return;
     }
@@ -182,6 +253,16 @@ value::TagValueMaybeOwned CompactMinHashAggAccumulator::finalizeState(
     return value::TagValueMaybeOwned{std::move(state.value)};
 }
 
+value::TagValueOwned CompactMinHashAggAccumulator::serializePartialState(
+    const CompactMinState& state) const {
+    return state.value.copy();
+}
+
+void CompactMinHashAggAccumulator::mergePartialState(CompactMinState& state,
+                                                     value::TagValueView partial) const {
+    updateMin(state, value::TagValueMaybeOwned{partial});
+}
+
 size_t CompactMinHashAggAccumulator::stateHeapMemUsage(const CompactMinState& state) const {
     constexpr size_t kInlineSize = sizeof(value::TypeTags) + sizeof(value::Value);
     return value::getApproximateSize(state.value.tag(), state.value.value()) - kInlineSize;
@@ -196,26 +277,33 @@ void CompactPushHashAggAccumulator::accumulateState(vm::ByteCode& bytecode,
 
 value::TagValueMaybeOwned CompactPushHashAggAccumulator::finalizeState(
     CompactPushState& state) const {
-    auto values = std::make_unique<value::Array>(std::move(state.values));
+    auto result = moveArrayToValue(std::move(state.values));
     state.valuesSize = 0;
-    return value::TagValueOwned::fromRaw(value::TypeTags::Array,
-                                         value::bitcastFrom<value::Array*>(values.release()));
+    return result;
 }
 
 size_t CompactPushHashAggAccumulator::stateHeapMemUsage(const CompactPushState& state) const {
-    const auto& values = state.values.values();
-    using Element = std::remove_cvref_t<decltype(values)>::value_type;
-    static_assert(std::is_same_v<Element, std::pair<value::TypeTags, value::Value>>);
-    constexpr size_t kInlineSize = sizeof(value::TypeTags) + sizeof(value::Value);
-    return
-        /* The vector's whole buffer, including unused capacity. */
-        values.capacity() * sizeof(Element) +
-        /* The approximate size of every element added so far, including the inline (tag, value)
-           pair of each one. */
-        state.valuesSize -
-        /* Remove the inline (tag, value) pairs, which are already in the buffer counted above, so
-           that only the out-of-line payload of each element is left. */
-        values.size() * kInlineSize;
+    return arrayHeapMemUsage(state.values, state.valuesSize);
+}
+
+value::TagValueOwned CompactPushHashAggAccumulator::serializePartialState(
+    const CompactPushState& state) const {
+    return value::TagValueOwned::fromRaw(value::makeCopyArray(state.values));
+}
+
+void CompactPushHashAggAccumulator::mergePartialState(CompactPushState& state,
+                                                      value::TagValueView partial) const {
+    tassert(14181501,
+            "Expected partial result for compact push to be an array.",
+            partial.tag == value::TypeTags::Array);
+    for (const auto& [tag, val] : value::getArrayView(partial.value)->values()) {
+        // Use the same logic as accumulation to compute the size, so the size cap applies to the
+        // complete result, not each merged segment independently.
+        vm::ByteCode::addToArrayCapped(state.values,
+                                       state.valuesSize,
+                                       value::TagValueMaybeOwned{value::TagValueView{tag, val}},
+                                       _sizeCap);
+    }
 }
 
 }  // namespace mongo::sbe
