@@ -171,8 +171,18 @@ function test_roles_and_privileges_with_auth_claim_after_invalidate(
 test_roles_and_privileges_with_auth_claim(StandaloneMongod, false, ["test/group"], []);
 test_roles_and_privileges_with_auth_claim(ShardedCluster, false, ["test/group"], []);
 
-test_roles_and_privileges_with_auth_claim(StandaloneMongod, true, expectedRolesWithClaim, expectedPrivileges);
-test_roles_and_privileges_with_auth_claim(ShardedCluster, true, expectedRolesWithClaim, expectedPrivileges);
+test_roles_and_privileges_with_auth_claim(
+    StandaloneMongod,
+    true,
+    expectedRolesWithClaim,
+    expectedPrivileges,
+);
+test_roles_and_privileges_with_auth_claim(
+    ShardedCluster,
+    true,
+    expectedRolesWithClaim,
+    expectedPrivileges,
+);
 
 test_roles_and_privileges_without_auth_claim(StandaloneMongod);
 test_roles_and_privileges_without_auth_claim(ShardedCluster);
