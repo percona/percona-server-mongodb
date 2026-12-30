@@ -1,0 +1,203 @@
+{
+  "merge_info": {
+    "target_branch": "master",
+    "target_branch_sha": "0c247e70589e34387a1562f15f17a5f02b74a19f",
+    "merge_commit": "f729fc3d435ecc920c8165f24ed258b321d9527f"
+  },
+  "mergai_version": "0.1.dev1+g9f8ddcccc",
+  "merge_context": {
+    "merge_commit": "f729fc3d435ecc920c8165f24ed258b321d9527f",
+    "merged_commits": [
+      "f729fc3d435ecc920c8165f24ed258b321d9527f",
+      "8cf886b83aad37584d858e1527fc02f6a805b1d0",
+      "3b6d66a41a2a5c16a2662e1c0d380284c902334c",
+      "e598f66d9e327d68464e34e8cb60157e3b6bbdd3",
+      "cfacf1ebd8622b17c28e0315331d613f34b1f1a6",
+      "3825eabdbece9546ec6c480d07803d675b41140c",
+      "fec15a1cd53146e7bb3da9d18cc73aa6d194fb61",
+      "04996bd41c924bd34ab69a23e1e1ebb65139dea8",
+      "20170e90f5b20c1c3f9f793a62d421a9aa336afe",
+      "909ab238b0e521a5a72f0af686a41b0858a3654f",
+      "91c39a1f8ae4f21028df1b18f8a31876f2960177",
+      "04ae5d358c2a7065f547ea767f007b0b6c1df495",
+      "69f09b0abc87c9fc63f430a2556545c2c1c0ae4f",
+      "8a7710cdbf53bf5e5f5c140aef5b6e402cec04f3",
+      "3c7757be1b57abac9a766973fbff05cf99c31c25",
+      "a1d9fa8eb67b5d56de7bd72bb64bdd5baebd219d",
+      "58398e32285e572a9cd6271b81056d2cdbcb92d7",
+      "2392b00c7265b5093f4a5546176ddf5e98177fbe",
+      "eb843cf9925159bff10d249d68482beaebf5b280",
+      "17178c8d2bf8e33e143c2e467242058c603fbdbb",
+      "20b3c8ea32439008107565dda23ffee05aba8127",
+      "ee304e1f00097db24114270d78437290c2fdd1d8",
+      "88e3a2078193f78e4a55bd47d3032497b3df78e2",
+      "9448f9efcdadc362b550dad42a4364dea1669464",
+      "871f5d85c2015c82d1380941030011209bf14d1d",
+      "bebd8eea60a28288fe18241753766bc919ce70bb",
+      "37f0147b3b59b702d3a92edee32b9f34774c0f49",
+      "e4687f59c9f876ec62f348b4944536c5d890d185",
+      "61aef7a2567a41a13422ce6d685378f225baa69c",
+      "6bcc73474c87847a944514fe0f1126256c8fbeca",
+      "6c601b0cea19d79f56faa02e52d8fc97aacfe611",
+      "2dee4a015f23e25d49e8fb5e9dd513c1756adbde",
+      "848f5e5943f4c08f9645be0d5814e0a70eeead7d",
+      "03d3fa0b150c2b269a94c00ba69a3a6215d794e5",
+      "413e27558ca25ced980091bfc0919bcb871a97a0",
+      "f69a2fe695814cf6c6148a70c769c10bb38e7b28",
+      "e15bbdc6734efb89e935aa6420cd8ed945f78061",
+      "07152ad059a08e331404ee802cd959170564ef67",
+      "2ff55b72efa17400a40996a44cd95db67c66e471",
+      "a42dfe4ca5e8e97a7d77dc720bbc9e1de85d2376",
+      "d9b900c2c3bb4a58ee109e65edb4da167ed6e15a",
+      "4552f090db3018128e0ee7455ed2062c6bfed1a0",
+      "9c8f5c0774188c51ec2a29fc1338942e9ec07d64",
+      "ca1e365210a0cbfe2c080f79662f2660e90578a6",
+      "fb355b8ed3576a3980b2a5d015603a8503020fab",
+      "56dafb758c729e41b7920a4aa2b7b4b9662588f1",
+      "b7aafe31a7343e7aaf1184ac09b99edb03329588",
+      "3556a32878c1f0bf7fe629cc5f3bc3322525a3db",
+      "ceba34c95ec072d1a6813b1e2ffb230329de5ab4"
+    ],
+    "important_files_modified": [],
+    "auto_merged": {
+      "strategy": "ort",
+      "files": [
+        "buildscripts/resmokelib/core/programs.py",
+        "src/mongo/db/BUILD.bazel",
+        "src/mongo/db/extension/host/BUILD.bazel",
+        "src/mongo/db/pipeline/BUILD.bazel",
+        "src/mongo/shell/servers.js",
+        "src/mongo/transport/BUILD.bazel",
+        "src/third_party/wiredtiger/src/include/wiredtiger.h.in"
+      ]
+    }
+  },
+  "merge_description": {
+    "status": "success",
+    "is_error": false,
+    "duration_ms": 40994,
+    "num_turns": 4,
+    "stop_reason": "end_turn",
+    "total_cost_usd": 0.478308,
+    "modelUsage": {
+      "claude-opus-4-8": {
+        "inputTokens": 8,
+        "outputTokens": 3130,
+        "cacheReadInputTokens": 102036,
+        "cacheCreationInputTokens": 55840,
+        "webSearchRequests": 0,
+        "costUSD": 0.478308,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 64000,
+        "thinkingTokens": 198,
+        "cacheCreationEphemeral5mInputTokens": 55840,
+        "cacheCreationEphemeral1hInputTokens": 0,
+        "canonicalModel": "claude-opus-4-8",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "stats": {
+      "models": {
+        "claude-opus-4-8": {
+          "tokens": {
+            "input": 8,
+            "output": 3130,
+            "cache_read": 102036,
+            "cache_creation": 55840
+          },
+          "cost_usd": 0.478308
+        }
+      }
+    },
+    "text_result": "I've written the merge description to the response file. Here's a summary of what this merge introduces (diff base \u2192 merge commit):\n\n**Functional change**\n- **`programs.py`** and **`servers.js`**: Both remove the temporary `TODO SERVER-136165` block that forced `featureFlagListIndexesAlwaysIncludesSimpleCollation=false` for mongod 9.0+. The flag now reverts to its default.\n\n**Build-file changes (all additive, no Percona conflicts)**\n- **`src/mongo/db/BUILD.bazel`**: adds a `replicated_storage_service` dep; adds `read_concern_mongod_test.cpp` + `:read_concern_d_impl` to the `read_write_concern_test`.\n- **`src/mongo/db/extension/host/BUILD.bazel`**: new header-only `document_source_extension_optimizable_test_util` library; new test dep.\n- **`src/mongo/db/pipeline/BUILD.bazel`**: new header-only `lite_parsed_document_source_test_util` library; wires it into two unit tests.\n- **`src/mongo/transport/BUILD.bazel`**: factors `proxy_protocol_test_util` into its own `mongo_cc_library` and depends on it instead of listing the header as `private_hdrs`.\n\n**Vendored WiredTiger header**\n- **`wiredtiger.h.in`**: adds `WT_EVENT_INTERRUPT_EVICTION` enum value, fixes the `INTERUPTED`\u2192`INTERRUPTED` typo, adds a new `WT_STAT_CONN_EVICTION_PAGE_LOCKED_INTERRUPTED` statistic, and mechanically renumbers (+1) the subsequent stat constants.\n\nI verified each description against the actual `git diff` output and left nothing attributed that I couldn't see in the diffs.",
+    "response": {
+      "summary": "Upstream merge of mongodb-master changes. The functional code change removes the temporary scaffolding that disabled featureFlagListIndexesAlwaysIncludesSimpleCollation (TODO SERVER-136165) in both the resmoke test harness and the shell server launcher, so that flag now takes its default value for mongod 9.0+. The remaining changes are build-file (BUILD.bazel) adjustments that add new test-utility libraries and wire up new test sources/dependencies, plus a WiredTiger public header update that introduces a new event type and statistic and renumbers the statistic constants.",
+      "auto_merged": {
+        "buildscripts/resmokelib/core/programs.py": "Removes the TODO SERVER-136165 block in mongod_program() that, for bin versions >= 9.0, forced suite_set_parameters[\"featureFlagListIndexesAlwaysIncludesSimpleCollation\"] = \"false\". The surrounding grpcPort handling is unchanged.",
+        "src/mongo/db/BUILD.bazel": "Adds a dependency on //src/mongo/db/rss:replicated_storage_service to a mongo_cc_library. In the read_write_concern_test mongo_cc_unit_test, adds the source file read_concern_mongod_test.cpp and the :read_concern_d_impl dependency.",
+        "src/mongo/db/extension/host/BUILD.bazel": "Adds a new mongo_cc_library target document_source_extension_optimizable_test_util (header-only, hdrs document_source_extension_optimizable_test_util.h, depending on :extension_host_document_source_types). Adds //src/mongo/db/pipeline:lite_parsed_document_source_test_util to the deps of an existing mongo_cc_unit_test.",
+        "src/mongo/db/pipeline/BUILD.bazel": "Adds a new header-only mongo_cc_library target lite_parsed_document_source_test_util (hdrs lite_parsed_document_source_test_util.h, depending on :lite_parsed_document_source). Adds :lite_parsed_document_source_test_util to two mongo_cc_unit_test deps lists, and adds //src/mongo/db/extension/host:document_source_extension_optimizable_test_util to one of them.",
+        "src/mongo/shell/servers.js": "Removes the TODO SERVER-136165 block in appendSetParameterArgs() that, for mongod with programMajorMinorVersion >= 900, appended --setParameter featureFlagListIndexesAlwaysIncludesSimpleCollation=false. The roleGraphInvalidationIsFatal handling that followed is unchanged.",
+        "src/mongo/transport/BUILD.bazel": "Extracts proxy_protocol_test_util into its own new mongo_cc_library target (srcs proxy_protocol_test_util.cpp, hdrs proxy_protocol_test_util.h, deps :transport_layer, //src/mongo:base, //src/third_party/asio). In transport_test, removes the private_hdrs entry for proxy_protocol_test_util.h and instead adds :proxy_protocol_test_util to deps.",
+        "src/third_party/wiredtiger/src/include/wiredtiger.h.in": "Adds a new WT_EVENT_INTERRUPT_EVICTION value to the WT_EVENT_TYPE enum (checks whether a user operation should abort at an eviction checkpoint; a non-zero return aborts with WT_ROLLBACK). Fixes the typo in the statistic macro name WT_STAT_CONN_EVICTION_INTERUPTED_BY_APP -> WT_STAT_CONN_EVICTION_INTERRUPTED_BY_APP, and adds a new statistic WT_STAT_CONN_EVICTION_PAGE_LOCKED_INTERRUPTED (\"application requested page acquisition interruption\", value 1078). The remainder of the diff is the mechanical renumbering (+1) of the subsequent WT_STAT_CONN_* constant values that the new statistic shifts."
+      },
+      "review_notes": "The only behavioral change is the removal of the SERVER-136165 featureFlagListIndexesAlwaysIncludesSimpleCollation override in programs.py and servers.js; verify that dropping this override is intended (the flag reverts to its default for 9.0+). All BUILD.bazel edits are additive test-wiring/library-factoring and contain no Percona-specific conflict markers. The wiredtiger.h.in change is a generated public-header update (one new enum value, one new statistic, a typo fix, and the cascading stat-constant renumbering); confirm the vendored WiredTiger import is consistent across the rest of the tree."
+    },
+    "session": {
+      "messages": [
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "I'll read the diffs for each auto-merged file to describe the actual changes."
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "I'll read the full output to understand all the changes."
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Read"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "I have enough information from the diffs I've read. The wiredtiger.h.in diff is a new event type, a new statistic, a typo fix, and mechanical renumbering of the stat constants. Let me write the response."
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Write"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "I've written the merge description to the response file. Here's a summary of what this merge introduces (diff base \u2192 merge commit):\n\n**Functional change**\n- **`programs.py`** and **`servers.js`**: Both remove the temporary `TODO SERVER-136165` block that forced `featureFlagListIndexesAlwaysIncludesSimpleCollation=false` for mongod 9.0+. The flag now reverts to its default.\n\n**Build-file changes (all additive, no Percona conflicts)**\n- **`src/mongo/db/BUILD.bazel`**: adds a `replicated_storage_service` dep; adds `read_concern_mongod_test.cpp` + `:read_concern_d_impl` to the `read_write_concern_test`.\n- **`src/mongo/db/extension/host/BUILD.bazel`**: new header-only `document_source_extension_optimizable_test_util` library; new test dep.\n- **`src/mongo/db/pipeline/BUILD.bazel`**: new header-only `lite_parsed_document_source_test_util` library; wires it into two unit tests.\n- **`src/mongo/transport/BUILD.bazel`**: factors `proxy_protocol_test_util` into its own `mongo_cc_library` and depends on it instead of listing the header as `private_hdrs`.\n\n**Vendored WiredTiger header**\n- **`wiredtiger.h.in`**: adds `WT_EVENT_INTERRUPT_EVICTION` enum value, fixes the `INTERUPTED`\u2192`INTERRUPTED` typo, adds a new `WT_STAT_CONN_EVICTION_PAGE_LOCKED_INTERRUPTED` statistic, and mechanically renumbers (+1) the subsequent stat constants.\n\nI verified each description against the actual `git diff` output and left nothing attributed that I couldn't see in the diffs."
+          ],
+          "tools_used": []
+        }
+      ],
+      "metadata": {
+        "lastPrompt": "Read @/home/runner/work/percona-server-mongodb/percona-server-mongodb/.cache/mergai/prompt_20261230_051419_971078.md and write your JSON response to @/home/runner/work/percona-server-mongodb/percona-s\u2026"
+      }
+    },
+    "agent_info": {
+      "agent_type": "claude_cli",
+      "version": "2.1.358 (Claude Code)"
+    }
+  },
+  "merge_pick": {
+    "type": "ai",
+    "sha": "f729fc3d435ecc920c8165f24ed258b321d9527f",
+    "short_sha": "f729fc3d435",
+    "strategy": null,
+    "summary": "This 'SERVER-110427 Update profiling data' commit is an auto-generated, single-file artifact regeneration by mongo-pr-bot, which makes it an ideal, well-isolated, easy-to-validate merge boundary. It sits at position ~49 in the 142-commit window, right at the ~50 target (comfortably within the 30-65 band). Crucially, it lands on a clean seam: the AsioTransportLayer #69406 original/revert/reintroduce trio is fully resolved before it (orig+revert+reintroduce all included, netting to the final state), and it stops short of every still-open revert/reintroduce chain that starts later (TLS #69774, Session Establishment Concurrency Limiter #69694, flush-journal #69440, timeseries-geo #69477). It also stays well before the IDL-compiler plugin-framework 'conflict' commit that triggered the gate, before the huge WiredTiger imports, and before the unsettled fresh Dec-22/23 tail, leaving that churn for the next batch. The commit itself is sandwiched between two unrelated feature commits (end-of-transaction flag enable and compound-index single-field stats), so no coherent unit of work is split.",
+    "run_url": "https://github.com/percona/percona-server-mongodb/actions/runs/52684346434"
+  }
+}
