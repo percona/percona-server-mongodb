@@ -62,7 +62,6 @@ const readWriteActions = [
     "remove",
     "renameCollectionSameDB",
     "update",
-    "performRawDataOperations",
 ];
 
 const readActions = [
@@ -76,7 +75,6 @@ const readActions = [
     "listIndexes",
     "listSearchIndexes",
     "planCacheRead",
-    "performRawDataOperations",
 ];
 
 const expectedPrivileges = [
