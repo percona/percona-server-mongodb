@@ -1,0 +1,280 @@
+{
+  "merge_info": {
+    "target_branch": "master",
+    "target_branch_sha": "0c247e70589e34387a1562f15f17a5f02b74a19f",
+    "merge_commit": "f729fc3d435ecc920c8165f24ed258b321d9527f"
+  },
+  "mergai_version": "0.1.dev1+g9f8ddcccc",
+  "solutions": [
+    {
+      "type": "ci_fix",
+      "request": {
+        "workflow": "build-and-test",
+        "run_id": "52685226579",
+        "pr_number": 2380,
+        "attempt_number": 1,
+        "context_summary": "build-and-test failed: 0 aborted, 0 action errors, 1 test failure (from jstest-failure-logs)",
+        "timestamp": "2026-12-30T14:24:04.177616+00:00"
+      },
+      "status": "success",
+      "is_error": false,
+      "duration_ms": 109198,
+      "num_turns": 22,
+      "stop_reason": "end_turn",
+      "total_cost_usd": 0.98273325,
+      "modelUsage": {
+        "claude-opus-4-8": {
+          "inputTokens": 36,
+          "outputTokens": 7561,
+          "cacheReadInputTokens": 800744,
+          "cacheCreationInputTokens": 62905,
+          "webSearchRequests": 0,
+          "costUSD": 0.98273325,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 64000,
+          "thinkingTokens": 2750,
+          "cacheCreationEphemeral5mInputTokens": 62905,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-opus-4-8",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "stats": {
+        "models": {
+          "claude-opus-4-8": {
+            "tokens": {
+              "input": 36,
+              "output": 7561,
+              "cache_read": 800744,
+              "cache_creation": 62905
+            },
+            "cost_usd": 0.98273325
+          }
+        }
+      },
+      "text_result": "I diagnosed and fixed the CI failure.\n\n## Summary\n\n**Failure:** The `//jstests/oidc:oidc` suite failed in `auth_privileges.js` with `Error: expected 24 to equal 25 : Actions count mismatch` \u2014 the server granted 24 actions on the `readWrite` role while the test expected 25.\n\n**Root cause (bucket a \u2014 upstream change):** Upstream commit `09e7ed96ec0` (*SERVER-136556 Reduce rawData API permission level to spec*), brought in by this merge, removed `performRawDataOperations` from the built-in `read` and `readWrite` roles in `src/mongo/db/auth/builtin_roles.yml` and relocated it to admin-scoped roles. The Percona OIDC test still listed that action in its expected `readActions` (11) and `readWriteActions` (25) arrays.\n\n**Fix:** Removed `performRawDataOperations` from both arrays in `jstests/oidc/auth_privileges.js`, bringing them to 10 and 24 \u2014 matching the new upstream role definitions. The correct fix is to track upstream's reduced permission set, not to re-add the deliberately-removed action.\n\nI also fixed the `read`-role site proactively (the assertion stopped at the first mismatch, but `test_db2` would have failed next), and confirmed via grep that no other Percona jstests carry the stale expectation.",
+      "response": {
+        "status": "fixed",
+        "summary": "Root-cause bucket (a): upstream commit 09e7ed96ec0 (SERVER-136556 'Reduce rawData API permission level to spec') removed the `performRawDataOperations` action from the built-in `read` and `readWrite` roles in src/mongo/db/auth/builtin_roles.yml, but the Percona OIDC test jstests/oidc/auth_privileges.js still expected it, so the server granted 24 readWrite actions while the test expected 25 (and read 10 vs 11). Updated the test's expected action lists to match the new upstream role definitions.",
+        "resolved": {
+          "jstests/oidc/auth_privileges.js": "Removed `performRawDataOperations` from both the `readWriteActions` array (now 24 actions, matching the readWrite built-in role) and the `readActions` array (now 10 actions, matching the read built-in role). This aligns the test with upstream's reduction of the rawData permission level, which moved `performRawDataOperations` off the plain read/readWrite roles and onto admin-level roles."
+        },
+        "unresolved": {},
+        "modified": {},
+        "review_notes": "Verified the root cause via `git log -S 'performRawDataOperations' -- src/mongo/db/auth/builtin_roles.yml` and `git show 09e7ed96ec0`, which shows upstream deleting `performRawDataOperations` from the `read` and `readWrite` anchors while adding it to admin-scoped roles (readAnyDatabase, dbAdminAnyDatabase, clusterMonitor on config, etc.). Counted the YAML role actions: read=10, readWrite=readRoleActions(10)+14=24 \u2014 exactly the server-reported values in the failure (actual 24 vs expected 25). This is the correct fix (adapt the Percona call site to upstream's new role definition) rather than re-adding the removed action. Searched the Percona jstest trees (grep 'performRawDataOperations' under jstests/oidc, jstests/ldapauthz, jstests/audit, jstests/percona) and found no other stale expectations. The failing assertion stopped at the readWrite privilege (test_db1); the read privilege (test_db2) would have hit the same mismatch next, so both arrays were corrected in this pass."
+      },
+      "session": {
+        "messages": [
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Bash"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Bash"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Bash"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Bash"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Bash"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Bash"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Bash"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Bash"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Bash"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Read"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Read"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Grep"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Grep"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Bash"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Read"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Bash"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Bash"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [
+              "Confirmed the root cause. Upstream commit `09e7ed96ec0` (SERVER-136556) removed `performRawDataOperations` from the `read` and `readWrite` built-in roles, but the Percona OIDC test `auth_privileges.js` still lists it. Let me fix the test."
+            ],
+            "tools_used": []
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Edit"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Edit"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [
+              "Now let me verify there are no other Percona test sites with the same stale expectation."
+            ],
+            "tools_used": []
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Bash"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [
+              "No other Percona test sites. Now writing the response."
+            ],
+            "tools_used": []
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Write"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [
+              "I diagnosed and fixed the CI failure.\n\n## Summary\n\n**Failure:** The `//jstests/oidc:oidc` suite failed in `auth_privileges.js` with `Error: expected 24 to equal 25 : Actions count mismatch` \u2014 the server granted 24 actions on the `readWrite` role while the test expected 25.\n\n**Root cause (bucket a \u2014 upstream change):** Upstream commit `09e7ed96ec0` (*SERVER-136556 Reduce rawData API permission level to spec*), brought in by this merge, removed `performRawDataOperations` from the built-in `read` and `readWrite` roles in `src/mongo/db/auth/builtin_roles.yml` and relocated it to admin-scoped roles. The Percona OIDC test still listed that action in its expected `readActions` (11) and `readWriteActions` (25) arrays.\n\n**Fix:** Removed `performRawDataOperations` from both arrays in `jstests/oidc/auth_privileges.js`, bringing them to 10 and 24 \u2014 matching the new upstream role definitions. The correct fix is to track upstream's reduced permission set, not to re-add the deliberately-removed action.\n\nI also fixed the `read`-role site proactively (the assertion stopped at the first mismatch, but `test_db2` would have failed next), and confirmed via grep that no other Percona jstests carry the stale expectation."
+            ],
+            "tools_used": []
+          }
+        ],
+        "metadata": {
+          "lastPrompt": "Read @/home/runner/work/percona-server-mongodb/percona-server-mongodb/.cache/mergai/prompt_20261230_142213_541046.md and write your JSON response to @/home/runner/work/percona-server-mongodb/percona-s\u2026"
+        }
+      },
+      "agent_info": {
+        "agent_type": "claude_cli",
+        "version": "2.1.358 (Claude Code)"
+      }
+    }
+  ]
+}
