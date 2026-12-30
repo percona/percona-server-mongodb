@@ -14,14 +14,19 @@
 #include "mongo/rpc/op_msg.h"
 #include "mongo/stdx/thread.h"
 #include "mongo/transport/asio/asio_session.h"
+#include "mongo/transport/asio/asio_session_impl.h"
+#include "mongo/transport/asio/asio_socket_test_util.h"
 #include "mongo/transport/asio/asio_tcp_fast_open.h"
 #include "mongo/transport/baton.h"
+#include "mongo/transport/proxy_protocol_header_parser.h"
+#include "mongo/transport/proxy_protocol_test_util.h"
 #include "mongo/transport/service_entry_point.h"
 #include "mongo/transport/session.h"
 #include "mongo/transport/session_manager_common_mock.h"
 #include "mongo/transport/test_fixtures.h"
 #include "mongo/transport/transport_layer.h"
 #include "mongo/transport/transport_layer_manager_impl.h"
+#include "mongo/transport/transport_options.h"
 #include "mongo/transport/transport_options_gen.h"
 #include "mongo/unittest/death_test.h"
 #include "mongo/unittest/server_parameter_guard.h"
@@ -43,6 +48,7 @@
 #include <algorithm>
 #include <exception>
 #include <fstream>
+#include <optional>
 #include <queue>
 #include <string_view>
 #include <system_error>
@@ -52,6 +58,10 @@
 #include <asio.hpp>
 
 #include <fmt/format.h>
+
+#ifdef MONGO_CONFIG_SSL
+#include "mongo/util/net/ssl.hpp"
+#endif
 
 #define MONGO_LOGV2_DEFAULT_COMPONENT ::mongo::logv2::LogComponent::kTest
 
@@ -521,6 +531,413 @@ TEST(AsioTransportLayer, ProxyUnixDomainSockets) {
     EXPECT_TRUE(tl.isProxyUnixDomainSocket(expectedPriorityPath));
     EXPECT_FALSE(tl.isProxyUnixDomainSocket(nonProxyPath));
 }
+
+using proxy_protocol_test_util::kAddrBlockDstPort;
+using proxy_protocol_test_util::kAddrBlockDstV4;
+using proxy_protocol_test_util::kAddrBlockDstV6;
+using proxy_protocol_test_util::kAddrBlockSrcPort;
+using proxy_protocol_test_util::kAddrBlockSrcV4;
+using proxy_protocol_test_util::kAddrBlockSrcV6;
+using proxy_protocol_test_util::makeTestIpv4SocketAddrsValue;
+using proxy_protocol_test_util::makeTestIpv6SocketAddrsValue;
+using proxy_protocol_test_util::makeTlv;
+
+/** Builds a PROXY v2 header from its version and command byte, family, address block and TLVs. */
+std::vector<uint8_t> makeProxyHeader(uint8_t verCmd,
+                                     uint8_t family,
+                                     const std::vector<uint8_t>& addrBlock,
+                                     const std::vector<uint8_t>& tlvs) {
+    const size_t addrLen = addrBlock.size() + tlvs.size();
+    std::vector<uint8_t> header(kProxyV2Signature.begin(), kProxyV2Signature.end());
+    header.push_back(verCmd);
+    header.push_back(family);
+    proxy_protocol_test_util::appendBigEndian(header, static_cast<uint16_t>(addrLen));
+    header.insert(header.end(), addrBlock.begin(), addrBlock.end());
+    header.insert(header.end(), tlvs.begin(), tlvs.end());
+    return header;
+}
+
+/**
+ * A NOOP TLV. A header contains one when it has no other TLV, since the parser rejects an empty
+ * block.
+ */
+const auto kNoopTlv = makeTlv(proxy_protocol_test_util::kProxyTlvTypeNoop, {0x00});
+
+/** Whether the header contains the socket addresses TLV. */
+enum class SocketAddrsTlvPresence {
+    kAbsent,
+    kPresent,
+};
+
+using enum SocketAddrsTlvMode;
+using enum SocketAddrsTlvPresence;
+
+/** Returns `s` with its first letter capitalized, for a test name. */
+std::string capitalized(std::string_view s) {
+    std::string out(s);
+    out[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(out[0])));
+    return out;
+}
+
+/**
+ * Builds a PROXY v2 header for a connection from 203.0.113.9:5555 to 198.51.100.1:27017. It
+ * contains the socket addresses TLV of makeTestIpv4SocketAddrsValue if socketAddrsTlv is kPresent,
+ * and a NOOP TLV otherwise.
+ */
+std::vector<uint8_t> makeProxyHeaderWithSocketAddrs(SocketAddrsTlvPresence socketAddrsTlv) {
+    const auto addrBlock = proxy_protocol_test_util::makeAddressBlock(
+        kAddrBlockSrcV4, kAddrBlockSrcPort, kAddrBlockDstV4, kAddrBlockDstPort);
+    std::vector<uint8_t> tlvs = kNoopTlv;
+    if (socketAddrsTlv == kPresent) {
+        tlvs = makeTlv(kProxyProtocolTypeSocketAddrs, makeTestIpv4SocketAddrsValue());
+    }
+    return makeProxyHeader(proxy_protocol_test_util::kProxyV2ProxyCommand,
+                           proxy_protocol_details::kTcpOverIpv4,
+                           addrBlock,
+                           tlvs);
+}
+
+/**
+ * Builds a PROXY v2 header with the LOCAL command, which has no address block, as the pre-auth
+ * process sends for its own connections. It contains the given socket addresses TLV value, if any.
+ */
+std::vector<uint8_t> makeProxyLocalHeader(const boost::optional<std::vector<uint8_t>>& tlvValue) {
+    auto tlvs = kNoopTlv;
+    if (tlvValue) {
+        const auto tlv = makeTlv(kProxyProtocolTypeSocketAddrs, *tlvValue);
+        tlvs.insert(tlvs.end(), tlv.begin(), tlv.end());
+    }
+    return makeProxyHeader(proxy_protocol_test_util::kProxyV2LocalCommand,
+                           proxy_protocol_test_util::kProxyV2UnspecFamily,
+                           /*addrBlock=*/{},
+                           tlvs);
+}
+
+/**
+ * Builds a PROXY v2 header for a connection from [2001:db8::9]:5555 to [2001:db8::1]:27017, with
+ * the socket addresses TLV for the peer [2001:db8::7]:40000 and the listener [fd00::3]:27018.
+ */
+std::vector<uint8_t> makeProxyHeaderWithIpv6SocketAddrs() {
+    const auto addrBlock = proxy_protocol_test_util::makeAddressBlock(
+        kAddrBlockSrcV6, kAddrBlockSrcPort, kAddrBlockDstV6, kAddrBlockDstPort);
+    const auto tlv = makeTlv(kProxyProtocolTypeSocketAddrs, makeTestIpv6SocketAddrsValue());
+    return makeProxyHeader(proxy_protocol_test_util::kProxyV2ProxyCommand,
+                           proxy_protocol_details::kTcpOverIpv6,
+                           addrBlock,
+                           tlv);
+}
+
+/**
+ * Starts a session on the proxy unix domain socket of a listener, by sending the given PROXY header
+ * from a client. Returns the restriction environment of the session once it is started.
+ */
+RestrictionEnvironment sendProxyHeaderAndGetAuthEnvironment(const std::vector<uint8_t>& header) {
+    unittest::TempDir tempDir("proxy_socket_env");
+    auto opts = defaultTLAOptions();
+    opts.priorityPort = 1043;
+    opts.unixProxySocketPrefix = tempDir.path();
+
+    TestFixture tf(opts);
+    Notification<RestrictionEnvironment> received;
+    tf.sessionManager().setOnStartSession([&](test::SessionThread& st) {
+        st.schedule([&](auto& session) { received.set(session.getAuthEnvironment()); });
+    });
+
+    asio::io_context io;
+    asio::local::stream_protocol::socket client(io);
+    client.connect(makeProxyUnixSockPath(opts.port, opts.unixProxySocketPrefix));
+    asio::write(client, asio::buffer(header));
+    return received.get();
+}
+
+/**
+ * Sends the given PROXY header on the proxy unix domain socket. The server rejects it, and closes
+ * the connection.
+ */
+void expectProxyHeaderRejected(const std::vector<uint8_t>& header) {
+    unittest::TempDir tempDir("proxy_rejected");
+    auto opts = defaultTLAOptions();
+    opts.priorityPort = 1044;
+    opts.unixProxySocketPrefix = tempDir.path();
+
+    TestFixture tf(opts);
+    asio::io_context io;
+    asio::local::stream_protocol::socket client(io);
+    client.connect(makeProxyUnixSockPath(opts.port, opts.unixProxySocketPrefix));
+    asio::write(client, asio::buffer(header));
+
+    // The server closes the connection when the header is rejected. The read sees end of file, or
+    // a connection reset if the server closes the socket while the header is still unread.
+    char byte;
+    std::error_code ec;
+    asio::read(client, asio::buffer(&byte, 1), ec);
+    ASSERT_TRUE(ec == asio::error::eof || ec == asio::error::connection_reset) << ec.message();
+}
+
+/** An expected address of the restriction environment. A port of 0 means it is not checked. */
+struct ExpectedEndpoint {
+    std::string addr;
+    int port;
+};
+
+// The sentinel address of a unix domain socket, which is not an IP address.
+const ExpectedEndpoint kUnixSocket{"(UNIX)", 0};
+// The peer and listener in the socket addresses TLV of makeProxyHeaderWithSocketAddrs.
+const ExpectedEndpoint kSocketAddrsPeer{proxy_protocol_test_util::kSocketAddrsPeerV4,
+                                        proxy_protocol_test_util::kSocketAddrsPeerPort};
+const ExpectedEndpoint kSocketAddrsListener{proxy_protocol_test_util::kSocketAddrsListenerV4,
+                                            proxy_protocol_test_util::kSocketAddrsListenerPort};
+// The source in the address block of makeProxyHeaderWithSocketAddrs.
+const ExpectedEndpoint kAddrBlockSource{kAddrBlockSrcV4, kAddrBlockSrcPort};
+
+/**
+ * The client source and the server address that the restriction environment is expected to
+ * have.
+ */
+struct ExpectedAuthEnvironment {
+    ExpectedEndpoint source;
+    ExpectedEndpoint server;
+};
+
+struct SocketAddrsTlvModeParam {
+    // The proxyUnixSocketSocketAddrsTlvMode server parameter.
+    SocketAddrsTlvMode tlvMode;
+    // The clientSourceAuthenticationRestrictionMode server parameter, "peer" or "origin".
+    std::string clientSourceMode;
+    SocketAddrsTlvPresence socketAddrsTlv;
+    ExpectedAuthEnvironment expected;
+};
+
+MATCHER_P(EqualsEndpoint, expected, "") {
+    if (expected.addr == kUnixSocket.addr) {
+        return !arg.isIP();
+    }
+    return arg.getAddr() == expected.addr && static_cast<int>(arg.getPort()) == expected.port;
+}
+
+class ProxyUnixSocketAuthEnvironmentNonLocalAcceptTest
+    : public ::testing::TestWithParam<SocketAddrsTlvModeParam> {};
+
+/**
+ * Each combination of the mode, the restriction mode, and whether the header contains the TLV gives
+ * the expected restriction environment of a session on the proxy unix domain socket. Without the
+ * TLV in "prefer" and "ignore" mode, the environment keeps the unix domain socket addresses, which
+ * are not IP addresses. In origin mode the client source is still the header source.
+ */
+TEST_P(ProxyUnixSocketAuthEnvironmentNonLocalAcceptTest, BuildsAuthEnvironment) {
+    const auto& [tlvMode, clientSourceMode, socketAddrsTlv, expected] = GetParam();
+    unittest::ServerParameterGuard tlvModeGuard{"proxyUnixSocketSocketAddrsTlvMode",
+                                                std::string(toString(tlvMode))};
+    unittest::ServerParameterGuard clientSourceModeGuard{
+        "clientSourceAuthenticationRestrictionMode", clientSourceMode};
+
+    const auto env =
+        sendProxyHeaderAndGetAuthEnvironment(makeProxyHeaderWithSocketAddrs(socketAddrsTlv));
+    EXPECT_THAT(env.getClientSource(), EqualsEndpoint(expected.source));
+    EXPECT_THAT(env.getServerAddress(), EqualsEndpoint(expected.server));
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    AuthEnvironmentSources,
+    ProxyUnixSocketAuthEnvironmentNonLocalAcceptTest,
+    ::testing::Values(
+        // "ignore" never uses the TLV, so the environment keeps the unix domain socket addresses.
+        SocketAddrsTlvModeParam{.tlvMode = kIgnore,
+                                .clientSourceMode = "peer",
+                                .socketAddrsTlv = kPresent,
+                                .expected = {.source = kUnixSocket, .server = kUnixSocket}},
+        SocketAddrsTlvModeParam{.tlvMode = kIgnore,
+                                .clientSourceMode = "peer",
+                                .socketAddrsTlv = kAbsent,
+                                .expected = {.source = kUnixSocket, .server = kUnixSocket}},
+        SocketAddrsTlvModeParam{.tlvMode = kIgnore,
+                                .clientSourceMode = "origin",
+                                .socketAddrsTlv = kPresent,
+                                .expected = {.source = kAddrBlockSource, .server = kUnixSocket}},
+        SocketAddrsTlvModeParam{.tlvMode = kIgnore,
+                                .clientSourceMode = "origin",
+                                .socketAddrsTlv = kAbsent,
+                                .expected = {.source = kAddrBlockSource, .server = kUnixSocket}},
+        // "prefer" uses the TLV if the header has it, otherwise the unix domain socket addresses.
+        SocketAddrsTlvModeParam{
+            .tlvMode = kPrefer,
+            .clientSourceMode = "peer",
+            .socketAddrsTlv = kPresent,
+            .expected = {.source = kSocketAddrsPeer, .server = kSocketAddrsListener}},
+        SocketAddrsTlvModeParam{.tlvMode = kPrefer,
+                                .clientSourceMode = "peer",
+                                .socketAddrsTlv = kAbsent,
+                                .expected = {.source = kUnixSocket, .server = kUnixSocket}},
+        SocketAddrsTlvModeParam{
+            .tlvMode = kPrefer,
+            .clientSourceMode = "origin",
+            .socketAddrsTlv = kPresent,
+            .expected = {.source = kAddrBlockSource, .server = kSocketAddrsListener}},
+        SocketAddrsTlvModeParam{.tlvMode = kPrefer,
+                                .clientSourceMode = "origin",
+                                .socketAddrsTlv = kAbsent,
+                                .expected = {.source = kAddrBlockSource, .server = kUnixSocket}},
+        // "require" uses the TLV. A header without it is rejected, which is tested separately.
+        SocketAddrsTlvModeParam{
+            .tlvMode = kRequire,
+            .clientSourceMode = "peer",
+            .socketAddrsTlv = kPresent,
+            .expected = {.source = kSocketAddrsPeer, .server = kSocketAddrsListener}},
+        SocketAddrsTlvModeParam{
+            .tlvMode = kRequire,
+            .clientSourceMode = "origin",
+            .socketAddrsTlv = kPresent,
+            .expected = {.source = kAddrBlockSource, .server = kSocketAddrsListener}}),
+    [](const ::testing::TestParamInfo<SocketAddrsTlvModeParam>& info) {
+        return capitalized(toString(info.param.tlvMode)) +
+            capitalized(info.param.clientSourceMode) +
+            (info.param.socketAddrsTlv == kPresent ? "WithTlv" : "WithoutTlv");
+    });
+
+class ProxyUnixSocketAuthEnvironmentNonLocalRejectTest
+    : public ::testing::TestWithParam<std::string> {};
+
+/**
+ * In "require" mode, a client connection on the proxy unix domain socket whose header has no
+ * socket addresses TLV is rejected, in either restriction mode.
+ */
+TEST_P(ProxyUnixSocketAuthEnvironmentNonLocalRejectTest,
+       RejectsHeaderWithoutSocketAddrsTlvInRequireMode) {
+    unittest::ServerParameterGuard tlvMode{"proxyUnixSocketSocketAddrsTlvMode",
+                                           std::string(toString(kRequire))};
+    unittest::ServerParameterGuard clientSourceMode{"clientSourceAuthenticationRestrictionMode",
+                                                    GetParam()};
+    expectProxyHeaderRejected(makeProxyHeaderWithSocketAddrs(kAbsent));
+}
+
+INSTANTIATE_TEST_SUITE_P(AuthRestrictionModes,
+                         ProxyUnixSocketAuthEnvironmentNonLocalRejectTest,
+                         ::testing::Values("peer", "origin"),
+                         [](const ::testing::TestParamInfo<std::string>& info) {
+                             return capitalized(info.param);
+                         });
+
+/** A LOCAL header's socket addresses TLV, if any. */
+struct LocalHeaderParam {
+    SocketAddrsTlvMode tlvMode;
+    boost::optional<std::vector<uint8_t>> tlvValue;
+};
+
+class ProxyUnixSocketAuthEnvironmentLocalHeaderAcceptTest
+    : public ::testing::TestWithParam<LocalHeaderParam> {};
+
+/**
+ * A LOCAL header has no client. Without the TLV, the server accepts it in every mode, and its
+ * environment stays at the unix domain socket addresses. With the TLV, "ignore" mode accepts it
+ * without reading the TLV, and "prefer" and "require" mode reject it.
+ */
+TEST_P(ProxyUnixSocketAuthEnvironmentLocalHeaderAcceptTest, AcceptsLocalHeader) {
+    const auto& [tlvMode, tlvValue] = GetParam();
+    unittest::ServerParameterGuard tlvModeGuard{"proxyUnixSocketSocketAddrsTlvMode",
+                                                std::string(toString(tlvMode))};
+    unittest::ServerParameterGuard clientSourceModeGuard{
+        "clientSourceAuthenticationRestrictionMode", "peer"};
+
+    const auto env = sendProxyHeaderAndGetAuthEnvironment(makeProxyLocalHeader(tlvValue));
+    EXPECT_THAT(env.getClientSource(), EqualsEndpoint(kUnixSocket));
+    EXPECT_THAT(env.getServerAddress(), EqualsEndpoint(kUnixSocket));
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    TlvModeAndPresence,
+    ProxyUnixSocketAuthEnvironmentLocalHeaderAcceptTest,
+    ::testing::Values(LocalHeaderParam{.tlvMode = kIgnore, .tlvValue = boost::none},
+                      LocalHeaderParam{.tlvMode = kIgnore,
+                                       .tlvValue = makeTestIpv4SocketAddrsValue()},
+                      LocalHeaderParam{.tlvMode = kPrefer, .tlvValue = boost::none},
+                      LocalHeaderParam{.tlvMode = kRequire, .tlvValue = boost::none}),
+    [](const ::testing::TestParamInfo<LocalHeaderParam>& info) {
+        return capitalized(toString(info.param.tlvMode)) +
+            (info.param.tlvValue ? "WithTlv" : "WithoutTlv");
+    });
+
+class ProxyUnixSocketAuthEnvironmentLocalHeaderRejectTest
+    : public ::testing::TestWithParam<SocketAddrsTlvMode> {};
+
+/**
+ * The server rejects a LOCAL header that has the socket addresses TLV in "prefer" and "require"
+ * mode, and closes the connection.
+ */
+TEST_P(ProxyUnixSocketAuthEnvironmentLocalHeaderRejectTest, RejectsLocalHeaderWithSocketAddrsTlv) {
+    const auto tlvMode = GetParam();
+    unittest::ServerParameterGuard tlvModeGuard{"proxyUnixSocketSocketAddrsTlvMode",
+                                                std::string(toString(tlvMode))};
+    unittest::ServerParameterGuard clientSourceModeGuard{
+        "clientSourceAuthenticationRestrictionMode", "peer"};
+    expectProxyHeaderRejected(makeProxyLocalHeader(makeTestIpv4SocketAddrsValue()));
+}
+
+INSTANTIATE_TEST_SUITE_P(TlvModes,
+                         ProxyUnixSocketAuthEnvironmentLocalHeaderRejectTest,
+                         ::testing::Values(kPrefer, kRequire),
+                         [](const ::testing::TestParamInfo<SocketAddrsTlvMode>& info) {
+                             return capitalized(toString(info.param));
+                         });
+
+struct Ipv6AuthEnvironmentParam {
+    std::string clientSourceMode;
+    ExpectedEndpoint expectedSource;
+};
+
+class ProxyUnixSocketAuthEnvironmentNonLocalIpv6AcceptTest
+    : public ::testing::TestWithParam<Ipv6AuthEnvironmentParam> {};
+
+/**
+ * An IPv6 socket addresses TLV builds the environment in "peer" and "origin" mode. In "peer" mode,
+ * the client source is the TLV peer. In "origin" mode, it is the source in the address block. The
+ * server is the TLV listener in both modes.
+ */
+TEST_P(ProxyUnixSocketAuthEnvironmentNonLocalIpv6AcceptTest, BuildsAuthEnvironment) {
+    const auto& [clientSourceMode, expectedSource] = GetParam();
+    unittest::ServerParameterGuard mode{"clientSourceAuthenticationRestrictionMode",
+                                        clientSourceMode};
+    const auto env = sendProxyHeaderAndGetAuthEnvironment(makeProxyHeaderWithIpv6SocketAddrs());
+    EXPECT_THAT(env.getClientSource(), EqualsEndpoint(expectedSource));
+    EXPECT_THAT(
+        env.getServerAddress(),
+        EqualsEndpoint(ExpectedEndpoint{proxy_protocol_test_util::kSocketAddrsListenerV6,
+                                        proxy_protocol_test_util::kSocketAddrsListenerPort}));
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    AuthRestrictionModes,
+    ProxyUnixSocketAuthEnvironmentNonLocalIpv6AcceptTest,
+    ::testing::Values(
+        Ipv6AuthEnvironmentParam{
+            .clientSourceMode = "peer",
+            .expectedSource = ExpectedEndpoint{proxy_protocol_test_util::kSocketAddrsPeerV6,
+                                               proxy_protocol_test_util::kSocketAddrsPeerPort}},
+        Ipv6AuthEnvironmentParam{
+            .clientSourceMode = "origin",
+            .expectedSource = ExpectedEndpoint{kAddrBlockSrcV6, kAddrBlockSrcPort}}),
+    [](const ::testing::TestParamInfo<Ipv6AuthEnvironmentParam>& info) {
+        return capitalized(info.param.clientSourceMode);
+    });
+
+/**
+ * A TCP connection is not a proxy unix domain socket connection, so "require" does not affect it.
+ * The session starts with the TCP socket addresses, as it does without the TLV setting.
+ */
+TEST(AsioTransportLayer, RequireModeDoesNotAffectTcpConnections) {
+    unittest::ServerParameterGuard tlvMode{"proxyUnixSocketSocketAddrsTlvMode",
+                                           std::string(toString(kRequire))};
+    TestFixture tf;
+    Notification<RestrictionEnvironment> received;
+    tf.sessionManager().setOnStartSession([&](test::SessionThread& st) {
+        st.schedule([&](auto& session) { received.set(session.getAuthEnvironment()); });
+    });
+
+    SyncClient conn(tf.tla().listenerMainPort());
+    const auto env = received.get();
+    ASSERT_TRUE(env.getClientSource().isIP());
+    ASSERT_TRUE(env.getServerAddress().isIP());
+}
+
 #endif  // _WIN32
 
 #ifdef __linux__
@@ -642,6 +1059,177 @@ TEST(AsioTransportLayer, ListenerProcessingTimeHistogram) {
     ASSERT_EQ(bucketCounts, 1);
     ASSERT_EQ(histogramOutput["totalCount"].Long(), 1);
 }
+
+/**
+ * Picks an available TCP port on `testHostAddr()`. On Linux and Windows, holds the port with a
+ * bound socket that isn't listening, so that `bind(0)` elsewhere won't pick it, while a server that
+ * sets `SO_REUSEADDR` can still bind it.
+ * On other platforms (macOS and BSDs), another process might take the port before the server binds
+ * it.
+ */
+class ReservedPort {
+public:
+    ReservedPort() : _acceptor(_ioContext) {
+        const asio::ip::tcp::endpoint endpoint(testHostAddr(), 0);
+        _acceptor.open(endpoint.protocol());
+        _acceptor.set_option(asio::ip::tcp::acceptor::reuse_address(true));
+        _acceptor.bind(endpoint);
+        _port = _acceptor.local_endpoint().port();
+#if !defined(__linux__) && !defined(_WIN32)
+        // Other platforms won't let the server bind a port that this socket holds.
+        _acceptor.close();
+#endif
+    }
+
+    int port() const {
+        return _port;
+    }
+
+private:
+    asio::io_context _ioContext;
+    asio::ip::tcp::acceptor _acceptor;
+    int _port;
+};
+
+constexpr std::string_view kProxyV1Header = "PROXY TCP4 192.168.0.1 192.168.0.11 56324 443\r\n";
+
+/** Returns a serialized OP_MSG containing a `ping` command. */
+std::string pingBytes() {
+    OpMsgBuilder builder;
+    builder.setBody(BSON("ping" << 1));
+    Message msg = builder.finish();
+    msg.header().setResponseToMsgId(0);
+    msg.header().setId(0);
+    OpMsg::appendChecksum(&msg);
+    return std::string(msg.buf(), msg.size());
+}
+
+
+/**
+ * A version 2 PROXY header for TCP over IPv4, from 127.0.0.1:12345 to 127.0.0.2:443, with one NOOP
+ * TLV of `tlvSize` bytes.
+ */
+std::string makeProxyV2Header(uint16_t tlvSize) {
+    using namespace std::literals::string_view_literals;
+    const uint16_t length = 12 + 3 + tlvSize;
+    std::string header(kProxyV2Signature);
+    header += "\x21\x11"sv;  // version 2 PROXY command; AF_INET, STREAM
+    // big-endian size of rest of the header, after these two bytes
+    header += static_cast<char>(length >> 8);
+    header += static_cast<char>(length & 0xFF);
+    header +=
+        "\x7F\x00\x00\x01"  // source address (127.0.0.1)
+        "\x7F\x00\x00\x02"  // destination address (127.0.0.2)
+        "\x30\x39"          // source port (12345)
+        "\x01\xBB"sv;       // destination port (443)
+    header += '\x04';       // TLV PP2_TYPE_NOOP
+    // big-endian size of the value (the V in TLV).
+    header += static_cast<char>(tlvSize >> 8);
+    header += static_cast<char>(tlvSize & 0xFF);
+    // the value
+    header.append(tlvSize, '\0');
+    return header;
+}
+
+/**
+ * A transport layer with event-driven PROXY protocol header parsing enabled (the SECL feature flag
+ * and server parameter), listening on a load balancer port and on a proxy unix socket. Records the
+ * source endpoint and the first message of the first session.
+ *
+ * The actual `TransportLayer` implementation is `*_fixture._tla`.
+ */
+class EventDrivenProxyServer {
+public:
+    EventDrivenProxyServer() : _fixture(_options()) {
+        _fixture.sessionManager().setOnStartSession([this](test::SessionThread& st) {
+            sourceEndpoint.set(st.session()->getSourceRemoteEndpoint());
+            st.schedule([this](auto& session) { received.set(session.sourceMessage()); });
+        });
+    }
+
+    asio::ip::tcp::socket connectToLoadBalancerPort(asio::io_context& ioContext) {
+        asio::ip::tcp::socket socket(ioContext);
+        socket.connect(asio::ip::tcp::endpoint(testHostAddr(), _reservedPort.port()));
+        return socket;
+    }
+
+#ifndef _WIN32
+    asio::local::stream_protocol::socket connectToProxyUnixSocket(asio::io_context& ioContext) {
+        asio::local::stream_protocol::socket socket(ioContext);
+        socket.connect(asio::local::stream_protocol::endpoint(
+            makeProxyUnixSockPath(defaultTLAOptions().port, _proxySocketDir.path())));
+        return socket;
+    }
+#endif
+
+    Notification<HostAndPort> sourceEndpoint;
+    Notification<StatusWith<Message>> received;
+
+private:
+    AsioTransportLayer::Options _options() {
+        auto options = defaultTLAOptions();
+        options.loadBalancerPort = _reservedPort.port();
+#ifndef _WIN32
+        options.unixProxySocketPrefix = _proxySocketDir.path();
+#endif
+        return options;
+    }
+
+    unittest::ServerParameterGuard _featureFlag{"featureFlagSessionEstablishmentConcurrencyLimiter",
+                                                true};
+    ScopedValueGuard<bool> _secl{gSessionEstablishmentConcurrencyLimiterEnabled, true};
+    ReservedPort _reservedPort;
+    unittest::TempDir _proxySocketDir{"proxy_socket"};
+    TestFixture _fixture;
+};
+
+// Verifies that, with event-driven PROXY parsing, a connection to the load balancer port has its
+// PROXY header read and applied, and then becomes a session that reads the message that followed
+// the header.
+TEST(AsioTransportLayer, EventDrivenProxyProtocol) {
+    EventDrivenProxyServer server;
+    asio::io_context ioContext;
+    auto socket = server.connectToLoadBalancerPort(ioContext);
+    asio::write(socket, asio::buffer(std::string(kProxyV1Header) + pingBytes()));
+
+    ASSERT_EQ(server.sourceEndpoint.get(), HostAndPort("192.168.0.1", 56324));
+    ASSERT_OK(server.received.get().getStatus());
+}
+
+// Verifies that, with event-driven PROXY parsing, the server closes a connection to the load
+// balancer port whose PROXY header is invalid, without starting a session.
+TEST(AsioTransportLayer, EventDrivenProxyProtocolInvalidHeader) {
+    EventDrivenProxyServer server;
+    asio::io_context ioContext;
+    auto socket = server.connectToLoadBalancerPort(ioContext);
+    asio::write(socket, asio::buffer(std::string_view("GARBAGE\r\n")));
+
+    char byte;
+    std::error_code ec;
+    (void)socket.read_some(asio::buffer(&byte, 1), ec);
+    ASSERT(ec) << "expected the server to close the connection";
+    ASSERT_FALSE(server.sourceEndpoint);
+}
+
+#ifndef _WIN32
+// Verifies that, with event-driven PROXY parsing, the proxy unix socket accepts a PROXY header
+// larger than the load balancer port's limit, and then starts a session that reads the message that
+// followed the header.
+TEST(AsioTransportLayer, EventDrivenProxyProtocolLargeHeader) {
+    EventDrivenProxyServer server;
+    asio::io_context ioContext;
+    auto socket = server.connectToProxyUnixSocket(ioContext);
+
+    // Larger than the limit on the load balancer port. Only the proxy unix socket accepts headers
+    // this large.
+    const auto header = makeProxyV2Header(1000);
+    ASSERT_GT(header.size(), kDefaultProxyProtocolHeaderReadSize);
+    asio::write(socket, asio::buffer(header + pingBytes()));
+
+    ASSERT_EQ(server.sourceEndpoint.get(), HostAndPort("127.0.0.1", 12345));
+    ASSERT_OK(server.received.get().getStatus());
+}
+#endif
 
 /* check that timeouts actually time out */
 TEST(AsioTransportLayer, SourceSyncTimeoutTimesOut) {
@@ -1366,6 +1954,192 @@ TEST_F(AsioTransportLayerWithServiceContextTest, AsyncConnectCountsFailedEgressR
     }
 }
 
+/** Exposes the members of `SyncAsioSession` that the tests below use. */
+class TestSession : public SyncAsioSession {
+public:
+    using CommonAsioSession::getSocket;
+    using CommonAsioSession::sourceProxyProtocolHeader;
+    using SyncAsioSession::SyncAsioSession;
+};
+
+/**
+ * Tests `sourceProxyProtocolHeader` on an ingress session over a TCP connection, both ends of which
+ * belong to the test. The session's reads progress only when the test runs `ioContext()`, so the
+ * test controls which bytes each read gets.
+ */
+class AsioSessionProxyHeaderTest : public AsioTransportLayerWithServiceContextTest {
+public:
+    void setUp() override {
+        AsioTransportLayerWithServiceContextTest::setUp();
+        auto& socket = _sockets.serverSocket();
+        const asio::generic::stream_protocol protocol(socket.local_endpoint().protocol());
+        // On Windows, `native_handle_type` is a protocol-specific class rather than a plain
+        // `SOCKET`, so the TCP handle must be explicitly converted to the generic one. Otherwise,
+        // overload resolution silently picks the (context, endpoint) constructor instead.
+        const AsioSession::GenericSocket::native_handle_type handle(socket.release());
+        session = std::make_shared<TestSession>(
+            &tla(), AsioSession::GenericSocket(ioContext(), protocol, handle), true);
+    }
+
+    asio::io_context& ioContext() {
+        return _sockets.ioContext();
+    }
+
+    asio::ip::tcp::socket& clientSocket() {
+        return _sockets.clientSocket();
+    }
+
+    /** Waits until at least `size` bytes are waiting to be read by the session. */
+    void waitForBytes(size_t size) {
+        while (session->getSocket().available() < size) {
+            sleepFor(Milliseconds{1});
+        }
+    }
+
+    /** Sends `bytes` to the session, and waits until they are all waiting to be read. */
+    void send(std::string_view bytes) {
+        const size_t before = session->getSocket().available();
+        asio::write(clientSocket(), asio::buffer(bytes));
+        waitForBytes(before + bytes.size());
+    }
+
+    /** Runs the session's IO until `future` is ready. */
+    void runUntilReady(const Future<void>& future) {
+        while (!future.isReady()) {
+            ASSERT_NE(ioContext().run_one(), 0);
+        }
+    }
+
+    /** Reads the PROXY header, and expects it to be `kProxyV1Header`. */
+    void readHeader() {
+        auto header = session->sourceProxyProtocolHeader();
+        runUntilReady(header);
+        ASSERT_OK(header.getNoThrow());
+        ASSERT_EQ(session->getSourceRemoteEndpoint(), HostAndPort("192.168.0.1", 56324));
+    }
+
+    /** Expects the session's next message to be `expected`. */
+    void assertReceives(std::string_view expected) {
+        session->setTimeout(Milliseconds{10000});  // Fail rather than hang if bytes went missing.
+        auto message = session->sourceMessage();
+        ASSERT_OK(message.getStatus());
+        ASSERT_EQ(std::string_view(message.getValue().buf(), message.getValue().size()), expected);
+    }
+
+    /** Expects the session to fail to read the PROXY header with `code`, and to end itself. */
+    void assertHeaderFails(ErrorCodes::Error code) {
+        auto header = session->sourceProxyProtocolHeader();
+        runUntilReady(header);
+        ASSERT_EQ(header.getNoThrow().code(), code);
+
+        char byte;
+        std::error_code ec;
+        (void)clientSocket().read_some(asio::buffer(&byte, 1), ec);
+#ifdef _WIN32
+        // On Windows, shutting down a socket that has unread data resets the connection.
+        if (ec == asio::error::connection_reset) {
+            return;
+        }
+#endif
+        ASSERT_EQ(ec, asio::error::eof);
+    }
+
+    /**
+     * Sends the header along with the first `sentWithHeader` bytes of a message, so that the
+     * session reads them together. Then sends the rest of the message, and expects to receive all
+     * of it.
+     */
+    void checkBytesAfterHeader(size_t sentWithHeader) {
+        const auto ping = pingBytes();
+        send(std::string(kProxyV1Header) + ping.substr(0, sentWithHeader));
+        readHeader();
+        send(ping.substr(sentWithHeader));
+        assertReceives(ping);
+    }
+
+private:
+    // Declared before `session`, so that `session` and its socket are destroyed before `_sockets`
+    // destroys the socket's `io_context`.
+    TCPSocketPair _sockets;
+
+public:
+    std::shared_ptr<TestSession> session;
+};
+
+// Verifies that when a read ends exactly at the end of the PROXY header, the session applies the
+// header, and then reads the next message from the socket.
+TEST_F(AsioSessionProxyHeaderTest, NothingAfterHeader) {
+    checkBytesAfterHeader(0);
+}
+
+// Verifies that when the read that completes the PROXY header also gets the beginning of a message
+// header, the session uses those bytes first, and then reads the rest of the message from the
+// socket.
+TEST_F(AsioSessionProxyHeaderTest, PartOfMessageHeaderAfterHeader) {
+    checkBytesAfterHeader(10);
+}
+
+// Verifies that when the read that completes the PROXY header also gets a whole message, the
+// session reads that message from the bytes it already received.
+TEST_F(AsioSessionProxyHeaderTest, WholeMessageAfterHeader) {
+    checkBytesAfterHeader(pingBytes().size());
+}
+
+// Verifies that when the PROXY header arrives across more than one read, the session keeps reading
+// until it has the whole header, and then reads the message that followed it.
+TEST_F(AsioSessionProxyHeaderTest, HeaderSplitAcrossReads) {
+    send(kProxyV1Header.substr(0, 10));
+    auto header = session->sourceProxyProtocolHeader();
+    ioContext().poll();
+    ASSERT_FALSE(header.isReady());
+
+    // Don't `send()`: on Windows, the pending read might consume the bytes before `available()`
+    // sees them.
+    const auto ping = pingBytes();
+    asio::write(clientSocket(), asio::buffer(std::string(kProxyV1Header.substr(10)) + ping));
+    runUntilReady(header);
+    ASSERT_OK(header.getNoThrow());
+    ASSERT_EQ(session->getSourceRemoteEndpoint(), HostAndPort("192.168.0.1", 56324));
+    assertReceives(ping);
+}
+
+// Verifies that an invalid PROXY header fails with `FailedToParse`, and that the session ends
+// itself.
+TEST_F(AsioSessionProxyHeaderTest, InvalidHeader) {
+    send("GARBAGE\r\n");
+    assertHeaderFails(ErrorCodes::FailedToParse);
+}
+
+// Verifies that a PROXY header larger than `kDefaultProxyProtocolHeaderReadSize`, the limit except
+// on the proxy unix socket, fails with `FailedToParse`, and that the session ends itself.
+TEST_F(AsioSessionProxyHeaderTest, HeaderTooLarge) {
+    const auto header = makeProxyV2Header(1000);
+    ASSERT_GT(header.size(), kDefaultProxyProtocolHeaderReadSize);
+    send(header);
+    assertHeaderFails(ErrorCodes::FailedToParse);
+}
+
+// Verifies that a PROXY header still incomplete after `proxyProtocolTimeoutSecs` fails with
+// `NetworkTimeout`, and that the session ends itself.
+TEST_F(AsioSessionProxyHeaderTest, Timeout) {
+    unittest::ServerParameterGuard timeout{"proxyProtocolTimeoutSecs", 1};
+    send(kProxyV1Header.substr(0, 10));
+    assertHeaderFails(ErrorCodes::NetworkTimeout);
+}
+
+// Verifies that when `proxyProtocolTimeoutSecs` is zero, reading the PROXY header fails with
+// `NetworkTimeout` immediately, without reading from the socket, even though the whole header has
+// already arrived.
+// TODO(SERVER-141372): Revisit this test if we alter the behavior.
+TEST_F(AsioSessionProxyHeaderTest, ZeroTimeoutFailsWithoutReading) {
+    unittest::ServerParameterGuard timeout{"proxyProtocolTimeoutSecs", 0};
+    send(kProxyV1Header);
+    auto header = session->sourceProxyProtocolHeader();
+    // Ready without running any IO, so nothing was read.
+    ASSERT_TRUE(header.isReady());
+    ASSERT_EQ(header.getNoThrow().code(), ErrorCodes::NetworkTimeout);
+}
+
 #ifdef MONGO_CONFIG_SSL
 // TODO SERVER-62035: enable the following on Windows.
 #if MONGO_CONFIG_SSL_PROVIDER == MONGO_CONFIG_SSL_PROVIDER_OPENSSL
@@ -1447,12 +2221,12 @@ TEST_F(AsioTransportLayerFailedSSLHandshakeTest,
     }
 }
 /**
- * Fixture for tests around performing a TLS handshake. `serverHandshakeDone` can be used to be
- * notified when a handshake should have been completed.
+ * Configures `sslGlobalParams` so that a server requires TLS, and so that clients present a
+ * certificate, for the lifetime of this object.
  */
-class AsioTransportLayerTLSHandshakeTest : public AsioTransportLayerWithServiceContextTest {
+class ScopedRequireTLS {
 public:
-    void setUp() override {
+    ScopedRequireTLS() {
         const std::string kCAFile = "jstests/libs/ca.pem";
         const std::string kServerCertificateKeyFile = "jstests/libs/server_SAN.pem";
         const std::string kClientCertificateKeyFile = "jstests/libs/client.pem";
@@ -1463,7 +2237,20 @@ public:
         sslGlobalParams.sslPEMKeyFile = kServerCertificateKeyFile;
         sslGlobalParams.sslMode.store(SSLParams::SSLModes::SSLMode_requireSSL);
         sslGlobalParams.sslClusterFile = kClientCertificateKeyFile;
+    }
 
+private:
+    test::SSLGlobalParamsGuard _sslGlobalParamsGuard;
+    std::unique_ptr<test::TempCertificatesDir> _tempDir;
+};
+
+/**
+ * Fixture for tests around performing a TLS handshake. `serverHandshakeDone` can be used to be
+ * notified when a handshake should have been completed.
+ */
+class AsioTransportLayerTLSHandshakeTest : public AsioTransportLayerWithServiceContextTest {
+public:
+    void setUp() override {
         onStartSession = [this](test::SessionThread& sessionThread) {
             sessionThread.schedule([this](Session& session) {
                 // Calling sourceMessage triggers reading a message.
@@ -1482,8 +2269,7 @@ public:
     std::unique_ptr<Notification<void>> serverHandshakeDone = nullptr;
 
 private:
-    test::SSLGlobalParamsGuard _sslGlobalParamsGuard;
-    std::unique_ptr<test::TempCertificatesDir> _tempDir;
+    ScopedRequireTLS _requireTLS;
 };
 
 /**
@@ -1535,6 +2321,40 @@ TEST_F(AsioTransportLayerTLSHandshakeTest, SuccessfulHandshakes) {
         EXPECT_LE(histogramData.sum, 20'000'000);
     }
 }
+class AsioSessionProxyHeaderTLSTest : public AsioSessionProxyHeaderTest {
+private:
+    ScopedRequireTLS _requireTLS;
+};
+
+// Verifies that when the read that completes the PROXY header also gets the beginning of a TLS
+// ClientHello, the TLS handshake uses those bytes, and the session then reads the message sent over
+// TLS.
+TEST_F(AsioSessionProxyHeaderTLSTest, ClientHelloReadAlongWithHeader) {
+    send(kProxyV1Header);
+    asio::ssl::stream<asio::ip::tcp::socket> client(
+        std::move(clientSocket()), *tla().sslContext()->egress, "");
+    const auto ping = pingBytes();
+    std::error_code clientError;
+    stdx::thread clientThread([&] {
+        client.handshake(asio::ssl::stream_base::client, clientError);
+        if (!clientError) {
+            asio::write(client, asio::buffer(ping), clientError);
+        }
+    });
+    ScopeGuard joinClient([&] {
+        session->end();  // Unblocks the client if the server failed.
+        clientThread.join();
+    });
+
+    // Wait for the ClientHello, so that the session reads it along with the header.
+    waitForBytes(kProxyV1Header.size() + 1);
+    readHeader();
+    assertReceives(ping);  // Performs the TLS handshake first.
+    joinClient.dismiss();
+    clientThread.join();
+    ASSERT_FALSE(clientError) << clientError.message();
+}
+
 #endif  // MONGO_CONFIG_SSL_PROVIDER == MONGO_CONFIG_SSL_PROVIDER_OPENSSL
 #endif  // MONGO_CONFIG_SSL
 
