@@ -5,15 +5,15 @@
   "upstream_ref": "mongodb/master",
   "is_up_to_date": false,
   "divergence": {
-    "commits_behind": 130,
-    "days_behind": 12,
-    "unmerged_oldest_age_days": 12.565287472905093,
-    "files_affected": 901,
-    "total_additions": 44890,
-    "total_deletions": 10444,
+    "commits_behind": 142,
+    "days_behind": 13,
+    "unmerged_oldest_age_days": 12.892642003055556,
+    "files_affected": 936,
+    "total_additions": 50400,
+    "total_deletions": 10564,
     "date_range": {
       "first": "2026-12-17T08:43:18+00:00",
-      "last": "2026-12-22T19:23:12+00:00"
+      "last": "2026-12-23T00:25:52+00:00"
     }
   },
   "last_merged_commit": {
@@ -41,6 +41,126 @@
     "reason": "force:conflict"
   },
   "unmerged_commits": [
+    {
+      "sha": "c0b7ce449e74018387b1c41931b9605d908284b6",
+      "short_sha": "c0b7ce449e7",
+      "date": "2026-12-23T00:25:52+00:00",
+      "author": {
+        "name": "Sarah Kelley",
+        "email": "sarah.kelley@mongodb.com"
+      },
+      "summary": "SERVER-113063 Remove config version skip from query golden sharding disagg suite (#69429)"
+    },
+    {
+      "sha": "d7893eefae5a9872d0efd280ec7a7fc69b9ff19f",
+      "short_sha": "d7893eefae5",
+      "date": "2026-12-22T23:59:09+00:00",
+      "author": {
+        "name": "CALVIN NGUYEN",
+        "email": "calvin.nguyen@mongodb.com"
+      },
+      "summary": "SERVER-136686 Reject non-object receivers in RegExp.prototype.toJSON (#64146)"
+    },
+    {
+      "sha": "ad6366a83231b5d5db226e7fcc364fbfdbe9ab92",
+      "short_sha": "ad6366a8323",
+      "date": "2026-12-22T23:39:07+00:00",
+      "author": {
+        "name": "Aaron B",
+        "email": "aaron.balsara@mongodb.com"
+      },
+      "summary": "SERVER-142253 Provide a timestamp when creating the oplog in disagg (#69810)"
+    },
+    {
+      "sha": "0f269d5fcd638a45d9a505af37bfc626aea59c67",
+      "short_sha": "0f269d5fcd6",
+      "date": "2026-12-22T23:14:38+00:00",
+      "author": {
+        "name": "Jan",
+        "email": "jsteemann@users.noreply.github.com"
+      },
+      "summary": "SERVER-142270: Skip redundant end-of-transaction lookback when resuming from EOT token (#69805)"
+    },
+    {
+      "sha": "aa657132a7d031e8c68c74fc74a9ab9029716cbb",
+      "short_sha": "aa657132a7d",
+      "date": "2026-12-22T22:10:01+00:00",
+      "author": {
+        "name": "Finley Lau",
+        "email": "finley.lau@mongodb.com"
+      },
+      "summary": "SERVER-138594 Metrics grammar binder in the IDL compiler (#69843)"
+    },
+    {
+      "sha": "c69d72ba4ddaa95eba3e8c508e6eb3d97a940462",
+      "short_sha": "c69d72ba4dd",
+      "date": "2026-12-22T22:00:54+00:00",
+      "author": {
+        "name": "Chye Lin Chee",
+        "email": "chyelin.chee@mongodb.com"
+      },
+      "summary": "SERVER-142029 Wait for SChannel to send the configured certificate before validating for Windows SSL Manager (#69662)"
+    },
+    {
+      "sha": "6f880a265293bcb295daaaeae2b5c4e310d5b13d",
+      "short_sha": "6f880a26529",
+      "date": "2026-12-22T21:56:26+00:00",
+      "author": {
+        "name": "wt-vendoring-bot[bot]",
+        "email": "169275211+wt-vendoring-bot[bot]@users.noreply.github.com"
+      },
+      "summary": "Import wiredtiger: f86f4b4c125a04514772f5f782749436b1a71848 from branch mongodb-master (#69934)"
+    },
+    {
+      "sha": "62f87d6af65346f9061e5ccaea6475a8b54f9e40",
+      "short_sha": "62f87d6af65",
+      "date": "2026-12-22T21:43:08+00:00",
+      "author": {
+        "name": "Ayesha Islam",
+        "email": "ayeshhaislamm@gmail.com"
+      },
+      "summary": "SERVER-142206 Add featureFlagPrimaryDrivenIndexBuildsScanSortOffloading to disabled list (#69962)"
+    },
+    {
+      "sha": "a872e76a60e1eaa7aed9242d98cfca2513fa397b",
+      "short_sha": "a872e76a60e",
+      "date": "2026-12-22T21:21:02+00:00",
+      "author": {
+        "name": "Benjamin Pearce",
+        "email": "benjamin.pearce@mongodb.com"
+      },
+      "summary": "SERVER-140917 Allow batching when change streams pre/post image is enabled (#69411)"
+    },
+    {
+      "sha": "41a05a280651d6140797d0757155f46cfba7cb29",
+      "short_sha": "41a05a28065",
+      "date": "2026-12-22T21:07:46+00:00",
+      "author": {
+        "name": "Finley Lau",
+        "email": "finley.lau@mongodb.com"
+      },
+      "summary": "SERVER-138593 Metrics grammar and parser in the IDL compiler (#69828)"
+    },
+    {
+      "sha": "580c66e11ec1a2284459727ff20cb89ff3fcf193",
+      "short_sha": "580c66e11ec",
+      "date": "2026-12-22T20:12:10+00:00",
+      "author": {
+        "name": "Chi-I Huang",
+        "email": "8468853+chiihuang@users.noreply.github.com"
+      },
+      "summary": "SERVER-137436 Record query stats for bulkWrite ops on mongos (#67049)"
+    },
+    {
+      "sha": "c520f3108b60970f661266753d99aafacb12fc97",
+      "short_sha": "c520f3108b6",
+      "date": "2026-12-22T19:30:53+00:00",
+      "author": {
+        "name": "Joe Meehean",
+        "email": "32913758+jmeehean@users.noreply.github.com"
+      },
+      "summary": "SERVER-142309 Pull the dns_container_tester.js ubi8 image through DevProd ECR (#69911)"
+    },
     {
       "sha": "60c64761d04f0960ed8e9acba6d01a02ab70914f",
       "short_sha": "60c64761d04",
@@ -1345,6 +1465,26 @@
   "merge_picks": [
     {
       "commit": {
+        "sha": "f729fc3d435ecc920c8165f24ed258b321d9527f",
+        "short_sha": "f729fc3d435",
+        "date": "2026-12-18T12:42:34+00:00",
+        "author": {
+          "name": "mongo-pr-bot[bot]",
+          "email": "230616009+mongo-pr-bot[bot]@users.noreply.github.com"
+        },
+        "summary": "SERVER-110427 Update profiling data (#69700)"
+      },
+      "strategy_name": "branching_point",
+      "result": {
+        "branches": [
+          "master",
+          "mergai/master-f729fc3d435/main",
+          "mongodb"
+        ]
+      }
+    },
+    {
+      "commit": {
         "sha": "f30c6d14c4752508b3651a4a7e6b448801cb68a3",
         "short_sha": "f30c6d14c47",
         "date": "2026-12-21T03:33:32+00:00",
@@ -1471,7 +1611,7 @@
     }
   ],
   "repo_url": "https://github.com/percona/percona-server-mongodb",
-  "generated_at": "2026-12-29 22:16:31",
+  "generated_at": "2026-12-30 06:07:45",
   "branch_name": "master",
   "display_name": "master"
 }
