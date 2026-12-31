@@ -34,6 +34,7 @@
 #include "mongo/db/repl/idempotency_test_fixture.h"
 #include "mongo/db/repl/image_collection_entry_gen.h"
 #include "mongo/db/repl/member_state.h"
+#include "mongo/db/repl/new_primary_noop.h"
 #include "mongo/db/repl/oplog.h"
 #include "mongo/db/repl/oplog_applier.h"
 #include "mongo/db/repl/oplog_applier_batcher_test_fixture.h"
@@ -47,8 +48,12 @@
 #include "mongo/db/repl/optime.h"
 #include "mongo/db/repl/repl_server_parameters_gen.h"
 #include "mongo/db/repl/replication_consistency_markers.h"
+#include "mongo/db/repl/replication_consistency_markers_impl.h"
+#include "mongo/db/repl/replication_consistency_markers_mock.h"
 #include "mongo/db/repl/replication_coordinator.h"
 #include "mongo/db/repl/replication_coordinator_mock.h"
+#include "mongo/db/repl/replication_process.h"
+#include "mongo/db/repl/replication_recovery_mock.h"
 #include "mongo/db/repl/storage_interface.h"
 #include "mongo/db/rss/attached_storage/attached_persistence_provider.h"
 #include "mongo/db/rss/replicated_storage_service.h"
@@ -62,10 +67,14 @@
 #include "mongo/db/session/session_txn_record_gen.h"
 #include "mongo/db/shard_role/lock_manager/d_concurrency.h"
 #include "mongo/db/shard_role/lock_manager/lock_manager_defs.h"
+#include "mongo/db/shard_role/shard_catalog/catalog_control.h"
+#include "mongo/db/shard_role/shard_catalog/catalog_raii.h"
 #include "mongo/db/shard_role/shard_catalog/collection.h"
+#include "mongo/db/shard_role/shard_catalog/collection_catalog.h"
 #include "mongo/db/shard_role/shard_catalog/collection_options.h"
 #include "mongo/db/shard_role/shard_catalog/database_holder.h"
 #include "mongo/db/shard_role/shard_catalog/document_validation.h"
+#include "mongo/db/shard_role/shard_role.h"
 #include "mongo/db/shard_role/transaction_resources.h"
 #include "mongo/db/stats/counters.h"
 #include "mongo/db/storage/ident.h"
@@ -75,6 +84,7 @@
 #include "mongo/db/tenant_id.h"
 #include "mongo/db/transaction/session_table.h"
 #include "mongo/db/transaction/session_table_manager.h"
+#include "mongo/db/transaction/transaction_participant.h"
 #include "mongo/db/update/document_diff_serialization.h"
 #include "mongo/db/update/update_oplog_entry_serialization.h"
 #include "mongo/executor/network_interface_mock.h"
@@ -3653,6 +3663,18 @@ protected:
             _txnNum,
             {StmtId(2)},
             _insertOp2->getOpTime());
+        _prepareWithPrevOpAndStartOpTime = makeCommandOplogEntryWithSessionInfoAndStmtIds(
+            {Timestamp(Seconds(1), 3), 1LL},
+            _nss1,
+            BSON("applyOps" << BSON_ARRAY(BSON("op" << "i"
+                                                    << "ns" << _nss2.ns_forTest() << "ui" << *_uuid2
+                                                    << "o" << BSON("_id" << 3)))
+                            << "prepare" << true << "startOpTime"
+                            << _insertOp1->getOpTime().toBSON()),
+            _lsid,
+            _txnNum,
+            {StmtId(2)},
+            _insertOp2->getOpTime());
         _singlePrepareApplyOp = makeCommandOplogEntryWithSessionInfoAndStmtIds(
             {Timestamp(Seconds(1), 3), 1LL},
             _nss1,
@@ -3700,8 +3722,8 @@ protected:
 
 protected:
     boost::optional<OplogEntry> _commitPrepareWithPrevOp, _abortPrepareWithPrevOp,
-        _singlePrepareApplyOp, _prepareWithPrevOp, _commitSinglePrepareApplyOp,
-        _abortSinglePrepareApplyOp;
+        _singlePrepareApplyOp, _prepareWithPrevOp, _prepareWithPrevOpAndStartOpTime,
+        _commitSinglePrepareApplyOp, _abortSinglePrepareApplyOp;
 
 private:
     std::mutex _insertMutex;
@@ -3971,6 +3993,101 @@ TEST_F(MultiOplogEntryPreparedTransactionTest, MultiApplyPreparedTransactionInit
                   _commitPrepareWithPrevOp->getWallClockTime(),
                   boost::none,
                   DurableTxnStateEnum::kCommitted);
+}
+
+// The prepare entry carries the optime of the transaction's first applyOps entry, so the
+// 'config.transactions' entry gets its 'startOpTime' even when the earlier entries are never
+// applied, e.g. when initial sync starts applying after them.
+TEST_F(MultiOplogEntryPreparedTransactionTest,
+       MultiApplyPreparedTransactionInitialSyncWithoutEarlierEntries) {
+    NoopOplogApplierObserver observer;
+    OplogApplierImpl oplogApplier(
+        nullptr,  // executor
+        nullptr,  // oplogBuffer
+        &observer,
+        ReplicationCoordinator::get(_opCtx.get()),
+        getConsistencyMarkers(),
+        getStorageInterface(),
+        repl::OplogApplier::Options(repl::OplogApplication::Mode::kInitialSync),
+        _workerPool.get());
+
+    // Apply a batch with only the prepare. No entry for the transaction exists beforehand.
+    getStorageInterface()->oplogDiskLocRegister(
+        _opCtx.get(), _prepareWithPrevOpAndStartOpTime->getTimestamp(), true);
+    ASSERT_OK(oplogApplier.applyOplogBatch(_opCtx.get(), {*_prepareWithPrevOpAndStartOpTime}));
+    checkTxnTable(_lsid,
+                  _txnNum,
+                  _prepareWithPrevOpAndStartOpTime->getOpTime(),
+                  _prepareWithPrevOpAndStartOpTime->getWallClockTime(),
+                  _insertOp1->getOpTime(),
+                  DurableTxnStateEnum::kPrepared);
+}
+
+// When the earlier entries are applied, the 'config.transactions' entry is the same whether or not
+// the prepare entry carries 'startOpTime'.
+TEST_F(MultiOplogEntryPreparedTransactionTest,
+       MultiApplyPreparedTransactionWithStartOpTimeMatchesWithout) {
+    NoopOplogApplierObserver observer;
+    OplogApplierImpl oplogApplier(
+        nullptr,  // executor
+        nullptr,  // oplogBuffer
+        &observer,
+        ReplicationCoordinator::get(_opCtx.get()),
+        getConsistencyMarkers(),
+        getStorageInterface(),
+        repl::OplogApplier::Options(repl::OplogApplication::Mode::kSecondary, false),
+        _workerPool.get());
+
+    getStorageInterface()->oplogDiskLocRegister(_opCtx.get(), _insertOp2->getTimestamp(), true);
+    ASSERT_OK(oplogApplier.applyOplogBatch(_opCtx.get(), {*_insertOp1, *_insertOp2}));
+    getStorageInterface()->oplogDiskLocRegister(
+        _opCtx.get(), _prepareWithPrevOpAndStartOpTime->getTimestamp(), true);
+    ASSERT_OK(oplogApplier.applyOplogBatch(_opCtx.get(), {*_prepareWithPrevOpAndStartOpTime}));
+
+    // Same expectations as for '_prepareWithPrevOp' in MultiApplyPreparedTransactionSteadyState.
+    checkTxnTable(_lsid,
+                  _txnNum,
+                  _prepareWithPrevOpAndStartOpTime->getOpTime(),
+                  _prepareWithPrevOpAndStartOpTime->getWallClockTime(),
+                  _insertOp1->getOpTime(),
+                  DurableTxnStateEnum::kPrepared);
+
+    // Commit, so the prepared transaction doesn't outlive the test.
+    getStorageInterface()->oplogDiskLocRegister(
+        _opCtx.get(), _commitPrepareWithPrevOp->getTimestamp(), true);
+    ASSERT_OK(oplogApplier.applyOplogBatch(_opCtx.get(), {*_commitPrepareWithPrevOp}));
+}
+
+TEST_F(MultiOplogEntryPreparedTransactionTest,
+       MultiApplyPreparedTransactionWithStartOpTimeInSameBatch) {
+    NoopOplogApplierObserver observer;
+    OplogApplierImpl oplogApplier(
+        nullptr,  // executor
+        nullptr,  // oplogBuffer
+        &observer,
+        ReplicationCoordinator::get(_opCtx.get()),
+        getConsistencyMarkers(),
+        getStorageInterface(),
+        repl::OplogApplier::Options(repl::OplogApplication::Mode::kSecondary, false),
+        _workerPool.get());
+
+    // The first entry of the transaction is in the same batch as the prepare.
+    getStorageInterface()->oplogDiskLocRegister(
+        _opCtx.get(), _prepareWithPrevOpAndStartOpTime->getTimestamp(), true);
+    ASSERT_OK(oplogApplier.applyOplogBatch(
+        _opCtx.get(), {*_insertOp1, *_insertOp2, *_prepareWithPrevOpAndStartOpTime}));
+
+    checkTxnTable(_lsid,
+                  _txnNum,
+                  _prepareWithPrevOpAndStartOpTime->getOpTime(),
+                  _prepareWithPrevOpAndStartOpTime->getWallClockTime(),
+                  _insertOp1->getOpTime(),
+                  DurableTxnStateEnum::kPrepared);
+
+    // Commit, so the prepared transaction doesn't outlive the test.
+    getStorageInterface()->oplogDiskLocRegister(
+        _opCtx.get(), _commitPrepareWithPrevOp->getTimestamp(), true);
+    ASSERT_OK(oplogApplier.applyOplogBatch(_opCtx.get(), {*_commitPrepareWithPrevOp}));
 }
 
 TEST_F(MultiOplogEntryPreparedTransactionTest, MultiApplyPreparedTransactionRecovery) {
@@ -8110,14 +8227,14 @@ TEST_F(PreparedTxnSplitTest, MultiplePrepareTxnsInSameBatch) {
         ASSERT_EQ(ApplicationInstruction::applySplitPreparedTxnOp, writer[0].instruction);
         ASSERT_TRUE(writer[0]->shouldPrepare());
         ASSERT_NE(boost::none, writer[0].subSession);
-        ASSERT_NE(boost::none, writer[0].preparedTxnOps);
-        ASSERT_FALSE(writer[0].preparedTxnOps->empty());
+        ASSERT_TRUE(writer[0].hasPreparedTxnOps());
+        ASSERT_FALSE(writer[0].preparedTxnOps().empty());
 
         ASSERT_EQ(ApplicationInstruction::applySplitPreparedTxnOp, writer[1].instruction);
         ASSERT_TRUE(writer[1]->shouldPrepare());
         ASSERT_NE(boost::none, writer[1].subSession);
-        ASSERT_NE(boost::none, writer[1].preparedTxnOps);
-        ASSERT_FALSE(writer[1].preparedTxnOps->empty());
+        ASSERT_TRUE(writer[1].hasPreparedTxnOps());
+        ASSERT_FALSE(writer[1].preparedTxnOps().empty());
 
         ASSERT_NE(writer[0].subSession->getSessionId(), writer[1].subSession->getSessionId());
     }
@@ -8156,13 +8273,13 @@ TEST_F(PreparedTxnSplitTest, MultiplePrepareTxnsInSameBatch) {
         ASSERT_TRUE(commitWriter[0]->isPreparedCommit());
         ASSERT_EQ(prepareWriter[0].subSession->getSessionId(),
                   commitWriter[0].subSession->getSessionId());
-        ASSERT_EQ(boost::none, commitWriter[0].preparedTxnOps);
+        ASSERT_FALSE(commitWriter[0].hasPreparedTxnOps());
 
         ASSERT_EQ(ApplicationInstruction::applySplitPreparedTxnOp, commitWriter[1].instruction);
         ASSERT_EQ(prepareWriter[1].subSession->getSessionId(),
                   commitWriter[1].subSession->getSessionId());
         ASSERT_NE(boost::none, commitWriter[1].subSession);
-        ASSERT_EQ(boost::none, commitWriter[1].preparedTxnOps);
+        ASSERT_FALSE(commitWriter[1].hasPreparedTxnOps());
 
         ASSERT_NE(commitWriter[0].subSession->getSessionId(),
                   commitWriter[1].subSession->getSessionId());
@@ -8197,8 +8314,8 @@ TEST_F(PreparedTxnSplitTest, SingleEmptyPrepareTransaction) {
             ASSERT_EQ(ApplicationInstruction::applySplitPreparedTxnOp, writer[0].instruction);
             ASSERT_TRUE(writer[0]->shouldPrepare());
             ASSERT_NE(boost::none, writer[0].subSession);
-            ASSERT_NE(boost::none, writer[0].preparedTxnOps);
-            ASSERT_TRUE(writer[0].preparedTxnOps->empty());
+            ASSERT_TRUE(writer[0].hasPreparedTxnOps());
+            ASSERT_TRUE(writer[0].preparedTxnOps().empty());
         }
     }
 
@@ -8235,7 +8352,7 @@ TEST_F(PreparedTxnSplitTest, SingleEmptyPrepareTransaction) {
             ASSERT_TRUE(commitWriter[0]->isPreparedCommit());
             ASSERT_EQ(prepareWriter[0].subSession->getSessionId(),
                       commitWriter[0].subSession->getSessionId());
-            ASSERT_EQ(boost::none, commitWriter[0].preparedTxnOps);
+            ASSERT_FALSE(commitWriter[0].hasPreparedTxnOps());
         }
     }
 }
@@ -8349,11 +8466,11 @@ TEST_F(PreparedTxnSplitTest, SinglePreparedTxnMultipleOpsOnOneDoc) {
                       prepareWriter[0].instruction);
             ASSERT_TRUE(prepareWriter[0]->shouldPrepare());
             ASSERT_NE(boost::none, prepareWriter[0].subSession);
-            ASSERT_NE(boost::none, prepareWriter[0].preparedTxnOps);
-            ASSERT_EQ(kNumOpsPerDoc, prepareWriter[0].preparedTxnOps->size());
+            ASSERT_TRUE(prepareWriter[0].hasPreparedTxnOps());
+            ASSERT_EQ(kNumOpsPerDoc, prepareWriter[0].preparedTxnOps().size());
 
             // Check all ops in one split transaction are on the same document.
-            const auto& ops = *prepareWriter[0].preparedTxnOps;
+            const auto& ops = prepareWriter[0].preparedTxnOps();
             const int firstDocID = getDocumentIdFromOp(ops[0]);
             ASSERT_TRUE(std::all_of(ops.begin(), ops.end(), [=, this](const auto op) {
                 return getDocumentIdFromOp(op) == firstDocID;
@@ -8364,7 +8481,7 @@ TEST_F(PreparedTxnSplitTest, SinglePreparedTxnMultipleOpsOnOneDoc) {
             ASSERT_TRUE(commitWriter[0]->isPreparedCommit());
             ASSERT_EQ(prepareWriter[0].subSession->getSessionId(),
                       commitWriter[0].subSession->getSessionId());
-            ASSERT_EQ(boost::none, commitWriter[0].preparedTxnOps);
+            ASSERT_FALSE(commitWriter[0].hasPreparedTxnOps());
         }
     }
     ASSERT_EQ(kNumDocuments, splitTxnCount);
@@ -8372,6 +8489,13 @@ TEST_F(PreparedTxnSplitTest, SinglePreparedTxnMultipleOpsOnOneDoc) {
 }
 
 class PreparedTxnSplitSizeMetadataTest : public PreparedTxnSplitTest {
+protected:
+    void tearDown() override {
+        SessionCatalog::get(getServiceContext())->reset_forTest();
+        PreparedTxnSplitTest::tearDown();
+    }
+
+private:
     unittest::ServerParameterGuard _fastCountFlag{"featureFlagReplicatedFastCount", true};
 };
 
@@ -8385,11 +8509,15 @@ TEST_F(PreparedTxnSplitSizeMetadataTest, SizeMetadataIsSummedAcrossSplits) {
 
     const int32_t kSz1 = 16;
     const int32_t kSz2 = 24;
+    const CollectionHash kHash1{0x1111222233334444ULL};
+    const CollectionHash kHash2{0x0102030405060708ULL};
 
     SingleOpSizeMetadata meta1;
     meta1.setSz(kSz1);
+    meta1.setH(kHash1);
     SingleOpSizeMetadata meta2;
     meta2.setSz(kSz2);
+    meta2.setH(kHash2);
 
     // Two inserts into the same collection, on docs that hash to different writer threads.
     std::vector<BSONObj> innerOps = {
@@ -8407,29 +8535,43 @@ TEST_F(PreparedTxnSplitSizeMetadataTest, SizeMetadataIsSummedAcrossSplits) {
     _applier->fillWriterVectors_forTest(_opCtx.get(), &ops, &writerVectors, &derivedOps);
 
     int writersWithSplitPrepare = 0;
+    const ApplierOperation* topLevelPrepareOp = nullptr;
+    const OplogEntry* txnTableEntry = nullptr;
     for (const auto& writer : writerVectors) {
+        bool writerHasSplitPrepare = false;
         for (const auto& op : writer) {
             if (op.instruction == ApplicationInstruction::applySplitPreparedTxnOp &&
                 op->shouldPrepare()) {
-                ++writersWithSplitPrepare;
-                break;
-            }
-        }
-    }
-    // Confirm the two ops landed in different writers — this validates the test setup.
-    ASSERT_GT(writersWithSplitPrepare, 1);
-
-    // Find the config.transactions derived op (there must be exactly one).
-    const OplogEntry* txnTableEntry = nullptr;
-    for (const auto& writer : writerVectors) {
-        for (const auto& op : writer) {
-            if (op->getNss() == NamespaceString::kSessionTransactionsTableNamespace) {
+                writerHasSplitPrepare = true;
+                EXPECT_FALSE(op.preparedSizeMetadata());
+            } else if (op.instruction == ApplicationInstruction::applyTopLevelPreparedTxnOp &&
+                       op->shouldPrepare()) {
+                ASSERT_EQ(topLevelPrepareOp, nullptr)
+                    << "expected exactly one applyTopLevelPreparedTxnOp";
+                topLevelPrepareOp = &op;
+            } else if (op->getNss() == NamespaceString::kSessionTransactionsTableNamespace) {
                 ASSERT_EQ(txnTableEntry, nullptr) << "expected exactly one config.transactions op";
                 txnTableEntry = &(*op);
             }
         }
+        if (writerHasSplitPrepare) {
+            ++writersWithSplitPrepare;
+        }
     }
+    // Confirm the two ops landed in different writers — this validates the test setup.
+    ASSERT_GT(writersWithSplitPrepare, 1);
+    ASSERT_NE(topLevelPrepareOp, nullptr);
     ASSERT_NE(txnTableEntry, nullptr);
+
+    // Verify preparedSizeMetadata on the top-level prepare ApplierOperation.
+    const auto& preparedSizeMetadata = topLevelPrepareOp->preparedSizeMetadata();
+    ASSERT_TRUE(preparedSizeMetadata);
+    ASSERT_EQ(1, preparedSizeMetadata->size());
+    const auto& topLevelEntry = (*preparedSizeMetadata)[0];
+    EXPECT_EQ(topLevelEntry.getUuid(), *_uuid);
+    EXPECT_EQ(topLevelEntry.getSz(), kSz1 + kSz2);
+    EXPECT_EQ(topLevelEntry.getCt(), 2);
+    EXPECT_EQ(topLevelEntry.getH(), kHash1 ^ kHash2);
 
     // The "o" field of a single-entry prepare update is the full SessionTxnRecord BSON.
     auto txnRecord = SessionTxnRecord::parse(txnTableEntry->getObject(),
@@ -8443,6 +8585,94 @@ TEST_F(PreparedTxnSplitSizeMetadataTest, SizeMetadataIsSummedAcrossSplits) {
     EXPECT_EQ(entry.getUuid(), *_uuid);
     EXPECT_EQ(entry.getSz(), kSz1 + kSz2);
     EXPECT_EQ(entry.getCt(), 2);  // two inserts
+    EXPECT_EQ(entry.getH(), kHash1 ^ kHash2);
+}
+
+TEST_F(PreparedTxnSplitSizeMetadataTest, SecondaryPrepareAppliesSizeMetadataToTopLevelParticipant) {
+    createCollectionWithUuid(_opCtx.get(), NamespaceString::kSessionTransactionsTableNamespace);
+    const auto nss1 = NamespaceString::createNamespaceString_forTest("test.prepSizeMeta1");
+    const auto nss2 = NamespaceString::createNamespaceString_forTest("test.prepSizeMeta2");
+    const auto uuid1 = createCollectionWithUuid(_opCtx.get(), nss1);
+    const auto uuid2 = createCollectionWithUuid(_opCtx.get(), nss2);
+
+    const int kDocID1 = 1001;
+    const int kDocID2 = 1002;
+
+    const int32_t kSz1 = 16;
+    const int32_t kSz2 = 24;
+    const int32_t kSz3 = 32;
+    const CollectionHash kHash1{0x1111222233334444ULL};
+    const CollectionHash kHash2{0x0102030405060708ULL};
+
+    SingleOpSizeMetadata meta1;
+    meta1.setSz(kSz1);
+    meta1.setH(kHash1);
+    SingleOpSizeMetadata meta2;
+    meta2.setSz(kSz2);
+    meta2.setH(kHash2);
+    SingleOpSizeMetadata meta3;
+    meta3.setSz(kSz3);
+
+    std::vector<BSONObj> innerOps = {
+        BSON("op" << "i" << "ns" << nss1.ns_forTest() << "ui" << uuid1 << "o"
+                  << BSON("_id" << kDocID1) << "m" << meta1.toBSON()),
+        BSON("op" << "i" << "ns" << nss1.ns_forTest() << "ui" << uuid1 << "o"
+                  << BSON("_id" << kDocID2) << "m" << meta2.toBSON()),
+        BSON("op" << "i" << "ns" << nss2.ns_forTest() << "ui" << uuid2 << "o" << BSON("_id" << 1)
+                  << "m" << meta3.toBSON()),
+    };
+
+    const auto prepareOp = makePrepareOplogEntry(innerOps, {Timestamp(1, 1), 1}, _lsid1, _txnNum1);
+
+    NoopOplogApplierObserver observer;
+    OplogApplierImpl oplogApplier(
+        /*executor=*/nullptr,
+        /*oplogBuffer=*/nullptr,
+        &observer,
+        ReplicationCoordinator::get(_opCtx.get()),
+        getConsistencyMarkers(),
+        getStorageInterface(),
+        repl::OplogApplier::Options(repl::OplogApplication::Mode::kSecondary, false),
+        _workerPool.get());
+
+    getStorageInterface()->oplogDiskLocRegister(_opCtx.get(), prepareOp.getTimestamp(), true);
+    ASSERT_OK(oplogApplier.applyOplogBatch(_opCtx.get(), {prepareOp}));
+
+    {
+        auto newClient =
+            getServiceContext()->getService()->makeClient("verifyPreparedSizeMetadata");
+        AlternativeClientRegion acr(newClient);
+        auto opCtxHolder = cc().makeOperationContext();
+        auto opCtx = opCtxHolder.get();
+
+        opCtx->setLogicalSessionId(_lsid1);
+        opCtx->setTxnNumber(_txnNum1);
+        opCtx->setInMultiDocumentTransaction();
+
+        auto ocs = MongoDSessionCatalog::get(opCtx)->checkOutSession(opCtx);
+        auto txnParticipant = TransactionParticipant::get(opCtx);
+        txnParticipant.beginOrContinue(opCtx,
+                                       {_txnNum1},
+                                       /*autocommit=*/false,
+                                       TransactionParticipant::TransactionActions::kContinue);
+        const auto preparedSizeMetadata = txnParticipant.getPreparedSizeMetadata();
+        ASSERT_TRUE(preparedSizeMetadata.has_value());
+        ASSERT_EQ(2U, preparedSizeMetadata->size());
+
+        std::unordered_map<UUID, const MultiOpSizeMetadata*, UUID::Hash> byUuid;
+        for (const auto& entry : *preparedSizeMetadata) {
+            byUuid[entry.getUuid()] = &entry;
+        }
+        ASSERT_EQ(1U, byUuid.count(uuid1));
+        EXPECT_EQ(kSz1 + kSz2, byUuid[uuid1]->getSz());
+        EXPECT_EQ(2, byUuid[uuid1]->getCt());
+        EXPECT_EQ(kHash1 ^ kHash2, byUuid[uuid1]->getH());
+
+        ASSERT_EQ(1U, byUuid.count(uuid2));
+        EXPECT_EQ(kSz3, byUuid[uuid2]->getSz());
+        EXPECT_EQ(1, byUuid[uuid2]->getCt());
+        EXPECT_FALSE(byUuid[uuid2]->getH().has_value());
+    }
 }
 
 // Tests that container ops packing multiple keys are split apart before being distributed, so that
@@ -8924,6 +9154,297 @@ DEATH_TEST_F(ContainerOpWriterVectorDeathTest,
                                   OpTypeEnum::kContainerInsert,
                                   BSON("k" << BSON_ARRAY(bytesKey("K1") << bytesKey("K2"))));
     std::ignore = hashOf(packed);
+}
+
+/**
+ * Applies new-primary no-ops as a secondary would, against the real consistency markers, so that
+ * the tests can read the groupId collection at a timestamp.
+ */
+class RecordIdsGroupClearOplogApplierTest : public OplogApplierImplTest {
+protected:
+    void setUp() override {
+        OplogApplierImplTest::setUp();
+        ASSERT_OK(
+            ReplicationCoordinator::get(_opCtx.get())->setFollowerMode(MemberState::RS_SECONDARY));
+
+        // Replace the fixture's mock markers with the real ones, which read and write the groupId
+        // collection.
+        ReplicationProcess::set(
+            serviceContext,
+            std::make_unique<ReplicationProcess>(
+                getStorageInterface(),
+                std::make_unique<ReplicationConsistencyMarkersImpl>(getStorageInterface()),
+                std::make_unique<ReplicationRecoveryMock>()));
+        // Initialize them as mongod does at startup, before replication starts: create the internal
+        // collections, including the groupId collection unless the persistence provider mandates
+        // replicated RecordIds, and load the membership cache.
+        ASSERT_OK(getConsistencyMarkers()->initInternalCollections(_opCtx.get()));
+        getConsistencyMarkers()->reloadEffectiveRecordIdsGroupId(_opCtx.get());
+    }
+
+    /**
+     * Makes this node a member of 'membership', as a mint at its foundingOpTime would have.
+     */
+    void holdGroup(const RecordIdsGroupMembership& membership) {
+        ASSERT_TRUE(recordIdsGroupIdCollectionExists());
+        UnreplicatedWritesBlock uwb(_opCtx.get());
+        WriteUnitOfWork wuow(_opCtx.get());
+        ASSERT_OK(shard_role_details::getRecoveryUnit(_opCtx.get())
+                      ->setTimestamp(membership.foundingOpTime.getTimestamp()));
+        getConsistencyMarkers()->setRecordIdsGroupId(
+            _opCtx.get(), membership.groupId, membership.foundingOpTime);
+        wuow.commit();
+    }
+
+    void applyNoopObject(const OpTime& opTime, const BSONObj& o) {
+        const auto op =
+            makeOplogEntry(opTime, OpTypeEnum::kNoop, NamespaceString(), boost::none, o);
+        ASSERT_TRUE(op.isNewPrimaryNoop());
+        ASSERT_OK(_applyOplogEntryOrGroupedInsertsWrapper(
+            _opCtx.get(), ApplierOperation{&op}, OplogApplication::Mode::kSecondary));
+    }
+
+    void applyNoop(const OpTime& opTime,
+                   const boost::optional<RecordIdsGroupMembership>& announced) {
+        applyNoopObject(opTime, makeNewPrimaryNoopObject(announced));
+    }
+
+    bool recordIdsGroupIdCollectionExists() {
+        return CollectionCatalog::get(_opCtx.get())
+                   ->lookupCollectionByNamespace(_opCtx.get(), kRecordIdsGroupIdNss) != nullptr;
+    }
+
+    /**
+     * Returns the first record of 'nss' as of 'ts', reading the record store directly so that the
+     * read honors the provided timestamp.
+     */
+    boost::optional<BSONObj> findFirstRecordAt(const NamespaceString& nss, Timestamp ts) {
+        ReadSourceScope readSourceScope(_opCtx.get(), RecoveryUnit::ReadSource::kProvided, ts);
+        auto coll = acquireCollection(_opCtx.get(),
+                                      CollectionAcquisitionRequest::fromOpCtx(
+                                          _opCtx.get(), nss, AcquisitionPrerequisites::kRead),
+                                      MODE_IS);
+        ASSERT_TRUE(coll.exists());
+        auto cursor = coll.getCollectionPtr()->getRecordStore()->getCursor(
+            _opCtx.get(), *shard_role_details::getRecoveryUnit(_opCtx.get()));
+        auto record = cursor->next();
+        if (!record) {
+            return boost::none;
+        }
+        return record->data.toBson().getOwned();
+    }
+
+    void assertHolds(const RecordIdsGroupMembership& membership) {
+        ASSERT_EQ(getConsistencyMarkers()->getEffectiveRecordIdsGroupId(_opCtx.get()), membership);
+        auto doc = getConsistencyMarkers()->getRecordIdsGroupId(_opCtx.get());
+        ASSERT_TRUE(doc);
+        ASSERT_EQ(doc->getGroupId(), membership.groupId);
+        ASSERT_EQ(doc->getFoundingOpTime(), membership.foundingOpTime);
+    }
+
+    /**
+     * Asserts that the node is groupless and that the clear was a fenced one: the groupId document
+     * for 'clearedGroupId' still exists just before 'clearTs' and is deleted at 'clearTs', with the
+     * collection left in place. That is what lets recover-to-stable to a point before the clear,
+     * such as rolling back a flapped term, restore the membership together with the data.
+     */
+    void assertClearedAt(Timestamp clearTs, const UUID& clearedGroupId) {
+        ASSERT_FALSE(getConsistencyMarkers()->getEffectiveRecordIdsGroupId(_opCtx.get()));
+        ASSERT_FALSE(getConsistencyMarkers()->getRecordIdsGroupId(_opCtx.get()));
+        ASSERT_TRUE(recordIdsGroupIdCollectionExists());
+
+        ASSERT_FALSE(findFirstRecordAt(kRecordIdsGroupIdNss, clearTs));
+        auto docBeforeClear =
+            findFirstRecordAt(kRecordIdsGroupIdNss, Timestamp(clearTs.asULL() - 1));
+        ASSERT_TRUE(docBeforeClear);
+        ASSERT_EQ(UUID::parse((*docBeforeClear)["groupId"]).getValue(), clearedGroupId);
+    }
+
+    const NamespaceString kRecordIdsGroupIdNss = NamespaceString::kDefaultRecordIdsGroupIdNamespace;
+    unittest::ServerParameterGuard _featureFlag{"featureFlagRecordIdsReplicated", true};
+};
+
+TEST_F(RecordIdsGroupClearOplogApplierTest, MismatchedGroupIdClears) {
+    // This node belongs to a group founded at timestamp 100, in term 1.
+    const RecordIdsGroupMembership held{UUID::gen(), OpTime(Timestamp(100, 1), 1)};
+    holdGroup(held);
+
+    // The new primary of term 2 announces another groupId with the same foundingOpTime.
+    applyNoop(OpTime(Timestamp(200, 1), 2),
+              RecordIdsGroupMembership{UUID::gen(), held.foundingOpTime});
+    assertClearedAt(Timestamp(200, 1), held.groupId);
+}
+
+TEST_F(RecordIdsGroupClearOplogApplierTest, MismatchedFoundingOpTimeClears) {
+    const RecordIdsGroupMembership held{UUID::gen(), OpTime(Timestamp(100, 1), 1)};
+    holdGroup(held);
+
+    // Membership is the (groupId, foundingOpTime) pair, so the same groupId founded at another
+    // OpTime is another group.
+    applyNoop(OpTime(Timestamp(200, 1), 2),
+              RecordIdsGroupMembership{held.groupId, OpTime(Timestamp(150, 1), 1)});
+    assertClearedAt(Timestamp(200, 1), held.groupId);
+}
+
+TEST_F(RecordIdsGroupClearOplogApplierTest, AbsentGroupClears) {
+    const RecordIdsGroupMembership held{UUID::gen(), OpTime(Timestamp(100, 1), 1)};
+    holdGroup(held);
+
+    // A groupless primary, which includes a primary running a binary that predates the
+    // announcement.
+    applyNoop(OpTime(Timestamp(200, 1), 2), boost::none);
+    assertClearedAt(Timestamp(200, 1), held.groupId);
+}
+
+TEST_F(RecordIdsGroupClearOplogApplierTest, MalformedGroupClears) {
+    const RecordIdsGroupMembership held{UUID::gen(), OpTime(Timestamp(100, 1), 1)};
+    holdGroup(held);
+
+    // A malformed announcement is not a usable one, so it is treated as a groupless primary's.
+    applyNoopObject(
+        OpTime(Timestamp(200, 1), 2),
+        BSON("msg" << "new primary" << "recordIdsGroup" << BSON("groupId" << "not a UUID")));
+    assertClearedAt(Timestamp(200, 1), held.groupId);
+}
+
+TEST_F(RecordIdsGroupClearOplogApplierTest, MatchingGroupIsANoop) {
+    const RecordIdsGroupMembership held{UUID::gen(), OpTime(Timestamp(100, 1), 1)};
+    holdGroup(held);
+
+    // A re-election within this node's group: the new primary re-announces it.
+    applyNoop(OpTime(Timestamp(200, 1), 2), held);
+    assertHolds(held);
+    ASSERT_TRUE(findFirstRecordAt(kRecordIdsGroupIdNss, Timestamp(200, 1)));
+}
+
+TEST_F(RecordIdsGroupClearOplogApplierTest, GrouplessNodeWritesNothing) {
+    // A groupless node never joins a group from the oplog, and has nothing to clear: not on a
+    // primary that minted a group at its own no-op, and not on a groupless primary.
+    applyNoop(OpTime(Timestamp(200, 1), 2),
+              RecordIdsGroupMembership{UUID::gen(), OpTime(Timestamp(200, 1), 2)});
+    applyNoop(OpTime(Timestamp(300, 1), 3), boost::none);
+    ASSERT_FALSE(getConsistencyMarkers()->getEffectiveRecordIdsGroupId(_opCtx.get()));
+    ASSERT_FALSE(getConsistencyMarkers()->getRecordIdsGroupId(_opCtx.get()));
+}
+
+TEST_F(RecordIdsGroupClearOplogApplierTest, ClearIsIdempotent) {
+    const RecordIdsGroupMembership held{UUID::gen(), OpTime(Timestamp(100, 1), 1)};
+    holdGroup(held);
+
+    applyNoop(OpTime(Timestamp(200, 1), 2), boost::none);
+    assertClearedAt(Timestamp(200, 1), held.groupId);
+
+    // Re-applying the same no-op, as replication recovery replays it, leaves the node groupless.
+    applyNoop(OpTime(Timestamp(200, 1), 2), boost::none);
+    assertClearedAt(Timestamp(200, 1), held.groupId);
+}
+
+TEST_F(RecordIdsGroupClearOplogApplierTest, FlapBackToTheOldGroupDoesNotRejoin) {
+    // A node never rejoins a group from the oplog, even if a later no-op re-announces it. This node
+    // starts in the group primary A founded in term 1.
+    const RecordIdsGroupMembership groupA{UUID::gen(), OpTime(Timestamp(100, 1), 1)};
+    holdGroup(groupA);
+
+    // Term 2: primary B mints its own group, so this node leaves A's group.
+    applyNoop(OpTime(Timestamp(200, 1), 2),
+              RecordIdsGroupMembership{UUID::gen(), OpTime(Timestamp(200, 1), 2)});
+
+    // Term 3: primary A re-announces its group, and this node stays groupless.
+    applyNoop(OpTime(Timestamp(300, 1), 3), groupA);
+    assertClearedAt(Timestamp(200, 1), groupA.groupId);
+}
+
+TEST_F(RecordIdsGroupClearOplogApplierTest, RecoverToStableBeforeTheClearRestoresTheGroup) {
+    // Rolling back a term whose no-op cleared the group, as rollback does with recover-to-stable,
+    // restores the membership: the clear is timestamped at the no-op's timestamp, so it is reverted
+    // together with the rest of that term.
+    serviceContext->getStorageEngine()->setInitialDataTimestamp(Timestamp(1, 1));
+    const RecordIdsGroupMembership held{UUID::gen(), OpTime(Timestamp(100, 1), 1)};
+    holdGroup(held);
+
+    // The stable timestamp is after the group was founded and before term 2's no-op.
+    serviceContext->getStorageEngine()->setStableTimestamp(Timestamp(150, 1));
+    applyNoop(OpTime(Timestamp(200, 1), 2), boost::none);
+    assertClearedAt(Timestamp(200, 1), held.groupId);
+
+    {
+        Lock::GlobalLock globalLock(_opCtx.get(), MODE_X);
+        auto catalogState = catalog::closeCatalog(_opCtx.get());
+        auto stableTimestamp =
+            serviceContext->getStorageEngine()->recoverToStableTimestamp(_opCtx.get());
+        ASSERT_OK(stableTimestamp);
+        ASSERT_EQ(stableTimestamp.getValue(), Timestamp(150, 1));
+        catalog::openCatalogAfterRollbackToStable(
+            _opCtx.get(), catalogState, stableTimestamp.getValue());
+    }
+
+    // Recover-to-stable bypasses the consistency markers, so rollback reloads the membership cache
+    // afterwards.
+    getConsistencyMarkers()->reloadEffectiveRecordIdsGroupId(_opCtx.get());
+    assertHolds(held);
+}
+
+/**
+ * Attached storage in every respect except that it mandates replicated RecordIds.
+ */
+class ReplicatedRecordIdsMandatedPersistenceProvider : public rss::AttachedPersistenceProvider {
+public:
+    bool shouldUseReplicatedRecordIds() const override {
+        return true;
+    }
+};
+
+class RecordIdsGroupClearReplicatedRecordIdsMandatedOplogApplierTest
+    : public RecordIdsGroupClearOplogApplierTest {
+protected:
+    Options makeServiceContextOptions() override {
+        return RecordIdsGroupClearOplogApplierTest::makeServiceContextOptions()
+            .setPersistenceProvider(
+                std::make_unique<ReplicatedRecordIdsMandatedPersistenceProvider>());
+    }
+};
+
+/**
+ * Consistency markers that fail the test on any Replicated RecordIds membership access. When the
+ * persistence provider mandates replicated RecordIds, applying a new-primary no-op must not
+ * consult membership at all.
+ */
+class NoMembershipAccessConsistencyMarkers : public ReplicationConsistencyMarkersMock {
+public:
+    boost::optional<RecordIdsGroupMembership> getEffectiveRecordIdsGroupId(
+        OperationContext*) const override {
+        FAIL("Unexpected getEffectiveRecordIdsGroupId");
+        return boost::none;
+    }
+    void clearRecordIdsGroupId(OperationContext*, RecordIdsGroupIdClearMode) override {
+        FAIL("Unexpected clearRecordIdsGroupId");
+    }
+};
+
+TEST_F(RecordIdsGroupClearReplicatedRecordIdsMandatedOplogApplierTest, NeverConsultsMembership) {
+    ReplicationProcess::set(serviceContext,
+                            std::make_unique<ReplicationProcess>(
+                                getStorageInterface(),
+                                std::make_unique<NoMembershipAccessConsistencyMarkers>(),
+                                std::make_unique<ReplicationRecoveryMock>()));
+    applyNoop(OpTime(Timestamp(200, 1), 2), boost::none);
+    applyNoop(OpTime(Timestamp(300, 1), 3),
+              RecordIdsGroupMembership{UUID::gen(), OpTime(Timestamp(300, 1), 3)});
+}
+
+TEST_F(RecordIdsGroupClearReplicatedRecordIdsMandatedOplogApplierTest,
+       AbsentOrMismatchedGroupLeavesRidHonoringOn) {
+    // The effective membership stays the provider sentinel, so rid honoring stays on, and the
+    // groupId collection is never created.
+    const auto sentinel = getConsistencyMarkers()->getEffectiveRecordIdsGroupId(_opCtx.get());
+    ASSERT_TRUE(sentinel);
+
+    applyNoop(OpTime(Timestamp(200, 1), 2), boost::none);
+    applyNoop(OpTime(Timestamp(300, 1), 3),
+              RecordIdsGroupMembership{UUID::gen(), OpTime(Timestamp(300, 1), 3)});
+
+    ASSERT_EQ(getConsistencyMarkers()->getEffectiveRecordIdsGroupId(_opCtx.get()), sentinel);
+    ASSERT_FALSE(recordIdsGroupIdCollectionExists());
 }
 
 }  // namespace

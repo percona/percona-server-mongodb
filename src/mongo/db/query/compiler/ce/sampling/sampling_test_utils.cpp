@@ -779,6 +779,14 @@ void assertIsPersistedPrefix(const Sample& sample, size_t expectedSize) {
     }
 }
 
+std::vector<BSONObj> makeMemoryLimitDocs(int numDocs) {
+    std::vector<BSONObj> docs;
+    for (int i = 0; i < numDocs; ++i) {
+        docs.push_back(BSON("_id" << i << "pad" << std::string(1000, 'x')));
+    }
+    return docs;
+}
+
 namespace {
 ClusterParameterWithStorage<PSAMEConfiguration>& psameConfigurationParameter() {
     return *ServerParameterSet::getClusterParameterSet()
@@ -798,6 +806,7 @@ ScopedEnablePSAME::~ScopedEnablePSAME() {
 }
 
 testing::Matcher<const SampleSpec&> IsSamplePersistenceSpec(const NamespaceString& nss,
+                                                            const UUID& expectedUuid,
                                                             size_t requestedSampleSize) {
     using testing::Eq;
     using testing::Field;
@@ -811,15 +820,16 @@ testing::Matcher<const SampleSpec&> IsSamplePersistenceSpec(const NamespaceStrin
         Field(
             "samplingSource", &SampleSpec::samplingSource, Eq(SamplingSourceEnum::kOnTheFlySample)),
         Field(
-            "topLevelSampleFieldNames", &SampleSpec::topLevelSampleFieldNames, testing::IsEmpty()));
+            "topLevelSampleFieldNames", &SampleSpec::topLevelSampleFieldNames, testing::IsEmpty()),
+        Field("expectedUuid", &SampleSpec::expectedUuid, Eq(boost::optional<UUID>(expectedUuid))));
 }
 
 testing::Matcher<std::unique_ptr<PSAMETask>> IsSamplePersistenceRequest(
-    const NamespaceString& nss, size_t requestedSampleSize) {
+    const NamespaceString& nss, const UUID& expectedUuid, size_t requestedSampleSize) {
     return testing::Pointee(testing::WhenDynamicCastTo<const FetchAndPersistSampleTask&>(
         testing::Property("spec",
                           &FetchAndPersistSampleTask::spec,
-                          IsSamplePersistenceSpec(nss, requestedSampleSize))));
+                          IsSamplePersistenceSpec(nss, expectedUuid, requestedSampleSize))));
 }
 
 }  // namespace mongo::ce

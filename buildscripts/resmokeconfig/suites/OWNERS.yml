@@ -170,7 +170,7 @@ filters:
       - 10gen/server-networking-and-observability
   - "cwrwc*":
     approvers:
-      - 10gen/server-rw-concerns
+      - 10gen/server-replication-rfc
   - "fcv*":
     approvers:
       - 10gen/server-catalog-and-routing-routing-and-topology
@@ -185,7 +185,7 @@ filters:
       - 10gen/server-programmability
   - "magic_restore*":
     approvers:
-      - 10gen/server-recovery
+      - 10gen/server-replication-roar
   - "mongot*":
     approvers:
       - 10gen/query-integration-search
@@ -200,7 +200,7 @@ filters:
       - 10gen/server-jstest-infra
   - "read_concern*":
     approvers:
-      - 10gen/server-rw-concerns
+      - 10gen/server-replication-rfc
   - "resmoke_end2end_tests.yml":
     approvers:
       - 10gen/devprod-test-infrastructure
@@ -209,13 +209,13 @@ filters:
       - 10gen/server-transactions
   - "rollback*":
     approvers:
-      - 10gen/server-recovery
+      - 10gen/server-replication-roar
   - "*txn*":
     approvers:
       - 10gen/server-transactions
   - "write_concern*":
     approvers:
-      - 10gen/server-rw-concerns
+      - 10gen/server-replication-rfc
   - "*config_transitions_and_add_remove_shard.yml":
     approvers:
       - 10gen/server-catalog-and-routing-routing-and-topology
@@ -248,7 +248,7 @@ filters:
       - 10gen/server-cluster-scalability
   - "concurrency_sharded_initial_sync.yml":
     approvers:
-      - 10gen/server-initial-sync
+      - 10gen/server-replication-roar
   - "concurrency_sharded_with_balancer_and_config_shard.yml":
     approvers:
       - 10gen/server-cluster-scalability
@@ -306,6 +306,9 @@ filters:
   - "timeseries_write_pbt*":
     approvers:
       - 10gen/server-timeseries-testing
+  - "timeseries_meta_sorted_buckets_jscore.yml":
+    approvers:
+      - 10gen/server-timeseries-bucket-catalog
   - "sharding_csrs_continuous_config_stepdown.yml":
     approvers:
       - 10gen/server-cluster-scalability

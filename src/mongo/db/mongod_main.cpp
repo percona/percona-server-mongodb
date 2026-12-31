@@ -82,6 +82,7 @@
 #include "mongo/db/op_observer/op_observer_registry.h"
 #include "mongo/db/op_observer/operation_logger_impl.h"
 #include "mongo/db/op_observer/operation_logger_transaction_proxy.h"
+#include "mongo/db/op_observer/record_ids_group_membership_fcv_op_observer.h"
 #include "mongo/db/operation_context.h"
 #include "mongo/db/periodic_runner_cache_pressure_rollback.h"
 #include "mongo/db/periodic_runner_job_abort_expired_transactions.h"
@@ -89,6 +90,7 @@
 #include "mongo/db/profile_filter_impl.h"
 #include "mongo/db/query/client_cursor/clientcursor.h"
 #include "mongo/db/query/client_cursor/cursor_manager.h"
+#include "mongo/db/query/compiler/ce/persistence/psame_service.h"
 #include "mongo/db/query/compiler/stats/stats_cache_loader_impl.h"
 #include "mongo/db/query/compiler/stats/stats_catalog.h"
 #include "mongo/db/query/query_execution_knobs_gen.h"
@@ -1162,6 +1164,11 @@ ExitCode _initAndListen(ServiceContext* serviceContext) {
         std::make_unique<stats::StatsCatalog>(serviceContext->getService(), std::move(cacheLoader));
     stats::StatsCatalog::set(serviceContext, std::move(catalog));
 
+    // Replica-set members start PSAME through ReplicaSetAwareServiceRegistry.
+    if (isStandalone) {
+        PSAMEService::get(serviceContext)->onStartup(startupOpCtx.get());
+    }
+
     // Startup options are written to the audit log at the end of startup so that cluster server
     // parameters are guaranteed to have been initialized from disk at this point.
     {
@@ -1568,6 +1575,7 @@ void setUpObservers(ServiceContext* serviceContext) {
     opObserverRegistry->addObserver(
         std::make_unique<repl::PrimaryOnlyServiceOpObserver>(serviceContext));
     opObserverRegistry->addObserver(std::make_unique<FcvOpObserver>());
+    opObserverRegistry->addObserver(std::make_unique<RecordIdsGroupMembershipFcvOpObserver>());
     opObserverRegistry->addObserver(std::make_unique<ClusterServerParameterOpObserver>());
 
     if (audit::opObserverRegistrar) {
@@ -1843,6 +1851,15 @@ void shutdownTask(const ShutdownTaskArgs& shutdownArgs) {
             4784907, {LogComponent::kReplication}, "Shutting down the replica set node executor");
         exec->shutdown();
         exec->join();
+    }
+
+    // Replica-set members stop PSAME through ReplicaSetAwareServiceRegistry.
+    if (replCoord && !replCoord->getSettings().isReplSet()) {
+        SectionScopedTimer scopedTimer(serviceContext->getFastClockSource(),
+                                       TimedSectionId::shutDownPSAMEService,
+                                       &shutdownTimeElapsedBuilder);
+        LOGV2(13542013, "Shutting down PSAME service");
+        PSAMEService::get(serviceContext)->onShutdown();
     }
 
     if (auto storageEngine = serviceContext->getStorageEngine()) {

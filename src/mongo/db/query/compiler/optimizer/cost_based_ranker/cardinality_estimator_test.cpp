@@ -9,7 +9,6 @@
 #include "mongo/db/query/compiler/optimizer/cost_based_ranker/cbr_test_utils.h"
 #include "mongo/db/query/compiler/optimizer/cost_based_ranker/ce_utils.h"
 #include "mongo/db/query/compiler/optimizer/index_bounds_builder/index_bounds_builder.h"
-#include "mongo/unittest/death_test.h"
 #include "mongo/unittest/server_parameter_guard.h"
 #include "mongo/unittest/unittest.h"
 
@@ -1347,26 +1346,38 @@ TEST(CardinalityEstimator, PartialIndexesDoNotReuseDenseIndexEstimates) {
     }
 }
 
+TEST(CardinalityEstimator, RelevantIndexSampleFieldsAccumulateAcrossIndexes) {
+    ce::TopLevelSampleFields sampleFields{StringSet{"existing"}};
+    addFieldsToRelevantIndexOutput(buildSimpleIndexEntry({"a.b", "c"}), sampleFields);
+    addFieldsToRelevantIndexOutput(buildSimpleIndexEntry({"c.d", "other"}), sampleFields);
+    ASSERT_EQ(sampleFields.fieldNames(), (StringSet{"existing", "a", "c", "other"}));
+}
+
 TEST(CardinalityEstimator, PartialIndexSampleIncludesFilterFields) {
     auto index = buildSimpleIndexEntry({"a"});
     const auto filterBson = fromjson("{'other.nested': {$exists: true}, included: true}");
     auto filter = parse(filterBson);
     index.filterExpr = filter.get();
-    StringSet fields;
-    addFieldsToRelevantIndexOutput(index, fields);
-    ASSERT_EQ(fields, (StringSet{"a", "other", "included"}));
+    ce::TopLevelSampleFields sampleFields{StringSet{"existing"}};
+    addFieldsToRelevantIndexOutput(index, sampleFields);
+    ASSERT_EQ(sampleFields.fieldNames(), (StringSet{"existing", "a", "other", "included"}));
 }
 
-DEATH_TEST(CardinalityEstimatorDeathTest,
-           PartialIndexFilterCannotRequireWholeDocument,
-           "13463300") {
+TEST(CardinalityEstimator, PartialIndexFilterRequestsWholeDocumentSample) {
     auto index = buildSimpleIndexEntry({"a"});
-    // Such a filter is invalid for a partial index; construct it directly to test the invariant.
-    const auto filterBson = fromjson("{$expr: {$eq: ['$$ROOT', {$literal: {a: 1}}]}}");
+    const auto filterBson = fromjson(
+        "{$_internalBucketGeoWithin: {withinRegion: {$geometry: {type: 'Polygon', "
+        "coordinates: [[[0, 1], [0, 0], [1, 0], [0, 1]]]}}, field: 'b'}}");
     const auto filter = parse(filterBson);
     index.filterExpr = filter.get();
-    StringSet fields;
-    addFieldsToRelevantIndexOutput(index, fields);
+    ce::TopLevelSampleFields sampleFields{StringSet{"existing"}};
+    ASSERT_FALSE(sampleFields.needsAllFields());
+    addFieldsToRelevantIndexOutput(index, sampleFields);
+    ASSERT_TRUE(sampleFields.needsAllFields());
+
+    // A later relevant index must not narrow the whole-document request again.
+    addFieldsToRelevantIndexOutput(buildSimpleIndexEntry({"later"}), sampleFields);
+    ASSERT_TRUE(sampleFields.needsAllFields());
 }
 
 TEST(CardinalityEstimator, UnboundedPartialIndexDoesNotUseCollectionCardinality) {
@@ -1480,6 +1491,13 @@ protected:
     void setUp() override {
         ce::SamplingEstimatorTest::setUp();
         _samplingEstimator.emplace(createSamplingEstimatorForTesting(100, 50, ce::NoProjection{}));
+    }
+
+    void tearDown() override {
+        // The sample's memory is charged to the operation, so it must be freed before the
+        // operation is.
+        _samplingEstimator.reset();
+        ce::SamplingEstimatorTest::tearDown();
     }
 
     void assertSkipScan(IndexBounds bounds) {
@@ -2319,6 +2337,14 @@ protected:
                            _estimates,
                            QueryCBRCEModeEnum::kSamplingCE,
                            *IncrementalFeatureRolloutContext::get(operationContext()));
+    }
+
+    void tearDown() override {
+        // The sample's memory is charged to the operation, so it must be freed before the
+        // operation is.
+        _estimator.reset();
+        _samplingEstimator.reset();
+        ce::SamplingEstimatorTest::tearDown();
     }
 
     // No document has 'a' equal to 5000.

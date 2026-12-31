@@ -10,6 +10,7 @@
 #include "mongo/bson/bsonobj.h"
 #include "mongo/bson/bsonobjbuilder.h"
 #include "mongo/bson/bsontypes.h"
+#include "mongo/db/commands/server_status/histogram_server_status_metric.h"
 #include "mongo/db/commands/server_status/server_status_metric.h"
 #include "mongo/db/index/index_constants.h"
 #include "mongo/db/index_names.h"
@@ -36,6 +37,7 @@
 #include "mongo/db/query/compiler/metadata/index_entry.h"
 #include "mongo/db/query/compiler/optimizer/cost_based_ranker/cardinality_estimator.h"
 #include "mongo/db/query/compiler/optimizer/cost_based_ranker/cost_estimator.h"
+#include "mongo/db/query/compiler/optimizer/cost_based_ranker/plan_cost_ratio.h"
 #include "mongo/db/query/compiler/physical_model/query_solution/eof_node_type.h"
 #include "mongo/db/query/compiler/physical_model/query_solution/query_solution.h"
 #include "mongo/db/query/compiler/physical_model/query_solution/stage_types.h"
@@ -67,6 +69,7 @@
 #include "mongo/util/str.h"
 #include "mongo/util/string_map.h"
 
+#include <algorithm>
 #include <cstring>
 #include <deque>
 #include <string>
@@ -103,6 +106,24 @@ auto& numPlansTiedCostEstimation =
  * Aggregation of the total number of times CBR successfully chose a winning plan.
  */
 auto& cbrChoseWinningPlan = *MetricBuilder<Counter64>{"query.cbr.choseWinningPlan"};
+
+/**
+ * One element of each histogram is an invocation's average, or minimum, ratio between neighboring
+ * candidate plan costs: 1 means neighboring plans cost the same, larger values mean a clearer
+ * separation. Only invocations that ranked at least two candidates, all of which were costed,
+ * record a sample.
+ */
+const std::vector<double> kAdjacentPlanCostRatioBounds{1.001, 1.01, 1.1, 2.0, 10.0};
+
+auto& averageAdjacentPlanCostRatioHistogram =
+    *MetricBuilder<BasicHistogramServerStatusMetric<double>>{
+        "query.cbr.histograms.averageAdjacentPlanCostRatio"}
+         .bind(kAdjacentPlanCostRatioBounds);
+
+auto& minimumAdjacentPlanCostRatioHistogram =
+    *MetricBuilder<BasicHistogramServerStatusMetric<double>>{
+        "query.cbr.histograms.minimumAdjacentPlanCostRatio"}
+         .bind(kAdjacentPlanCostRatioBounds);
 
 }  // namespace
 
@@ -1025,7 +1046,7 @@ void extendCandidatePlans(const CanonicalQuery& query,
                           const std::vector<IndexEntry>& relevantIndices,
                           bool hasHint,
                           QueryPlannerIXSelect::QueryContext queryContext,
-                          boost::optional<StringSet&> relevantIndexOutput,
+                          ce::TopLevelSampleFields* relevantIndexOutput,
                           boost::optional<bool&> hasRelevantMultikeyIndex,
                           std::vector<std::unique_ptr<QuerySolution>>& out) {
     const bool isDistinctMultiplanningEnabled =
@@ -1111,8 +1132,8 @@ void extendCandidatePlans(const CanonicalQuery& query,
                             // predicates in the query and thus not in the list of relevantIndices.
                             // As a result, we need to add the fields of this index to the
                             // relevantIndexOutput set.
-                            cost_based_ranker::addFieldsToRelevantIndexOutput(
-                                index, relevantIndexOutput.get());
+                            cost_based_ranker::addFieldsToRelevantIndexOutput(index,
+                                                                              *relevantIndexOutput);
                         }
                         if (hasRelevantMultikeyIndex) {
                             *hasRelevantMultikeyIndex |= index.multikey;
@@ -1166,8 +1187,7 @@ void extendCandidatePlans(const CanonicalQuery& query,
                     // predicates in the query and thus not in the list of relevantIndices used.
                     // As a result, we need to add the fields of this index to the
                     // relevantIndexOutput set.
-                    cost_based_ranker::addFieldsToRelevantIndexOutput(index,
-                                                                      relevantIndexOutput.get());
+                    cost_based_ranker::addFieldsToRelevantIndexOutput(index, *relevantIndexOutput);
                 }
                 if (hasRelevantMultikeyIndex) {
                     *hasRelevantMultikeyIndex |= index.multikey;
@@ -1204,8 +1224,9 @@ void extendCandidatePlans(const CanonicalQuery& query,
 StatusWith<std::vector<std::unique_ptr<QuerySolution>>> QueryPlanner::plan(
     const CanonicalQuery& query,
     const QueryPlannerParams& params,
-    boost::optional<StringSet&> relevantIndexOutput,
-    boost::optional<bool&> hasRelevantMultikeyIndex) {
+    ce::TopLevelSampleFields* relevantIndexOutput,
+    boost::optional<bool&> hasRelevantMultikeyIndex,
+    bool includeCBROnlyPlans) {
     LOGV2_DEBUG(20967,
                 5,
                 "Beginning planning",
@@ -1404,7 +1425,7 @@ StatusWith<std::vector<std::unique_ptr<QuerySolution>>> QueryPlanner::plan(
         // field names of all the keys in the set of relevantIndices.
         if (relevantIndexOutput) {
             cost_based_ranker::addFieldsToRelevantIndexOutput(relevantIndices[i],
-                                                              relevantIndexOutput.get());
+                                                              *relevantIndexOutput);
         }
         if (hasRelevantMultikeyIndex) {
             *hasRelevantMultikeyIndex |= relevantIndices[i].multikey;
@@ -1702,9 +1723,16 @@ StatusWith<std::vector<std::unique_ptr<QuerySolution>>> QueryPlanner::plan(
                          hasRelevantMultikeyIndex,
                          out);
 
-    // The caller can explicitly ask for a collscan.
+    // The caller can explicitly ask for a collscan. Plan ranking can also ask for one that only the
+    // cost-based ranker may consider ('includeCBROnlyPlans'); it respects 'notablescan' and the
+    // suppressions below like any other. It is skipped on clustered collections, whose scans the
+    // cost-based ranker cannot estimate yet.
+    const bool collscanIsCBROnly = includeCBROnlyPlans &&
+        !(params.mainCollectionInfo.options & QueryPlannerParams::INCLUDE_COLLSCAN) &&
+        !noTableScan(params) && !params.clusteredInfo;
     bool collscanRequested =
-        (params.mainCollectionInfo.options & QueryPlannerParams::INCLUDE_COLLSCAN);
+        (params.mainCollectionInfo.options & QueryPlannerParams::INCLUDE_COLLSCAN) ||
+        collscanIsCBROnly;
 
     // Suppress INCLUDE_COLLSCAN when COLLECTION_EXCEEDS_SCAN_BYTES is active and the query has no
     // limit. An unbounded COLLSCAN on a large collection is disallowed in this case.
@@ -1758,15 +1786,17 @@ StatusWith<std::vector<std::unique_ptr<QuerySolution>>> QueryPlanner::plan(
                           "Failed to build collection scan soln");
         }
         isClusteredIDXScan = isClusteredIDXScanSoln(collscanSoln.get());
-        // We consider collection scan in the following cases:
-        // 1. collScanRequested - specifically requested by caller.
-        // 2. collScanRequired - there are no other possible plans, so we fallback to full scan.
-        // 3. collscanIsBounded - collection is clustered and clustered index is used.
-        // 4. clusteredScanDirection - collection is clustered and sort, provided by clustered
-        // index, is used
-        if (collscanSoln &&
-            (collscanRequested || collScanRequired ||
-             isSolutionBoundedCollscan(collscanSoln.get()) || clusteredScanDirection)) {
+        // We output a collection scan in the following cases:
+        // 1. collscanRequested - INCLUDE_COLLSCAN, or plan ranking asked for CBR-only plans.
+        // The remaining cases output the scan regardless of any request
+        // ('collscanOutputRegardless'):
+        // 2. collScanRequired - there are no other possible plans, so we fall back to a full scan.
+        // 3. the scan is bounded - the collection is clustered and the clustered index is used.
+        // 4. clusteredScanDirection - the collection is clustered and the sort it provides is used.
+        const bool collscanOutputRegardless = collscanSoln &&
+            (collScanRequired || isSolutionBoundedCollscan(collscanSoln.get()) ||
+             clusteredScanDirection);
+        if (collscanSoln && (collscanRequested || collscanOutputRegardless)) {
             LOGV2_DEBUG(20984,
                         5,
                         "Planner: outputting a collection scan",
@@ -1775,6 +1805,8 @@ StatusWith<std::vector<std::unique_ptr<QuerySolution>>> QueryPlanner::plan(
             scd->solnType = SolutionCacheData::COLLSCAN_SOLN;
             scd->wholeIXSolnDir = direction;
             collscanSoln->cacheData.reset(scd);
+            // CBR-only when 'includeCBROnlyPlans' is the sole reason the scan is output.
+            collscanSoln->cbrOnly = collscanIsCBROnly && !collscanOutputRegardless;
             out.push_back(std::move(collscanSoln));
         }
     }
@@ -1928,16 +1960,27 @@ StatusWith<PlanRankingResult> QueryPlanner::planWithCostBasedRanking(
 
     const size_t numCandidates = allSoln.size();
 
+    // Cost of every candidate plan; boost::none marks a candidate CBR could not cost.
+    std::vector<boost::optional<CostEstimate>> candidateCosts;
+    candidateCosts.reserve(numCandidates);
+
     CostEstimate bestCost = maxCost;
     boost::optional<size_t> bestIdx;
+    // The best plan among the estimable plans that may be multiplanned (i.e. not CBR-only), and its
+    // cost. Used when falling back to multi-planning.
+    CostEstimate bestMPEligibleCost = maxCost;
+    boost::optional<size_t> bestMPEligibleIdx;
+    size_t numMPEligibleCandidates = 0;
     for (size_t solnIdx = 0; solnIdx < allSoln.size(); ++solnIdx) {
         const auto& soln = *allSoln[solnIdx];
+        numMPEligibleCandidates += !soln.cbrOnly;
         const auto& ceRes = cbrMode == QueryCBRCEModeEnum::kExactCE
             ? exactCardinality->calculateExactCardinality(soln, estimates)
             : cardEstimator.estimatePlan(soln);
         if (!ceRes.isOK()) {
             // This plan's cardinality cannot be estimated.
             numPlansFailedCostEstimation.increment();
+            candidateCosts.push_back(boost::none);
             if (ceRes.getStatus().code() == ErrorCodes::UnsupportedCbrNode) {
                 // Fallback to multi-planning when the reason for the inestimable plan was an
                 // unsupported node.
@@ -1955,6 +1998,11 @@ StatusWith<PlanRankingResult> QueryPlanner::planWithCostBasedRanking(
             }
         } else {
             CostEstimate curCost = costEstimator.estimatePlan(soln);
+            candidateCosts.push_back(curCost);
+            if (!soln.cbrOnly && approxLt(curCost, bestMPEligibleCost)) {
+                bestMPEligibleIdx = solnIdx;
+                bestMPEligibleCost = curCost;
+            }
             // The cost comparison here is epsilon-approximate (approxLt), so plans whose costs are
             // within epsilon of the best are treated as tied.
             if (approxLt(curCost, bestCost)) {
@@ -1974,6 +2022,35 @@ StatusWith<PlanRankingResult> QueryPlanner::planWithCostBasedRanking(
             }
         }
     }
+
+    if (auto ratios = adjacentPlanCostRatios(candidateCosts)) {
+        averageAdjacentPlanCostRatioHistogram.increment(ratios->average);
+        minimumAdjacentPlanCostRatioHistogram.increment(ratios->minimum);
+    }
+
+    if (!acceptedIdx.empty()) {
+        // Some plans are inestimable, so the accepted plans go to the multi-planner. CBR-only plans
+        // must never be multiplanned: reject them, and let the best multi-planner eligible plan
+        // compete with the inestimable ones instead of the best overall plan.
+        std::erase_if(acceptedIdx, [&](size_t idx) {
+            if (allSoln[idx]->cbrOnly) {
+                rejectedIdx.push_back(idx);
+                return true;
+            }
+            return false;
+        });
+        if (!acceptedIdx.empty() && bestIdx.has_value() && allSoln[*bestIdx]->cbrOnly) {
+            if (bestMPEligibleIdx.has_value()) {
+                std::erase(rejectedIdx, *bestMPEligibleIdx);
+            }
+            rejectedIdx.push_back(*bestIdx);
+            bestIdx = bestMPEligibleIdx;
+        }
+    }
+
+    // CBR chose a winner if it costed every plan. Decided before 'bestIdx' joins the accepted set:
+    // a lone inestimable plan is also accepted alone, without a decision.
+    const bool successfullyChoseWinner = acceptedIdx.empty() && bestIdx.has_value();
 
     if (bestIdx.has_value()) {
         // Put the plan with lowest cost (among the estimated plans) first.
@@ -2018,22 +2095,39 @@ StatusWith<PlanRankingResult> QueryPlanner::planWithCostBasedRanking(
                        [&](const auto& entry) { return !liveNodes.contains(entry.first); });
     }
 
-    // If only the best plan is in the accepted solutions, CBR successfully chose a winner.
-    bool successfullyChoseWinner = acceptedSoln.size() == 1;
     if (successfullyChoseWinner) {
         cbrChoseWinningPlan.increment();
     }
 
-    // With a sole candidate there is nothing to rank even if CBR was called to
-    // estimate it for explain purposes.
-    auto strategy = numCandidates == 1 ? PlanSelectionStrategy::kSinglePlan
-        : successfullyChoseWinner      ? PlanSelectionStrategy::kCostBasedRanker
-                                       : PlanSelectionStrategy::kMultiPlanner;
+    auto strategy = PlanSelectionStrategy::kMultiPlanner;
+    if (numCandidates == 1) {
+        // Nothing to rank, even if CBR was called to estimate the plan for explain purposes.
+        strategy = PlanSelectionStrategy::kSinglePlan;
+    } else if (successfullyChoseWinner) {
+        strategy = PlanSelectionStrategy::kCostBasedRanker;
+    } else if (numMPEligibleCandidates == 1) {
+        // CBR could not decide and only one of the accepted plans may be multiplanned, so it
+        // simply runs.
+        strategy = PlanSelectionStrategy::kSinglePlan;
+    }
+    // A sole candidate is cached whether or not CBR could estimate it, as there was no decision
+    // to get wrong. A CBR-only collection scan is never cached, not even through the one-candidate
+    // works trial: whether a cached collection scan has become the worse plan cannot be detected
+    // without multiplanning, so it is ranked again on every execution. Other CBR-only plans (index
+    // intersection) take the usual works trial and are cached.
+    const bool cacheWinner = (successfullyChoseWinner || numCandidates == 1) &&
+        !isCBROnlyCollscan(*acceptedSoln.front());
     auto planRankingResult =
         PlanRankingResult{.solutions = std::move(acceptedSoln),
                           .maybeExplainData = PlanExplainerData{.estimates = std::move(estimates)},
-                          .needsWorksMeasuredForPlanCache = successfullyChoseWinner,
+                          .needsWorksMeasuredForPlanCache = cacheWinner,
                           .planSelectionStrategy = strategy};
+    if (!successfullyChoseWinner && numCandidates > 1) {
+        // Recorded here so that explain can name it even when a single plan is returned. A sole
+        // candidate has no competitor and no decision, so it keeps reporting singlePlan.
+        planRankingResult.maybeExplainData->planRankerReason =
+            PlanRankerReason::kCBRInestimableNode;
+    }
     if (query.getExplain()) {
         std::vector<SolutionWithPlanStage> rejectedSolnWithStages;
         rejectedSolnWithStages.reserve(rejectedSoln.size());
@@ -2502,7 +2596,7 @@ StatusWith<QueryPlanner::SubqueriesPlanningResult> QueryPlanner::planSubqueries(
     const QueryPlannerParams& params,
     ce::SamplingEstimator* samplingEstimator,
     const ce::ExactCardinalityEstimator* exactCardinality,
-    boost::optional<StringSet&> topLevelSampleFieldNames) {
+    ce::TopLevelSampleFields* topLevelSampleFieldNames) {
     tassert(11321042,
             fmt::format("Expected the primary match expression to be an OR, but found type {}",
                         static_cast<int>(query.getPrimaryMatchExpression()->matchType())),
