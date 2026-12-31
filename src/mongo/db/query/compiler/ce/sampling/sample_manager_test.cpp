@@ -5,6 +5,7 @@
 
 #include "mongo/bson/bsonobjbuilder.h"
 #include "mongo/db/dbdirectclient.h"
+#include "mongo/db/memory_tracking/operation_memory_usage_tracker.h"
 #include "mongo/db/namespace_string_util.h"
 #include "mongo/db/operation_context.h"
 #include "mongo/db/query/compiler/ce/persistence/persistent_stats_config_gen.h"
@@ -15,6 +16,7 @@
 #include "mongo/db/query/compiler/ce/sampling/sampling_test_utils.h"
 #include "mongo/db/query/find_command.h"
 #include "mongo/db/shard_role/shard_catalog/collection_options.h"
+#include "mongo/unittest/log_capture.h"
 #include "mongo/unittest/server_parameter_guard.h"
 #include "mongo/unittest/tassert_guard.h"
 #include "mongo/unittest/unittest.h"
@@ -232,6 +234,29 @@ TEST_F(SamplingEstimatorTest, SampleManagerLoadsPersistedSample) {
     ASSERT_TRUE(sample.technique() == SamplingTechniqueEnum::kRandom);
 }
 
+// Regression test that loading a persisted sample never allocates memory based on its
+// requestedSampleSize rather than the number of docs it actually holds.
+TEST_F(SamplingEstimatorTest, SampleManagerLoadsPersistedSampleWithAnInflatedRequestedSampleSize) {
+    unittest::ServerParameterGuard persistentStatsFlag{"featureFlagPersistentStats", true};
+    insertDocuments(_kTestNss,
+                    {BSON("_id" << 1 << "tag" << "live"),
+                     BSON("_id" << 2 << "tag" << "live"),
+                     BSON("_id" << 3 << "tag" << "live")});
+    persistSampleForTest(operationContext(),
+                         _kTestNss,
+                         SamplingTechniqueEnum::kRandom,
+                         /*requestedSampleSize=*/1'000'000'000'000,
+                         /*numDocs=*/2);
+
+    auto coll = acquireCollectionForSampling(operationContext(), _kTestNss);
+    MultipleCollectionAccessor colls(std::move(coll));
+    SampleManager manager(PlanYieldPolicy::YieldPolicy::YIELD_AUTO,
+                          nullptr /*customerQueryExpCtx*/,
+                          PSAMEQueue::get(getServiceContext()));
+    auto sample = manager.load(operationContext(), colls, makeSpec(_kTestNss, 2));
+    assertIsPersistedPrefix(sample, 2);
+}
+
 TEST_F(SamplingEstimatorTest, PersistedFullCollScanSampleReportsFullCollScan) {
     unittest::ServerParameterGuard persistentStatsFlag{"featureFlagPersistentStats", true};
     insertDocuments(_kTestNss, {BSON("_id" << 1 << "tag" << "live")});
@@ -378,6 +403,139 @@ TEST_F(SamplingEstimatorTest, SampleManagerRefreshGeneratesAndPersistsSample) {
     ASSERT_OK(loaded.getStatus());
     ASSERT_EQUALS(loaded.getValue().size(), 2u);
     ASSERT_TRUE(loaded.getValue().isPersisted());
+}
+
+// Total size of about 10KB
+constexpr int kNumMemoryLimitDocs = 10;
+
+TEST_F(SamplingEstimatorTest, SampleManagerRefreshLogsWhenTheSampleExceedsTheMemoryLimit) {
+    unittest::ServerParameterGuard persistentStatsFlag{"featureFlagPersistentStats", true};
+    // Lower the memory usage limit
+    unittest::ServerParameterGuard limit{"internalQueryMaxMemoryUsageBytesPerOperation", 5000};
+    insertDocuments(_kTestNss, makeMemoryLimitDocs(kNumMemoryLimitDocs));
+
+    unittest::LogCaptureGuard logs;
+    const auto summary = refreshRandomSample(operationContext(), _kTestNss, kNumMemoryLimitDocs);
+    ASSERT_OK(summary);
+    ASSERT_EQUALS(summary.getValue().docsPersisted, static_cast<size_t>(kNumMemoryLimitDocs));
+    ASSERT_EQUALS(logs.countBSONContainingSubset(BSON("id" << 13839302)), 1);
+}
+
+TEST_F(SamplingEstimatorTest,
+       SampleManagerRefreshLogsWhenTheSampleAndItsPagesExceedTheMemoryLimit) {
+    unittest::ServerParameterGuard persistentStatsFlag{"featureFlagPersistentStats", true};
+    // Lower the memory usage limit such that the ~10KB sample fits, but not along with the ~10KB of
+    // pages persisting it builds.
+    unittest::ServerParameterGuard limit{"internalQueryMaxMemoryUsageBytesPerOperation", 15000};
+    insertDocuments(_kTestNss, makeMemoryLimitDocs(kNumMemoryLimitDocs));
+
+    unittest::LogCaptureGuard logs;
+    {
+        auto coll = acquireCollectionForSampling(operationContext(), _kTestNss);
+        MultipleCollectionAccessor colls(std::move(coll));
+        SampleManager manager(PlanYieldPolicy::YieldPolicy::YIELD_AUTO,
+                              nullptr /*customerQueryExpCtx*/,
+                              PSAMEQueue::get(getServiceContext()));
+        const Sample sample = manager.load(operationContext(),
+                                           colls,
+                                           makeSpec(_kTestNss,
+                                                    kNumMemoryLimitDocs,
+                                                    SamplingCEMethodEnum::kRandom,
+                                                    SamplingSourceEnum::kOnTheFlySample));
+        ASSERT_EQUALS(sample.size(), static_cast<size_t>(kNumMemoryLimitDocs));
+        // The sample alone fits under the limit.
+        ASSERT_EQUALS(logs.countBSONContainingSubset(BSON("id" << 13839302)), 0);
+    }
+
+    const auto summary = refreshRandomSample(operationContext(), _kTestNss, kNumMemoryLimitDocs);
+    ASSERT_OK(summary);
+    ASSERT_EQUALS(summary.getValue().docsPersisted, static_cast<size_t>(kNumMemoryLimitDocs));
+    // Persisting the pages exceeds the limit.
+    ASSERT_EQUALS(logs.countBSONContainingSubset(BSON("id" << 13839302)), 1);
+}
+
+TEST_F(SamplingEstimatorTest, SampleManagerLoadLogsWhenThePersistedSampleExceedsTheMemoryLimit) {
+    unittest::ServerParameterGuard persistentStatsFlag{"featureFlagPersistentStats", true};
+    // Lower the memory usage limit such that a 2-doc on-the-fly sample fits, but not the ~4KB page
+    // of the persisted sample.
+    unittest::ServerParameterGuard limit{"internalQueryMaxMemoryUsageBytesPerOperation", 1024};
+    insertDocuments(_kTestNss,
+                    {BSON("_id" << 1 << "tag" << "live"),
+                     BSON("_id" << 2 << "tag" << "live"),
+                     BSON("_id" << 3 << "tag" << "live")});
+    persistSampleForTest(operationContext(),
+                         _kTestNss,
+                         SamplingTechniqueEnum::kRandom,
+                         /*requestedSampleSize=*/200,
+                         /*numDocs=*/200);
+
+    auto coll = acquireCollectionForSampling(operationContext(), _kTestNss);
+    MultipleCollectionAccessor colls(std::move(coll));
+    SampleManager manager(PlanYieldPolicy::YieldPolicy::YIELD_AUTO,
+                          nullptr /*customerQueryExpCtx*/,
+                          PSAMEQueue::get(getServiceContext()));
+    unittest::LogCaptureGuard logs;
+    // The on-the-fly sample fits under the limit, so the log below comes from the persisted page.
+    ASSERT_EQUALS(manager
+                      .load(operationContext(),
+                            colls,
+                            makeSpec(_kTestNss,
+                                     2,
+                                     SamplingCEMethodEnum::kRandom,
+                                     SamplingSourceEnum::kOnTheFlySample))
+                      .size(),
+                  2u);
+    ASSERT_EQUALS(logs.countBSONContainingSubset(BSON("id" << 13839302)), 0);
+
+    const Sample persisted = manager.load(operationContext(), colls, makeSpec(_kTestNss, 2));
+    ASSERT_TRUE(persisted.isPersisted());
+    ASSERT_EQUALS(persisted.size(), 2u);
+    ASSERT_EQUALS(logs.countBSONContainingSubset(BSON("id" << 13839302)), 1);
+}
+
+TEST(Sample, MemoryBytesSumsTheDocSizes) {
+    // 14 and 21 bytes.
+    const Sample sample = Sample::makeOnTheFly({BSON("_id" << 1), BSON("_id" << 2 << "a" << 3)},
+                                               SamplingTechniqueEnum::kRandom);
+    ASSERT_EQUALS(sample.memoryBytes(), 14 + 21);
+}
+
+TEST_F(SamplingEstimatorTest, SampleManagerSamplesChargeTheirMemoryUntilDestroyed) {
+    unittest::ServerParameterGuard persistentStatsFlag{"featureFlagPersistentStats", true};
+    insertDocuments(_kTestNss, makeMemoryLimitDocs(kNumMemoryLimitDocs));
+    persistSampleForTest(operationContext(),
+                         _kTestNss,
+                         SamplingTechniqueEnum::kRandom,
+                         /*requestedSampleSize=*/200,
+                         /*numDocs=*/200);
+    auto coll = acquireCollectionForSampling(operationContext(), _kTestNss);
+    MultipleCollectionAccessor colls(std::move(coll));
+    SampleManager manager(PlanYieldPolicy::YieldPolicy::YIELD_AUTO,
+                          nullptr /*customerQueryExpCtx*/,
+                          PSAMEQueue::get(getServiceContext()));
+    OperationMemoryUsageTracker* opTracker =
+        OperationMemoryUsageTracker::getOperationMemoryUsageTracker(operationContext());
+    const int64_t before = opTracker->inUseTrackedMemoryBytes();
+    const int64_t peakBefore = opTracker->peakTrackedMemoryBytes();
+    {
+        const Sample persisted = manager.load(operationContext(), colls, makeSpec(_kTestNss, 2));
+        ASSERT_TRUE(persisted.isPersisted());
+        ASSERT_GREATER_THAN(opTracker->peakTrackedMemoryBytes(), peakBefore);
+        ASSERT_GREATER_THAN(opTracker->peakTrackedMemoryBytes(), before + persisted.memoryBytes());
+        ASSERT_EQUALS(opTracker->inUseTrackedMemoryBytes() - before, persisted.memoryBytes());
+
+        const Sample onTheFly = manager.load(operationContext(),
+                                             colls,
+                                             makeSpec(_kTestNss,
+                                                      kNumMemoryLimitDocs,
+                                                      SamplingCEMethodEnum::kRandom,
+                                                      SamplingSourceEnum::kOnTheFlySample));
+        ASSERT_FALSE(onTheFly.isPersisted());
+        ASSERT_EQUALS(opTracker->inUseTrackedMemoryBytes() - before,
+                      persisted.memoryBytes() + onTheFly.memoryBytes());
+    }
+    // Destroying the samples releases their charges.
+    ASSERT_EQUALS(opTracker->inUseTrackedMemoryBytes(), before);
 }
 
 TEST_F(SamplingEstimatorTest, SampleManagerRefreshShufflesFullCollScanSample) {
@@ -919,7 +1077,9 @@ TEST_F(SamplingEstimatorTest, SampleManagerRequestsPersistenceWhenNoSampleIsPers
     insertDocuments(_kTestNss, {BSON("_id" << 1), BSON("_id" << 2), BSON("_id" << 3)});
     StrictMock<MockPSAMEQueue> psameQueue;
     EXPECT_CALL(psameQueue,
-                tryPush(IsSamplePersistenceRequest(_kTestNss, defaultPersistentSampleSize())))
+                tryPush(IsSamplePersistenceRequest(_kTestNss,
+                                                   getCollectionUuid(operationContext(), _kTestNss),
+                                                   defaultPersistentSampleSize())))
         .WillOnce(Return(true));
 
     auto sample = loadSample(operationContext(), makeSpec(_kTestNss, 2), psameQueue);
@@ -939,7 +1099,7 @@ TEST_F(SamplingEstimatorTest, SampleManagerRequestsPersistenceWhenNoGenerationIs
         /*clustered=*/true);
     StrictMock<MockPSAMEQueue> psameQueue;
     EXPECT_CALL(psameQueue,
-                tryPush(IsSamplePersistenceRequest(_kTestNss, defaultPersistentSampleSize())))
+                tryPush(IsSamplePersistenceRequest(_kTestNss, uuid, defaultPersistentSampleSize())))
         .WillOnce(Return(true));
 
     ASSERT_FALSE(loadSample(operationContext(), makeSpec(_kTestNss, 2), psameQueue).isPersisted());
@@ -955,7 +1115,9 @@ TEST_F(SamplingEstimatorTest, SampleManagerRequestsPersistenceWhenThePersistedSa
                          /*numDocs=*/1);
     StrictMock<MockPSAMEQueue> psameQueue;
     EXPECT_CALL(psameQueue,
-                tryPush(IsSamplePersistenceRequest(_kTestNss, defaultPersistentSampleSize())))
+                tryPush(IsSamplePersistenceRequest(_kTestNss,
+                                                   getCollectionUuid(operationContext(), _kTestNss),
+                                                   defaultPersistentSampleSize())))
         .WillOnce(Return(true));
 
     ASSERT_FALSE(loadSample(operationContext(), makeSpec(_kTestNss, 2), psameQueue).isPersisted());
@@ -969,7 +1131,9 @@ TEST_F(SamplingEstimatorTest, SampleManagerRequestsPersistenceOfWholeDocumentsFo
                      BSON("_id" << 3 << "a" << 3 << "b" << 3)});
     StrictMock<MockPSAMEQueue> psameQueue;
     EXPECT_CALL(psameQueue,
-                tryPush(IsSamplePersistenceRequest(_kTestNss, defaultPersistentSampleSize())))
+                tryPush(IsSamplePersistenceRequest(_kTestNss,
+                                                   getCollectionUuid(operationContext(), _kTestNss),
+                                                   defaultPersistentSampleSize())))
         .WillOnce(Return(true));
 
     // This load only needs field 'a', but the persisted sample serves every consumer.
@@ -987,7 +1151,9 @@ TEST_F(SamplingEstimatorTest, SampleManagerRequestsPersistenceOfARandomSampleFor
     insertDocuments(_kTestNss, docs);
     StrictMock<MockPSAMEQueue> psameQueue;
     EXPECT_CALL(psameQueue,
-                tryPush(IsSamplePersistenceRequest(_kTestNss, defaultPersistentSampleSize())))
+                tryPush(IsSamplePersistenceRequest(_kTestNss,
+                                                   getCollectionUuid(operationContext(), _kTestNss),
+                                                   defaultPersistentSampleSize())))
         .WillOnce(Return(true));
 
     ASSERT_FALSE(loadSample(operationContext(),
@@ -1007,7 +1173,9 @@ TEST_F(SamplingEstimatorTest, SampleManagerRequestsPersistenceOfTheDefaultSample
     insertDocuments(_kTestNss, {BSON("_id" << 1), BSON("_id" << 2), BSON("_id" << 3)});
     StrictMock<MockPSAMEQueue> psameQueue;
     EXPECT_CALL(psameQueue,
-                tryPush(IsSamplePersistenceRequest(_kTestNss, /*requestedSampleSize=*/20)))
+                tryPush(IsSamplePersistenceRequest(_kTestNss,
+                                                   getCollectionUuid(operationContext(), _kTestNss),
+                                                   /*requestedSampleSize=*/20)))
         .Times(2)
         .WillRepeatedly(Return(true));
 
@@ -1033,8 +1201,11 @@ TEST_F(SamplingEstimatorTest, SampleManagerRequestsPersistenceOfTheSizeTheCollec
     ASSERT_OK(storageInterface()->createCollection(operationContext(), configuredNss, options));
     insertDocuments(configuredNss, {BSON("_id" << 1), BSON("_id" << 2), BSON("_id" << 3)});
     StrictMock<MockPSAMEQueue> psameQueue;
-    EXPECT_CALL(psameQueue,
-                tryPush(IsSamplePersistenceRequest(configuredNss, /*requestedSampleSize=*/50)))
+    EXPECT_CALL(
+        psameQueue,
+        tryPush(IsSamplePersistenceRequest(configuredNss,
+                                           getCollectionUuid(operationContext(), configuredNss),
+                                           /*requestedSampleSize=*/50)))
         .WillOnce(Return(true));
 
     ASSERT_FALSE(

@@ -5,7 +5,7 @@ filters:
       - 10gen/query-integration-observability
   - "append_oplog_note_mongos.js":
     approvers:
-      - 10gen/server-oplog
+      - 10gen/server-replication-roar
   - "*split_vector*":
     approvers:
       - 10gen/server-cluster-scalability
@@ -251,3 +251,6 @@ filters:
   - "routing_cache_gossiping*":
     approvers:
       - 10gen/server-catalog-and-routing-routing-and-topology
+  - "wt_config_string_allowlist.js":
+    approvers:
+      - 10gen/server-storage-engine-integration
