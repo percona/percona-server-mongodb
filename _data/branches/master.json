@@ -5,15 +5,15 @@
   "upstream_ref": "mongodb/master",
   "is_up_to_date": false,
   "divergence": {
-    "commits_behind": 120,
+    "commits_behind": 123,
     "days_behind": 12,
-    "unmerged_oldest_age_days": 12.473226804722222,
-    "files_affected": 853,
-    "total_additions": 43273,
-    "total_deletions": 10818,
+    "unmerged_oldest_age_days": 12.668612914131943,
+    "files_affected": 869,
+    "total_additions": 44425,
+    "total_deletions": 11029,
     "date_range": {
       "first": "2026-12-18T14:05:10+00:00",
-      "last": "2026-12-23T23:20:01+00:00"
+      "last": "2026-12-24T04:02:46+00:00"
     }
   },
   "last_merged_commit": {
@@ -41,6 +41,36 @@
     "reason": "force:conflict"
   },
   "unmerged_commits": [
+    {
+      "sha": "35fac6e2922685cb73b82604fe19d1d6ad98ba3e",
+      "short_sha": "35fac6e2922",
+      "date": "2026-12-24T04:02:46+00:00",
+      "author": {
+        "name": "wt-vendoring-bot[bot]",
+        "email": "169275211+wt-vendoring-bot[bot]@users.noreply.github.com"
+      },
+      "summary": "Import wiredtiger: 80e05a288798a2cbaf8e8425475d1df966297545 from branch mongodb-master (#70021)"
+    },
+    {
+      "sha": "aaed8d91de7c5f6e5497e5e42726e4ef76e10ab3",
+      "short_sha": "aaed8d91de7",
+      "date": "2026-12-24T03:19:23+00:00",
+      "author": {
+        "name": "Zack Winter",
+        "email": "3457246+zackwintermdb@users.noreply.github.com"
+      },
+      "summary": "SERVER-142440: Shard burn-in bazel resmoke suites (#70090)"
+    },
+    {
+      "sha": "45a9581e7630bbb4e184c0d7ea9c21fbedb8bd42",
+      "short_sha": "45a9581e763",
+      "date": "2026-12-24T02:33:05+00:00",
+      "author": {
+        "name": "Dusan Vasiljevic",
+        "email": "dusan-vas-github@dusanv.com"
+      },
+      "summary": "SERVER-137936: Add wiredTigerEvictionThreadsFixed to server parameters (#70007)"
+    },
     {
       "sha": "07e8c88fc30a3e0656ce3883df7a29ec68420774",
       "short_sha": "07e8c88fc30",
@@ -1334,6 +1364,27 @@
     },
     {
       "commit": {
+        "sha": "fd934177ad5f019a2743db35d40179e10e7c6c0c",
+        "short_sha": "fd934177ad5",
+        "date": "2026-12-21T23:20:09+00:00",
+        "author": {
+          "name": "auto-revert-app[bot]",
+          "email": "166078896+auto-revert-app[bot]@users.noreply.github.com"
+        },
+        "summary": "Revert \"SERVER-134313 Flush journal until durable catches up before fsyncLock (#69440)\" (#69907)"
+      },
+      "strategy_name": "branching_point",
+      "result": {
+        "branches": [
+          "master",
+          "mergai/master-fd934177ad5/conflict",
+          "mergai/master-fd934177ad5/solution",
+          "mongodb"
+        ]
+      }
+    },
+    {
+      "commit": {
         "sha": "cce7f584483fcf664959a16d1767a69747ccf6fa",
         "short_sha": "cce7f584483",
         "date": "2026-12-22T16:01:32+00:00",
@@ -1391,10 +1442,51 @@
           "num_of_dirs": 11
         }
       }
+    },
+    {
+      "commit": {
+        "sha": "45a9581e7630bbb4e184c0d7ea9c21fbedb8bd42",
+        "short_sha": "45a9581e763",
+        "date": "2026-12-24T02:33:05+00:00",
+        "author": {
+          "name": "Dusan Vasiljevic",
+          "email": "dusan-vas-github@dusanv.com"
+        },
+        "summary": "SERVER-137936: Add wiredTigerEvictionThreadsFixed to server parameters (#70007)"
+      },
+      "strategy_name": "important_files",
+      "result": {
+        "matched_files": [
+          "src/mongo/db/storage/wiredtiger/wiredtiger_kv_engine.cpp"
+        ]
+      }
+    },
+    {
+      "commit": {
+        "sha": "35fac6e2922685cb73b82604fe19d1d6ad98ba3e",
+        "short_sha": "35fac6e2922",
+        "date": "2026-12-24T04:02:46+00:00",
+        "author": {
+          "name": "wt-vendoring-bot[bot]",
+          "email": "169275211+wt-vendoring-bot[bot]@users.noreply.github.com"
+        },
+        "summary": "Import wiredtiger: 80e05a288798a2cbaf8e8425475d1df966297545 from branch mongodb-master (#70021)"
+      },
+      "strategy_name": "huge_commit",
+      "result": {
+        "expression": "(num_of_files >= 100 or num_of_lines >= 5000 or num_of_dirs > 10)",
+        "evaluated_vars": {
+          "num_of_files": 16,
+          "num_of_lines": 2857,
+          "lines_added": 1695,
+          "lines_deleted": 1162,
+          "num_of_dirs": 12
+        }
+      }
     }
   ],
   "repo_url": "https://github.com/percona/percona-server-mongodb",
-  "generated_at": "2026-12-31 01:26:12",
+  "generated_at": "2026-12-31 06:07:26",
   "branch_name": "master",
   "display_name": "master"
 }
