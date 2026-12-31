@@ -105,6 +105,11 @@ def generic_parser(
                     syntax_node.__dict__[first_name] = rule_desc.mapping_parser_func(
                         ctxt, second_node
                     )
+            elif rule_desc.node_type == "scalar_or_sequence_or_mapping":
+                if ctxt.is_scalar_or_sequence_or_mapping_node(second_node, first_name):
+                    syntax_node.__dict__[first_name] = rule_desc.sequence_parser_func(
+                        ctxt, second_node
+                    )
             elif rule_desc.node_type == "mapping":
                 assert rule_desc.mapping_parser_func is not None  # Required for mapping rules.
                 if ctxt.is_mapping_node(second_node, first_name):
@@ -199,6 +204,26 @@ def parse_expression(
     )
 
     return expr
+
+
+def parse_expression_or_sequence(
+    ctxt: errors.ParserContext,
+    node: yaml.nodes.ScalarNode | yaml.nodes.SequenceNode | yaml.nodes.MappingNode,
+) -> syntax.Expression | list[syntax.Expression]:
+    """Parse an expression as either a scalar, sequence or a mapping."""
+    if node.id == "sequence":
+        return [parse_expression(ctxt, child) for child in node.value]
+    else:
+        return parse_expression(ctxt, node)
+
+
+def parse_sequence_of_scalar_or_mapping(
+    ctxt: errors.ParserContext, node: yaml.nodes.SequenceNode
+) -> list[str | syntax.Expression]:
+    """Parse a sequence of scalars or mappings."""
+    if node.id == "sequence":
+        return [parse_expression(ctxt, child) for child in node.value]
+    return [parse_expression(ctxt, node)]
 
 
 def parse_validator(ctxt: errors.ParserContext, node: yaml.nodes.MappingNode) -> syntax.Validator:

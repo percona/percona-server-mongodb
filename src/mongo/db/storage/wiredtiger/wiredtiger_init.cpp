@@ -18,12 +18,8 @@
 #include "mongo/db/storage/storage_parameters_gen.h"
 #include "mongo/db/storage/wiredtiger/spill_wiredtiger_kv_engine.h"
 #include "mongo/db/storage/wiredtiger/spill_wiredtiger_server_status.h"
-<<<<<<< HEAD
 #include "mongo/db/storage/wiredtiger/wiredtiger_backup_cursor_hooks.h"
-||||||| f729fc3d435
-=======
 #include "mongo/db/storage/wiredtiger/wiredtiger_config_string_allowlist.h"
->>>>>>> fd934177ad5f019a2743db35d40179e10e7c6c0c
 #include "mongo/db/storage/wiredtiger/wiredtiger_extensions.h"
 #include "mongo/db/storage/wiredtiger/wiredtiger_global_options.h"
 #include "mongo/db/storage/wiredtiger/wiredtiger_global_options_gen.h"

@@ -86,8 +86,8 @@ class ConfigOption(common.SourceLocation):
         self.condition: idl_syntax.Condition | None = None
 
         self.conflicts: list[str] = []
-        self.requires: list[str] = []
-        self.hidden: bool = False
+        self.requires: list[idl_syntax.Expression] = []
+        self.hidden: idl_syntax.Expression | None = None
         self.redact: bool = False
         self.default: idl_syntax.Expression | None = None
         self.implicit: idl_syntax.Expression | None = None

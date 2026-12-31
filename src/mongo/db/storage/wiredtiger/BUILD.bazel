@@ -100,13 +100,9 @@ mongo_cc_library(
         "//src/mongo/db:server_feature_flags",
         "//src/mongo/db:service_context",
         "//src/mongo/db/admission:write_throttler_admission_context",
-<<<<<<< HEAD
         "//src/mongo/db/audit:audit_impl",
-        "//src/mongo/db/encryption:key_management",
-||||||| f729fc3d435
-=======
         "//src/mongo/db/commands:test_commands_enabled",
->>>>>>> fd934177ad5f019a2743db35d40179e10e7c6c0c
+        "//src/mongo/db/encryption:key_management",
         "//src/mongo/db/rss:replicated_storage_service",
         "//src/mongo/db/storage:backup_cursor_hooks",
         "//src/mongo/db/storage:container",

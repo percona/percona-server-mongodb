@@ -60,8 +60,8 @@ class BoundConfigOption:
         self.condition: idl_ast.Condition | None = None
 
         self.conflicts: list[str] = []
-        self.requires: list[str] = []
-        self.hidden: bool = False
+        self.requires: list[idl_ast.Expression] = []
+        self.hidden: idl_ast.Expression | None = None
         self.redact: bool = False
         self.default: idl_ast.Expression | None = None
         self.implicit: idl_ast.Expression | None = None
@@ -181,8 +181,14 @@ def _parse_config_option(
                 "mapping", mapping_parser_func=parse_common.parse_condition
             ),
             "conflicts": parse_common.RuleDesc("scalar_or_sequence"),
-            "requires": parse_common.RuleDesc("scalar_or_sequence"),
-            "hidden": parse_common.RuleDesc("bool_scalar"),
+            "requires": parse_common.RuleDesc(
+                "scalar_or_sequence_or_mapping",
+                mapping_parser_func=parse_common.parse_expression_or_sequence,
+                sequence_parser_func=parse_common.parse_sequence_of_scalar_or_mapping,
+            ),
+            "hidden": parse_common.RuleDesc(
+                "scalar_or_mapping", mapping_parser_func=parse_common.parse_expression
+            ),
             "redact": parse_common.RuleDesc("bool_scalar"),
             "default": parse_common.RuleDesc(
                 "scalar_or_mapping", mapping_parser_func=parse_common.parse_expression
@@ -292,9 +298,13 @@ def _bind_config_option(
     node.mod_visibility = option.mod_visibility
     node.condition = bind_common.bind_condition(option.condition, condition_for="config")
 
-    node.requires = option.requires
+    node.requires = [bind_common.bind_expression(req) for req in option.requires]
+
     node.conflicts = option.conflicts
-    node.hidden = option.hidden
+
+    if option.hidden:
+        node.hidden = bind_common.bind_expression(option.hidden)
+
     node.redact = option.redact
     node.canonicalize = option.canonicalize
 
@@ -429,11 +439,13 @@ def _gen_config_option(
             )
             writer.write_line(f".setSources(moe::{opt.source})")
             if opt.hidden:
-                writer.write_line(".hidden()")
+                writer.write_line(".hidden(%s)" % (generator_common.get_expression(opt.hidden)))
             if opt.redact:
                 writer.write_line(".redact()")
             for requires in opt.requires:
-                writer.write_line(".requiresOption(%s)" % (generator_common.encaps(requires)))
+                writer.write_line(
+                    ".requiresOption(%s)" % (generator_common.get_expression(requires))
+                )
             for conflicts in opt.conflicts:
                 writer.write_line(".incompatibleWith(%s)" % (generator_common.encaps(conflicts)))
             if opt.default:
