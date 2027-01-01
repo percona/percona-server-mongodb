@@ -1,0 +1,111 @@
+{
+  "merge_info": {
+    "target_branch": "master",
+    "target_branch_sha": "e2ec3f33f3dd82afb50399941a0fe7ad3847810e",
+    "merge_commit": "255b509ff1f47103de304061448abeeedb9ec7b2"
+  },
+  "mergai_version": "0.1.dev1+g9f8ddcccc",
+  "solutions": [
+    {
+      "status": "success",
+      "is_error": false,
+      "duration_ms": 18161,
+      "num_turns": 4,
+      "stop_reason": "end_turn",
+      "total_cost_usd": 0.13234524999999997,
+      "modelUsage": {
+        "claude-opus-4-8": {
+          "inputTokens": 8,
+          "outputTokens": 1380,
+          "cacheReadInputTokens": 58723,
+          "cacheCreationInputTokens": 10951,
+          "webSearchRequests": 0,
+          "costUSD": 0.13234524999999997,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 64000,
+          "thinkingTokens": 213,
+          "cacheCreationEphemeral5mInputTokens": 10951,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-opus-4-8",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "stats": {
+        "models": {
+          "claude-opus-4-8": {
+            "tokens": {
+              "input": 8,
+              "output": 1380,
+              "cache_read": 58723,
+              "cache_creation": 10951
+            },
+            "cost_usd": 0.13234524999999997
+          }
+        }
+      },
+      "text_result": "Resolved the conflict in `buildscripts/idl/idl/errors.py`.\n\nBoth sides simply appended a new error-ID constant to the list \u2014 upstream added `ERROR_ID_INVALID_DOCUMENT = \"ID0114\"` and Percona added `ERROR_ID_IS_NODE_TYPE_SCALAR_OR_MAPPING_OR_SEQUENCE = \"ID9000\"`. These are independent, non-colliding additions (distinct IDs), so I kept both and removed all conflict markers. The JSON response has been written to the specified path.",
+      "response": {
+        "summary": "Resolved a both-modified conflict in buildscripts/idl/idl/errors.py where both sides appended a new error-ID constant. Kept both additions.",
+        "resolved": {
+          "buildscripts/idl/idl/errors.py": "Both HEAD (Percona) and upstream independently added a new error-ID constant at the end of the ID list. These are non-conflicting additions, so both lines were kept: upstream's ERROR_ID_INVALID_DOCUMENT = \"ID0114\" followed by Percona's ERROR_ID_IS_NODE_TYPE_SCALAR_OR_MAPPING_OR_SEQUENCE = \"ID9000\". All conflict markers removed."
+        },
+        "unresolved": {},
+        "modified": {},
+        "review_notes": "The two sides use distinct IDs (upstream ID0114, Percona ID9000) so there is no collision. Order of the two declarations is inconsequential."
+      },
+      "session": {
+        "messages": [
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Read"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [
+              "Both sides independently appended a new error-ID constant. These are non-conflicting additions, so I'll keep both."
+            ],
+            "tools_used": []
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Edit"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [],
+            "tools_used": [
+              "Write"
+            ]
+          },
+          {
+            "role": "assistant",
+            "model": "claude-opus-4-8",
+            "thoughts": [
+              "Resolved the conflict in `buildscripts/idl/idl/errors.py`.\n\nBoth sides simply appended a new error-ID constant to the list \u2014 upstream added `ERROR_ID_INVALID_DOCUMENT = \"ID0114\"` and Percona added `ERROR_ID_IS_NODE_TYPE_SCALAR_OR_MAPPING_OR_SEQUENCE = \"ID9000\"`. These are independent, non-colliding additions (distinct IDs), so I kept both and removed all conflict markers. The JSON response has been written to the specified path."
+            ],
+            "tools_used": []
+          }
+        ],
+        "metadata": {
+          "lastPrompt": "Read @/home/runner/work/percona-server-mongodb/percona-server-mongodb/.cache/mergai/prompt_20270101_051246_383992.md and write your JSON response to @/home/runner/work/percona-server-mongodb/percona-s\u2026"
+        }
+      },
+      "agent_info": {
+        "agent_type": "claude_cli",
+        "version": "2.1.358 (Claude Code)"
+      },
+      "type": "conflict_resolution"
+    }
+  ]
+}
