@@ -492,7 +492,8 @@ void reconcileCatalogAndRestartUnfinishedIndexBuilds(
     OperationContext* opCtx,
     StorageEngine* storageEngine,
     StorageEngine::LastShutdownState lastShutdownState,
-    BSONObjBuilder* startupTimeElapsedBuilder = nullptr) {
+    BSONObjBuilder* startupTimeElapsedBuilder = nullptr,
+    boost::optional<Timestamp> checkpointStableTimestamp = boost::none) {
 
     StorageEngine::ReconcileResult reconcileResult;
     {
@@ -501,11 +502,12 @@ void reconcileCatalogAndRestartUnfinishedIndexBuilds(
                                        startupTimeElapsedBuilder);
         reconcileResult =
             fassert(40593,
-                    catalog_repair::reconcileCatalogAndIdents(opCtx,
-                                                              storageEngine,
-                                                              storageEngine->getStableTimestamp(),
-                                                              lastShutdownState,
-                                                              storageGlobalParams.repair));
+                    catalog_repair::reconcileCatalogAndIdents(
+                        opCtx,
+                        storageEngine,
+                        checkpointStableTimestamp.value_or(storageEngine->getStableTimestamp()),
+                        lastShutdownState,
+                        storageGlobalParams.repair));
     }
 
     auto tempDir = boost::filesystem::path(storageGlobalParams.dbpath).append("_tmp");
@@ -739,7 +741,8 @@ void startupRecovery(OperationContext* opCtx,
                      StorageEngine* storageEngine,
                      StorageEngine::LastShutdownState lastShutdownState,
                      BSONObjBuilder* startupTimeElapsedBuilder = nullptr,
-                     bool afterDataReady = false) {
+                     bool afterDataReady = false,
+                     boost::optional<Timestamp> checkpointStableTimestamp = boost::none) {
     auto& rss = rss::ReplicatedStorageService::get(opCtx);
     if (rss.getPersistenceProvider().shouldDelayDataAccessDuringStartup() && !afterDataReady) {
         LOGV2(10985327,
@@ -765,8 +768,11 @@ void startupRecovery(OperationContext* opCtx,
     }
 
     // Drops abandoned idents. Restarts incomplete two-phase index builds.
-    reconcileCatalogAndRestartUnfinishedIndexBuilds(
-        opCtx, storageEngine, lastShutdownState, startupTimeElapsedBuilder);
+    reconcileCatalogAndRestartUnfinishedIndexBuilds(opCtx,
+                                                    storageEngine,
+                                                    lastShutdownState,
+                                                    startupTimeElapsedBuilder,
+                                                    checkpointStableTimestamp);
 
     // Clean up orphaned encryption keys.
     //
@@ -901,7 +907,8 @@ void repairAndRecoverDatabases(OperationContext* opCtx,
  */
 void runStartupRecovery(OperationContext* opCtx,
                         StorageEngine::LastShutdownState lastShutdownState,
-                        bool afterDataReady) {
+                        bool afterDataReady,
+                        boost::optional<Timestamp> checkpointStableTimestamp) {
     auto const storageEngine = opCtx->getServiceContext()->getStorageEngine();
     Lock::GlobalWrite lk(opCtx);
 
@@ -911,7 +918,12 @@ void runStartupRecovery(OperationContext* opCtx,
         repl::ReplicationCoordinator::get(opCtx)->getSettings().isReplSet();
     auto& provider = rss::ReplicatedStorageService::get(opCtx).getPersistenceProvider();
     invariant(usingReplication || provider.shouldDelayDataAccessDuringStartup());
-    startupRecovery(opCtx, storageEngine, lastShutdownState, nullptr, afterDataReady);
+    startupRecovery(opCtx,
+                    storageEngine,
+                    lastShutdownState,
+                    nullptr,
+                    afterDataReady,
+                    checkpointStableTimestamp);
 }
 
 void recoverChangeStreamCollections(OperationContext* opCtx,

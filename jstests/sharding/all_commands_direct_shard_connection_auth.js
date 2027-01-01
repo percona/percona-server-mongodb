@@ -822,6 +822,7 @@ const allCommands = {
         shouldFail: false,
     },
     getQueryableEncryptionCountInfo: {skip: isAnInternalCommand},
+    getSessionTable: {skip: isAnInternalCommand},
     getShardMap: {
         isAdminCommand: true,
         command: {getShardMap: 1},
