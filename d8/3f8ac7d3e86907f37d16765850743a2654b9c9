@@ -1,0 +1,259 @@
+{
+  "merge_info": {
+    "target_branch": "master",
+    "target_branch_sha": "e2ec3f33f3dd82afb50399941a0fe7ad3847810e",
+    "merge_commit": "255b509ff1f47103de304061448abeeedb9ec7b2"
+  },
+  "mergai_version": "0.1.dev1+g9f8ddcccc",
+  "conflict_context": {
+    "ours_commit": "e2ec3f33f3dd82afb50399941a0fe7ad3847810e",
+    "theirs_commit": "255b509ff1f47103de304061448abeeedb9ec7b2",
+    "base_commit": "fd934177ad5f019a2743db35d40179e10e7c6c0c",
+    "files": [
+      "buildscripts/idl/idl/errors.py"
+    ],
+    "conflict_types": {
+      "buildscripts/idl/idl/errors.py": "both modified"
+    },
+    "diffs": {
+      "buildscripts/idl/idl/errors.py": "diff --cc buildscripts/idl/idl/errors.py\nindex ced63882f59,f38d53861a9..00000000000\n--- a/buildscripts/idl/idl/errors.py\n+++ b/buildscripts/idl/idl/errors.py\n@@@ -121,1 -121,1 +121,6 @@@ ERROR_ID_STRICT_REPLY_NOT_ALLOWED = \"ID\n++<<<<<<< HEAD\n +ERROR_ID_IS_NODE_TYPE_SCALAR_OR_MAPPING_OR_SEQUENCE = \"ID9000\"\n++||||||| fd934177ad5\n++=======\n+ ERROR_ID_INVALID_DOCUMENT = \"ID0114\"\n++>>>>>>> 255b509ff1f47103de304061448abeeedb9ec7b2"
+    },
+    "their_commits": {
+      "buildscripts/idl/idl/errors.py": [
+        "41a05a280651d6140797d0757155f46cfba7cb29"
+      ]
+    }
+  },
+  "merge_context": {
+    "merge_commit": "255b509ff1f47103de304061448abeeedb9ec7b2",
+    "merged_commits": [
+      "255b509ff1f47103de304061448abeeedb9ec7b2",
+      "6b63ce8b2dc839f46c4fa589e82a58bedbba259f",
+      "12843791823814d148e5bd0fc3b1f5fab8e59fa9",
+      "bea4c1febf1b25ecbf79f0d14177db4e0dd3add6",
+      "c0b7ce449e74018387b1c41931b9605d908284b6",
+      "d7893eefae5a9872d0efd280ec7a7fc69b9ff19f",
+      "ad6366a83231b5d5db226e7fcc364fbfdbe9ab92",
+      "0f269d5fcd638a45d9a505af37bfc626aea59c67",
+      "aa657132a7d031e8c68c74fc74a9ab9029716cbb",
+      "c69d72ba4ddaa95eba3e8c508e6eb3d97a940462",
+      "6f880a265293bcb295daaaeae2b5c4e310d5b13d",
+      "62f87d6af65346f9061e5ccaea6475a8b54f9e40",
+      "a872e76a60e1eaa7aed9242d98cfca2513fa397b",
+      "41a05a280651d6140797d0757155f46cfba7cb29",
+      "580c66e11ec1a2284459727ff20cb89ff3fcf193",
+      "c520f3108b60970f661266753d99aafacb12fc97",
+      "60c64761d04f0960ed8e9acba6d01a02ab70914f",
+      "39f3b206e85339c5672c08376f29739fcd831326",
+      "948965417b618566e55cdf620d5606b8f7370255",
+      "b66305ff94d8b8fb5fec417fb7ec57557f97ab1d",
+      "bcab7c27506da882693c9cf07f00be343d50153a",
+      "89e8638b32878f1b6e2fd1a6c590f0fba5f1b757",
+      "fb5c8192f7686dd6ba1726c4332c93fd68811b2e",
+      "ed0f2f88e0579580c4aa1e54b9dc4e6713777137",
+      "fa4ca62f919c2f49c4d01791f9e877fc70b4a555",
+      "762b230d865290d13cf23d5fca4edaf95fab4b97",
+      "cce7f584483fcf664959a16d1767a69747ccf6fa",
+      "36b75d7adc7baac704ed828660e5d77646fffb53",
+      "d47ede7ef68173b13b8d12254a2ef405b802bf13",
+      "d20a71ca9c45999a2662e399733b7047eb2be1e2",
+      "2d389dbd6b602af139737d75f42db5a1202b013f",
+      "960a613295af382973e33e24a8edd8e4440a9776",
+      "84965dd9b134ceb7092b307e7a6665da35f56bf2",
+      "bd8fa56302ede006f4f6ecf8b03009ee76e2d02e",
+      "7f74266194ddda9fe95d54febd309c66b9df2b81",
+      "020d1c192d547467eb924fc12380eb75088e0785",
+      "d9e3e5a692315621fb95f1fe022a0f90bc6dde58",
+      "acb2dbe62aad5326c3e32ed847f4299dbc640e1e",
+      "e60275a3a25c7bbb12711bd4b4d1209ae9abd601",
+      "e14b48895d228666e9c811d5cc0be1a4785e5a09",
+      "b1a24ec8d99bd3d3e992a0a87932d0abf035147c",
+      "181bcb6b73d8cb8ccdb2bb2d532b4f894e866d15",
+      "61dab6f57d81ba3e47f7bdc860b576450ea3a84b",
+      "02925b10a28f2bdaf73f102080d68f1c4a08bf6f"
+    ],
+    "important_files_modified": [
+      "src/mongo/db/repl/initial_sync/initial_syncer.cpp",
+      "src/mongo/db/repl/initial_sync/initial_syncer.h",
+      "src/mongo/db/storage/storage_engine.h"
+    ],
+    "auto_merged": {
+      "strategy": "ort",
+      "files": [
+        "BUILD.bazel",
+        "bazel/resmoke/resmoke.bzl",
+        "bazel/wrapper_hook/BUILD.bazel",
+        "buildscripts/idl/idl/errors.py",
+        "buildscripts/idl/idl_schema.yml",
+        "jstests/auth/lib/commands_lib.js",
+        "jstests/core/catalog/views/views_all_commands.js",
+        "jstests/libs/write_concern_all_commands.js",
+        "jstests/replsets/all_commands_downgrading_to_upgraded.js",
+        "jstests/replsets/db_reads_while_recovering_all_commands.js",
+        "jstests/sharding/all_commands_direct_shard_connection_auth.js",
+        "jstests/sharding/database_versioning_all_commands.js",
+        "jstests/sharding/read_write_concern_defaults_application.js",
+        "src/mongo/db/startup_recovery.cpp",
+        "src/mongo/db/storage/BUILD.bazel",
+        "src/mongo/db/storage/storage_engine.h",
+        "src/mongo/db/storage/storage_engine_impl.cpp",
+        "src/mongo/db/storage/storage_engine_impl.h"
+      ]
+    }
+  },
+  "merge_description": {
+    "status": "success",
+    "is_error": false,
+    "duration_ms": 64214,
+    "num_turns": 7,
+    "stop_reason": "end_turn",
+    "total_cost_usd": 0.32339300000000004,
+    "modelUsage": {
+      "claude-opus-4-8": {
+        "inputTokens": 10,
+        "outputTokens": 5192,
+        "cacheReadInputTokens": 99586,
+        "cacheCreationInputTokens": 23000,
+        "webSearchRequests": 0,
+        "costUSD": 0.32339300000000004,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 64000,
+        "thinkingTokens": 810,
+        "cacheCreationEphemeral5mInputTokens": 23000,
+        "cacheCreationEphemeral1hInputTokens": 0,
+        "canonicalModel": "claude-opus-4-8",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "stats": {
+      "models": {
+        "claude-opus-4-8": {
+          "tokens": {
+            "input": 10,
+            "output": 5192,
+            "cache_read": 99586,
+            "cache_creation": 23000
+          },
+          "cost_usd": 0.32339300000000004
+        }
+      }
+    },
+    "text_result": "I've read the real `diff base \u2192 merge commit` diffs for every auto-merged file and written the JSON description to the response file.\n\nKey findings from the incoming merge:\n\n- **New `getSessionTable` internal command** \u2014 registered across all the \"all commands\" test catalogs (auth, views, write-concern, replsets, sharding).\n- **IDL metrics plugin framework** \u2014 `idl_schema.yml` gains `metrics_section`/`metrics_structs`/`metrics` properties; `errors.py` adds `ERROR_ID_INVALID_DOCUMENT = \"ID0114\"` and a scalar-type guard in `get_required_bool`.\n- **Storage engine** \u2014 `dropUnknownIdent()`'s second argument changes from `const Timestamp& stableTimestamp` to `const DropTime& dropTime` (header, impl header, and impl `.cpp`).\n- **Startup recovery** \u2014 an optional `checkpointStableTimestamp` parameter is plumbed through `reconcileCatalogAndRestartUnfinishedIndexBuilds` / `startupRecovery` / `runStartupRecovery`.\n- Minor build wiring in the three BUILD.bazel files and `resmoke.bzl`.\n\nThe only genuine conflict, `buildscripts/idl/idl/errors.py` (\"both modified\"), was resolved by keeping both the Percona-only `ERROR_ID_IS_NODE_TYPE_SCALAR_OR_MAPPING_OR_SEQUENCE = \"ID9000\"` and upstream's new `ERROR_ID_INVALID_DOCUMENT = \"ID0114\"`, which I noted in the review notes along with the `dropUnknownIdent` signature-change caution.",
+    "response": {
+      "summary": "Upstream merge (base fd934177ad5 \u2192 merge commit 255b509ff1f) pulling in several independent MongoDB changes: (1) a new internal 'getSessionTable' command, registered across the various all-commands test catalogs; (2) the start of an IDL 'metrics' plugin framework, adding metrics_section/metrics_structs/metrics properties to the IDL schema and a new ERROR_ID_INVALID_DOCUMENT id plus a scalar-type guard in get_required_bool; (3) storage-engine changes replacing the Timestamp-based stableTimestamp argument of dropUnknownIdent() with a DropTime variant; and (4) startup-recovery plumbing of an optional checkpointStableTimestamp through reconcileCatalogAndRestartUnfinishedIndexBuilds/startupRecovery/runStartupRecovery. Also minor build wiring changes.",
+      "auto_merged": {
+        "BUILD.bazel": "Adds `try_zstd = True` to the mongo_install() target.",
+        "bazel/resmoke/resmoke.bzl": "Adds `//jstests/noPassthrough/observability/libs:otel_metrics_file_export_helpers.js` to the resmoke_suite_test data list.",
+        "bazel/wrapper_hook/BUILD.bazel": "Adds the new source file `compiledb_windows_staging.py` to the `srcs` of the `compiledb_windows` py_library.",
+        "buildscripts/idl/idl/errors.py": "Incoming upstream change adds a new error constant `ERROR_ID_INVALID_DOCUMENT = \"ID0114\"` and, in `ParserContext.get_required_bool`, adds a docstring plus a guard that reports `ERROR_ID_IS_NODE_TYPE` and returns False when the node is not a ScalarNode. Conflict resolution: this 'both modified' file kept the Percona/fork-only line `ERROR_ID_IS_NODE_TYPE_SCALAR_OR_MAPPING_OR_SEQUENCE = \"ID9000\"` alongside upstream's new `ERROR_ID_INVALID_DOCUMENT = \"ID0114\"`; conflict markers removed.",
+        "buildscripts/idl/idl_schema.yml": "Adds three new top-level IDL schema properties \u2014 `metrics_section`, `metrics_structs`, and `metrics` \u2014 each referencing definitions in `idl/plugins/metrics/metrics_schema.yml`, introducing the metrics framework to the IDL schema.",
+        "jstests/auth/lib/commands_lib.js": "Adds an auth testcase for the new internal `getSessionTable` command (skipSharded, run on admin db, requires __system role / cluster internal action).",
+        "jstests/core/catalog/views/views_all_commands.js": "Adds `getSessionTable: {skip: isAnInternalCommand}` to the views command test map.",
+        "jstests/libs/write_concern_all_commands.js": "Adds `getSessionTable: {skip: \"does not accept write concern\"}` in both the standard and timeseries write-concern command maps.",
+        "jstests/replsets/all_commands_downgrading_to_upgraded.js": "Adds `getSessionTable: {skip: isAnInternalCommand}` to the all-commands map.",
+        "jstests/replsets/db_reads_while_recovering_all_commands.js": "Adds `getSessionTable: {skip: isNotAUserDataRead}` to the all-commands map.",
+        "jstests/sharding/all_commands_direct_shard_connection_auth.js": "Adds `getSessionTable: {skip: isAnInternalCommand}` to the all-commands map.",
+        "jstests/sharding/database_versioning_all_commands.js": "Adds `getSessionTable: {skip: \"internal command\"}` to the test-cases map.",
+        "jstests/sharding/read_write_concern_defaults_application.js": "Adds `getSessionTable: {skip: \"internal command\"}` to the testCases map.",
+        "src/mongo/db/startup_recovery.cpp": "Threads a new `boost::optional<Timestamp> checkpointStableTimestamp = boost::none` parameter through `reconcileCatalogAndRestartUnfinishedIndexBuilds`, `startupRecovery`, and `runStartupRecovery`. In reconcileCatalogAndIdents the stable timestamp passed is now `checkpointStableTimestamp.value_or(storageEngine->getStableTimestamp())`, and callers forward the new argument.",
+        "src/mongo/db/storage/BUILD.bazel": "Adds the dependency `//src/mongo/db/rss/attached_storage:attached_persistence_provider` to a mongo_cc_unit_test target.",
+        "src/mongo/db/storage/storage_engine.h": "Changes the `dropUnknownIdent` virtual method signature: the second parameter becomes `const DropTime& dropTime` instead of `const Timestamp& stableTimestamp`, with the doc comment updated to describe the Immediate DropTime semantics.",
+        "src/mongo/db/storage/storage_engine_impl.cpp": "Updates `StorageEngineImpl::dropUnknownIdent` implementation to take `const DropTime& dropTime`; the immediate-drop branch now tests `std::holds_alternative<Immediate>(dropTime)` instead of `stableTimestamp.isNull()`, and forwards `dropTime` to `_dropPendingIdentReaper.dropUnknownIdent`.",
+        "src/mongo/db/storage/storage_engine_impl.h": "Updates the `dropUnknownIdent` override declaration to take `const DropTime& dropTime` instead of `const Timestamp& stableTimestamp`."
+      },
+      "review_notes": "Only one real conflict: buildscripts/idl/idl/errors.py ('both modified'). The fork added ERROR_ID_IS_NODE_TYPE_SCALAR_OR_MAPPING_OR_SEQUENCE = \"ID9000\" (Percona-only), while upstream added ERROR_ID_INVALID_DOCUMENT = \"ID0114\"; the resolution keeps both constants and removes all conflict markers \u2014 verify both lines are present and no markers remain. The remaining files auto-merged cleanly (ort). The storage-engine dropUnknownIdent Timestamp\u2192DropTime change is an ABI/signature change \u2014 confirm any PSMDB-specific callers/overriders of dropUnknownIdent are updated consistently. The startup_recovery.cpp checkpointStableTimestamp parameter is optional (defaults to boost::none), so existing fork call sites are unaffected unless they override these functions."
+    },
+    "session": {
+      "messages": [
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "I'll read the actual diffs for each auto-merged file before describing anything."
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Bash"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "I have read all the diffs. Now I'll write the JSON response."
+          ],
+          "tools_used": []
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [],
+          "tools_used": [
+            "Write"
+          ]
+        },
+        {
+          "role": "assistant",
+          "model": "claude-opus-4-8",
+          "thoughts": [
+            "I've read the real `diff base \u2192 merge commit` diffs for every auto-merged file and written the JSON description to the response file.\n\nKey findings from the incoming merge:\n\n- **New `getSessionTable` internal command** \u2014 registered across all the \"all commands\" test catalogs (auth, views, write-concern, replsets, sharding).\n- **IDL metrics plugin framework** \u2014 `idl_schema.yml` gains `metrics_section`/`metrics_structs`/`metrics` properties; `errors.py` adds `ERROR_ID_INVALID_DOCUMENT = \"ID0114\"` and a scalar-type guard in `get_required_bool`.\n- **Storage engine** \u2014 `dropUnknownIdent()`'s second argument changes from `const Timestamp& stableTimestamp` to `const DropTime& dropTime` (header, impl header, and impl `.cpp`).\n- **Startup recovery** \u2014 an optional `checkpointStableTimestamp` parameter is plumbed through `reconcileCatalogAndRestartUnfinishedIndexBuilds` / `startupRecovery` / `runStartupRecovery`.\n- Minor build wiring in the three BUILD.bazel files and `resmoke.bzl`.\n\nThe only genuine conflict, `buildscripts/idl/idl/errors.py` (\"both modified\"), was resolved by keeping both the Percona-only `ERROR_ID_IS_NODE_TYPE_SCALAR_OR_MAPPING_OR_SEQUENCE = \"ID9000\"` and upstream's new `ERROR_ID_INVALID_DOCUMENT = \"ID0114\"`, which I noted in the review notes along with the `dropUnknownIdent` signature-change caution."
+          ],
+          "tools_used": []
+        }
+      ],
+      "metadata": {
+        "lastPrompt": "Read @/home/runner/work/percona-server-mongodb/percona-server-mongodb/.cache/mergai/prompt_20270101_051139_133854.md and write your JSON response to @/home/runner/work/percona-server-mongodb/percona-s\u2026"
+      }
+    },
+    "agent_info": {
+      "agent_type": "claude_cli",
+      "version": "2.1.358 (Claude Code)"
+    }
+  },
+  "merge_pick": {
+    "type": "ai",
+    "sha": "255b509ff1f47103de304061448abeeedb9ec7b2",
+    "short_sha": "255b509ff1f",
+    "strategy": null,
+    "summary": "This is an auto-generated 'SERVER-110427 Update profiling data' artifact commit (1 file, 6/6 lines) - an ideal, well-isolated, self-contained merge boundary that nothing downstream depends on. At 44 commits it lands solidly within the target band (~50, comfortable 30-65). Critically, it keeps coherent units intact: the original SERVER-141941 timeseries commit (#6) and its auto-revert (#19) are both included so they cancel out cleanly; the SERVER-138593/138594 Metrics IDL grammar parser+binder stacked series (the wiredtiger import at #34 sits between them) are both pulled in; and the cut stops well before the SERVER-135003/137501 WASM Wizer-snapshot series (commits 56-65) and the 141941 reland (#73), leaving those freshest, more entangled groups for the next batch to import as settled units. Cutting earlier at the #34 wiredtiger import would split the Metrics grammar series, and cutting later would either split the WASM work or reach the unsettled top of the window.",
+    "run_url": "https://github.com/percona/percona-server-mongodb/actions/runs/53092405268"
+  }
+}
