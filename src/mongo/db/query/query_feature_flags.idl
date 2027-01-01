@@ -33,7 +33,8 @@ feature_flags:
             "Feature flag to allow the $changeStream 'showErrorsAsEvents' option, which reports
             recoverable errors as operationType 'error' events instead of closing the cursor."
         cpp_varname: gFeatureFlagChangeStreamEmitErrorEvents
-        default: false
+        default: true
+        version: 9.1
         fcv_gated: true
 
     featureFlagChangeStreamReaderV2:
@@ -477,8 +478,8 @@ feature_flags:
         description: "Feature flag to enable query type inference"
         cpp_varname: gFeatureFlagQueryTypeInference
         fcv_gated: false
-        default: true
-        incremental_rollout_phase: release
+        default: false
+        incremental_rollout_phase: in_development
 
     featureFlagSbeTransformStages:
         description: "Feature flag to enable transform stages in SBE, including $addFields, $replaceRoot, $replaceWith, $project."

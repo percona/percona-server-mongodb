@@ -1435,6 +1435,7 @@ const allTestCases = {
         getMore: {skip: "TODO"},
         getParameter: {skip: "TODO"},
         getQueryableEncryptionCountInfo: {skip: "TODO"},
+        getSessionTable: {skip: "internal command"},
         getShardMap: {skip: "TODO"},
         getShardVersion: {skip: "TODO"},
         getShardingReady: {skip: "TODO"},

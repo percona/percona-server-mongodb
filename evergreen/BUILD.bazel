@@ -35,6 +35,16 @@ py_test(
 )
 
 py_test(
+    name = "engflow_transfer_test",
+    size = "small",
+    srcs = [
+        "engflow_transfer.py",
+        "engflow_transfer_capture.py",
+        "engflow_transfer_test.py",
+    ],
+)
+
+py_test(
     name = "bazel_compile_test",
     srcs = ["bazel_compile_test.py"],
     data = [
@@ -181,6 +191,16 @@ sh_test(
     name = "venv_adjust_test",
     srcs = ["venv_adjust_test.sh"],
     data = ["//evergreen/functions:venv_adjust.sh"],
+)
+
+sh_test(
+    name = "devprod_ecr_login_test",
+    srcs = ["devprod_ecr_login_test.sh"],
+    data = [
+        "devprod_ecr_login.sh",
+        "external_auth_ecr_login.sh",
+    ],
+    target_compatible_with = ["@platforms//os:linux"],
 )
 
 sh_test(
