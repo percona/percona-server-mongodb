@@ -620,6 +620,23 @@ export function failOnOperationType(operationType) {
 export const kErrorsAsEventsOptIn = {showErrorsAsEvents: true};
 
 /**
+ * Skips the test if 'showErrorsAsEvents' is not available on 'conn', i.e. if
+ * featureFlagChangeStreamEmitErrorEvents is not enabled at the current FCV. Runs 'teardown', if
+ * given, before quitting.
+ */
+export function skipTestIfErrorsAsEventsDisabled(conn, teardown) {
+    if (!FeatureFlagUtil.isPresentAndEnabled(conn, "ChangeStreamEmitErrorEvents")) {
+        jsTest.log.info(
+            "Skipping test: featureFlagChangeStreamEmitErrorEvents is not enabled at the current FCV",
+        );
+        if (teardown) {
+            teardown();
+        }
+        quit();
+    }
+}
+
+/**
  * Values of the 'name' field of a document: it fails in the pipelines of
  * 'kFailingUserStagePipelines' if it is a string, and does not if it is an object.
  */
@@ -3053,6 +3070,35 @@ export function itWhenEndOfTransactionIsUsable(db, name, block) {
             jsTest.log.info("Skipping test: end-of-transaction change streams are not usable", {
                 name,
             });
+            return;
+        }
+        return block.call(this);
+    });
+}
+
+/**
+ * Defines a mochalite test case skipped in multiversion suites, where a binary predating the
+ * feature under test may be present. Prefer this over excluding the whole test file, which would
+ * also drop the coverage of cases that do run on the older binary.
+ */
+export function itNotInMultiversion(name, block) {
+    it(name, function () {
+        if (isMultiversion) {
+            jsTest.log.info("Skipping test case in multiversion", {name});
+            return;
+        }
+        return block.call(this);
+    });
+}
+
+/**
+ * Defines a mochalite test case skipped when 'conn' is a mongos. Prefer this over excluding the
+ * whole test file, so direct-to-mongod passthroughs keep their coverage of the same cases.
+ */
+export function itOnMongod(conn, name, block) {
+    it(name, function () {
+        if (FixtureHelpers.isMongos(conn)) {
+            jsTest.log.info("Skipping test case against mongos", {name});
             return;
         }
         return block.call(this);
