@@ -6,8 +6,8 @@
   "is_up_to_date": false,
   "divergence": {
     "commits_behind": 75,
-    "days_behind": 10,
-    "unmerged_oldest_age_days": 10.252897642824074,
+    "days_behind": 11,
+    "unmerged_oldest_age_days": 11.083396882916666,
     "files_affected": 516,
     "total_additions": 24750,
     "total_deletions": 4858,
@@ -864,6 +864,7 @@
         "branches": [
           "master",
           "mergai/master-255b509ff1f/conflict",
+          "mergai/master-255b509ff1f/main",
           "mergai/master-255b509ff1f/solution",
           "mongodb"
         ]
@@ -935,7 +936,7 @@
     }
   ],
   "repo_url": "https://github.com/percona/percona-server-mongodb",
-  "generated_at": "2027-01-01 06:07:32",
+  "generated_at": "2027-01-02 02:03:29",
   "branch_name": "master",
   "display_name": "master"
 }
